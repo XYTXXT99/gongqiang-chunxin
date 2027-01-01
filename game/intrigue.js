@@ -1,12 +1,13 @@
-import {prestige,standing} from './rank.js?v=1500'
-import {moveHeart} from './heart.js?v=1500'
-import {roll} from './character.js?v=1500'
-import {fineOf} from './traits.js?v=1500'
-import {condition} from './lantern.js?v=1500'
-import {defenses,judge} from './judgment.js?v=1500'
-import {householdStaff,report,cold} from './retinue.js?v=1500'
-import {serviceList} from './service.js?v=1500'
-import {publicDeed,familyEcho} from './records.js?v=1500'
+import {prestige,standing} from './rank.js?v=1600'
+import {moveHeart} from './heart.js?v=1600'
+import {roll} from './character.js?v=1600'
+import {fineOf} from './traits.js?v=1600'
+import {condition} from './lantern.js?v=1600'
+import {defenses,judge} from './judgment.js?v=1600'
+import {householdStaff,report,cold} from './retinue.js?v=1600'
+import {serviceList} from './service.js?v=1600'
+import {publicDeed,familyEcho} from './records.js?v=1600'
+import {relation} from './kin.js?v=1600'
 
 // IDs and inventory slots are persistent. Only append new entries.
 export const plots=[
@@ -466,7 +467,9 @@ function prospects(h,d,r,t,minds){
       (b.lastVisit===d.turn-1?8:0)+(condition(d,b).pregnant?4:0)
     const danger=clamp((minds[j]-wit)/55,-9,9)+(b.wardUntil>d.turn?12:0)+
       2*(h.rows[j].level-r.level)+Math.min(12,a.offenses*3)
-    const score=grudge+envy*(r.nature===4?1.45:.85)+t.urge+nerve-danger*(.6+t.caution/40)
+    const restraint=({sister:19,clan:12,marriage:9})[relation(d,i,j)]||0
+    const score=grudge+envy*(r.nature===4?1.45:.85)+t.urge+nerve-danger*(.6+t.caution/40)-
+      restraint*clamp(1-grudge/45,0,1)
     if(score<0||grudge<=0&&[0,3].includes(r.nature)&&score<24)continue
     result.push({j,score})
   }

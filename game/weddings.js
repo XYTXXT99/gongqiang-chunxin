@@ -1,4 +1,5 @@
-import {record,publicDeed} from './records.js?v=1500'
+import {personDay,ageAt} from './kin.js?v=1600'
+import {record,publicDeed} from './records.js?v=1600'
 
 const year=36,adult=18*year
 const eligible=(d,k)=>!!k?.destiny&&d.turn-k.born>=adult
@@ -49,7 +50,7 @@ export function candidates(h,d,k){
     const house=clan<0?origins.splice(draw(k,key+2,origins.length),1)[0]:
       d.court.clans[clan].name+'的族'+(k.boy?'侄女':'侄')
     const trait=traits.splice(draw(k,key+3,traits.length),1)[0]
-    const age=Math.max(18,Math.floor((t-k.born)/year)+draw(k,key+4,8)-3)+Math.floor((d.turn-t)/year)
+    const age=ageAt(Math.max(18,Math.floor((t-k.born)/year)+draw(k,key+4,8)-3),personDay(h,name),d.turn,t)
     return {name,house,trait,age,liked:favourite===choice,clan}
   })
 }
@@ -65,7 +66,7 @@ function arrange(h,d,k,list,n,by){
   const partner=list[n],wish=list.find(p=>p.liked)
   const joy=partner===wish?1:wish?-1:0
   const harmony=55+joy*17+draw(k,40+n,15)
-  d.weddings[d.children.indexOf(k)]={choice:n,turn:d.turn,harmony,lastVisit:-1,children:[]}
+  d.weddings[d.children.indexOf(k)]={branch:partner.clan<0?-1:partner.clan-h.rows.length,choice:n,turn:d.turn,harmony,lastVisit:-1,children:[]}
   if(by>=0)k.bonds[by]=limit(k.bonds[by]+[-5,2,6][joy+1])
   k.mood=limit(k.mood+[-8,4,10][joy+1])
   const notice=(k.boy?'皇子':'公主')+k.name+'与'+partner.name+'今日成婚。'
@@ -191,7 +192,7 @@ export function restoreWeddings(h,d,raw){
     const {turn,choice,harmony,lastVisit,children}=row
     if(!int(turn,k.born+adult,d.turn)||!int(choice,0,2)||!int(harmony,0,100)||
       lastVisit!==-1&&!int(lastVisit,turn,d.turn)||!Array.isArray(children)||children.length>2)bad()
-    const w=d.weddings[key]={turn,choice,harmony,lastVisit,children:[]}
+    const w=d.weddings[key]={branch:int(row.branch,-1,5)?row.branch:-1,turn,choice,harmony,lastVisit,children:[]}
     for(const child of children){
       if(!child||!int(child.born,turn+27,d.turn)||(child.born-turn-27)%year||
         w.children.length&&child.born-w.children[0].born<54)bad()
@@ -199,5 +200,12 @@ export function restoreWeddings(h,d,raw){
       if(child.name!==expected.name||child.boy!==expected.boy)bad()
       w.children.push(expected)
     }
+  }
+}
+
+export function weddingBranches(h,d){
+  for(const [key,w] of Object.entries(d.weddings)){
+    const spouse=candidates(h,d,d.children[key])[w.choice]
+    w.branch=spouse.clan<0?-1:spouse.clan-h.rows.length
   }
 }

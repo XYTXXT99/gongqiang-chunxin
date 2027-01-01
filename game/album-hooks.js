@@ -1,10 +1,11 @@
-import {QUEEN,awaiting} from './rank.js?v=1500'
-import {condition} from './lantern.js?v=1500'
-import {tierOf} from './heart.js?v=1500'
-import {childTale} from './heir-tales.js?v=1500'
-import {feast} from './festival.js?v=1500'
-import {gradeOf} from './tribute.js?v=1500'
-import {staffStage} from './retinue.js?v=1500'
+import {QUEEN,awaiting} from './rank.js?v=1600'
+import {condition} from './lantern.js?v=1600'
+import {tierOf} from './heart.js?v=1600'
+import {childTale} from './heir-tales.js?v=1600'
+import {feast} from './festival.js?v=1600'
+import {gradeOf} from './tribute.js?v=1600'
+import {staffStage} from './retinue.js?v=1600'
+import {familyHead} from './kin.js?v=1600'
 
 const gardens={1:26,3:27,7:28}
 const outings={2:97,6:98,9:99}
@@ -97,19 +98,20 @@ function decrees(d,before,action,me,add){
 
 function court(d,before,action,me,add){
   const {docket:q,clans,day,news}=d.court
+  const home=familyHead(d,me)
   if(action==='observe'&&d.court.heard===d.turn&&before.court.heard!==d.turn){
     add(83)
-    if(q?.start===d.turn&&q.i!==me)add(cases[q.kind])
+    if(q?.start===d.turn&&q.i!==home)add(cases[q.kind])
   }
   // The opening case always concerns our own family. Show it on hearing
   // the maid's letter, not before the player has even chosen her.
-  if(action==='retinueHear'&&q?.i===me&&before.staff.reports.slice(0,before.staff.unread)
+  if(action==='retinueHear'&&q?.i===home&&before.staff.reports.slice(0,before.staff.unread)
     .some(r=>r.kind==='前朝'&&r.turn===q.start))add(cases[q.kind])
   if(d.turn===before.turn)return
-  const was=before.court.clans[me].rank,now=clans[me].rank
+  const was=before.court.clans[home].rank,now=clans[home].rank
   if(was!==now)add(now&&(!was||now<was)?87:88)
   // An unranked family can still be ordered to pay compensation.
-  else if(!now&&d.turn%3===2&&day?.mood<0&&news[0]?.i===me&&news[0].turn===d.turn)add(88)
+  else if(!now&&d.turn%3===2&&day?.mood<0&&news[0]?.i===home&&news[0].turn===d.turn)add(88)
 }
 
 // Evaluate only after a successful action. This function neither rolls for

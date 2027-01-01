@@ -1,7 +1,7 @@
-import {fineOf} from './traits.js?v=1500'
-import {favoredArt} from './lantern.js?v=1500'
-import {moveHeart} from './heart.js?v=1500'
-import {prestige} from './rank.js?v=1500'
+import {fineOf} from './traits.js?v=1600'
+import {favoredArt} from './lantern.js?v=1600'
+import {moveHeart} from './heart.js?v=1600'
+import {prestige} from './rank.js?v=1600'
 
 export const styles=[
   {name:'稳妥',hint:'循旧例，少有差池'},

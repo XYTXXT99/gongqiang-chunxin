@@ -1,7 +1,8 @@
-import {roll, makeCandidate, drawCourt, validate, validName} from './character.js?v=1500'
-import {encounters,natures} from './exchanges.js?v=1500'
-import {effectsOf,fineOf} from './traits.js?v=1500'
-import {kings,mothers,questions} from './audience.js?v=1500'
+import {linkEntrants} from './kin.js?v=1600'
+import {roll, makeCandidate, drawCourt, validate, validName} from './character.js?v=1600'
+import {encounters,natures} from './exchanges.js?v=1600'
+import {effectsOf,fineOf} from './traits.js?v=1600'
+import {kings,mothers,questions} from './audience.js?v=1600'
 
 // The only random draws happen when the court is created, before any decision.
 // Replay uses the same court, the same turns of luck and the same order of presentation.
@@ -57,10 +58,12 @@ export function startSelection(c,again=false){
   const royalNames=seq(princes.length).filter(i=>!seen.has(princes[i]))
   // No pre-existing consorts. The household opens on the first proclamation.
   const gate=Math.random()<.75?{event:choose(encounters.map((e,i)=>e.when==='gate'?i:-1).filter(i=>i>=0)),choice:-1}:null
-  return {version:1,precise:true,gate,step:0,q,year:roll(reigns.length),mood:Math.random(),rooms:shuffled(halls.length),
+  const s={version:1,precise:true,gate,step:0,q,year:roll(reigns.length),mood:Math.random(),rooms:shuffled(halls.length),
     king:{id:roll(kings.length),face:roll(20)+1,age:18+roll(9),who:choose(royalNames.length?royalNames:seq(princes.length)),health:3+roll(6)},
     mother:{id:roll(mothers.length),face:roll(20)+1,who:roll(elders.length)},
     entrants:entrants.map(p=>({...p,dice:seq(8).map(()=>Math.random())}))}
+  linkEntrants(c,s)
+  return s
 }
 export function courtOf(s){
   return {era:reigns[s.year],king:kings[s.king.id],mother:mothers[s.mother.id],question:questions[s.q],
@@ -155,6 +158,7 @@ function apartments(sorted,order){
     r.scene=alone?11:main?9:wing===3?1:17
   }
 }
+export const entryLevel=merit=>[4.82,5.37,6.03,6.96].filter(v=>merit>=v).length
 export function results(c){
   const s=c.selection, {king}=courtOf(s)
   if(s.step<3) throw Error('尚未应答。')
@@ -169,7 +173,7 @@ export function results(c){
   const accepted=byPreference.filter((r,i)=>i===0||i<limit && r.preference>=cutoff)
   accepted.sort((a,b)=>b.merit-a.merit)
   for(const r of accepted){
-    r.level=[4.82,5.37,6.03,6.96].filter(v=>r.merit>=v).length
+    r.level=entryLevel(r.merit)
     r.rank=ranks[r.level]
   }
   apartments(accepted,s.rooms)
@@ -210,10 +214,18 @@ export function restoreCharacter(raw){
        r.moves.some((x,i)=>!inRange(x,[3,4,3][i])))invalid()
     if(!own&&(!inRange(r.slot,100)||!between(r.face,1,100)||!inRange(r.nature,natures.length)||
        !validName(r.name)))invalid()
-    return {slot:r.slot,name:own?undefined:r.name,face:own?0:r.face,nature:own?-1:r.nature,moves:r.moves,dice:r.dice}
+    if(r.relative!=null&&(own||!inRange(r.relative,s.entrants.length)||s.entrants[r.relative]?.relative!=null||typeof r.sister!=='boolean'))invalid()
+    return {...(r.relative==null?{}:{relative:r.relative,sister:r.sister}),slot:r.slot,name:own?undefined:r.name,face:own?0:r.face,nature:own?-1:r.nature,moves:r.moves,dice:r.dice}
   })
   if(!entrants.some(r=>r.slot===-1)||!unique(entrants.map(r=>r.slot))||!unique(entrants.map(r=>r.face))||
     !unique(entrants.map(r=>(r.slot===-1?c.name:r.name).trim())))invalid()
+  const related=new Set()
+  for(const e of entrants){
+    if(e.relative==null)continue
+    const relative=entrants[e.relative],a=relative.slot<0?c:c.court[relative.slot],b=c.court[e.slot]
+    if(related.has(e.relative)||a.town!==b.town||e.sister&&(a.job!==b.job||a.rank!==b.rank||a.birth===2||b.birth===2))invalid()
+    related.add(e.relative)
+  }
   const g=s.gate
   if(g!=null && (!inRange(g.event,encounters.length)||encounters[g.event].when!=='gate'||
     !between(g.choice,-1,encounters[g.event].options.length-1)||s.step<3&&g.choice!==-1||s.step>3&&g.choice===-1))invalid()

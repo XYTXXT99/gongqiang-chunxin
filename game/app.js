@@ -1,26 +1,28 @@
-import {candidates} from './weddings.js?v=1500'
-import {scenesFor} from './album-hooks.js?v=1500'
-import {readAlbum,mergeAlbum,backfill,collect,modes} from './album.js?v=1500'
-import {showScene,openAlbum} from './album-view.js?v=1500'
-import {ministryView} from './ministry-view.js?v=1500'
-import {clanLabel} from './clans.js?v=1500'
-import {festivalStage,office,feast,entryFor,giftName,proposal} from './festival.js?v=1500'
-import {festivalBook,registry,guestRoll} from './festival-view.js?v=1500'
-import {staffStage} from './retinue.js?v=1500'
-import {rankBook} from './rank-view.js?v=1500'
-import {awaiting} from './rank.js?v=1500'
-import './skins.js?v=1500'
-import { listSaves, readSave, writeSave, resumeManual, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=1500'
+import {birthdayView} from './birthday-view.js?v=1600'
+import {birthdayLabel} from './birthday.js?v=1600'
+import {candidates} from './weddings.js?v=1600'
+import {scenesFor} from './album-hooks.js?v=1600'
+import {readAlbum,mergeAlbum,backfill,collect,modes} from './album.js?v=1600'
+import {showScene,openAlbum} from './album-view.js?v=1600'
+import {ministryView} from './ministry-view.js?v=1600'
+import {clanLabel} from './clans.js?v=1600'
+import {festivalStage,office,feast,entryFor,giftName,proposal} from './festival.js?v=1600'
+import {festivalBook,registry,guestRoll} from './festival-view.js?v=1600'
+import {staffStage} from './retinue.js?v=1600'
+import {rankBook} from './rank-view.js?v=1600'
+import {awaiting} from './rank.js?v=1600'
+import './skins.js?v=1600'
+import { listSaves, readSave, writeSave, resumeManual, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=1600'
 import { portraits, attributes, townOf, story, drawFamily, cost, base, two, picture, family,
-  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=1500'
-import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=1500'
-import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=1500'
-import { restoreGame, begin, act, HOME, sceneDate, household } from './life.js?v=1500'
-import { drugs,plots,scenes } from './intrigue.js?v=1500'
-import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=1500'
-import { renderPalace, registerOf, visitor } from './palace.js?v=1500'
-import { parentOf } from './travel.js?v=1500'
-import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=1500'
+  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=1600'
+import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=1600'
+import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=1600'
+import { restoreGame, begin, act, HOME, sceneDate, household } from './life.js?v=1600'
+import { drugs,plots,scenes } from './intrigue.js?v=1600'
+import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=1600'
+import { renderPalace, registerOf, visitor } from './palace.js?v=1600'
+import { parentOf } from './travel.js?v=1600'
+import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=1600'
 
 const $ = s => document.querySelector(s)
 const root = document.documentElement, overlay=$('#overlay'), confirmBox=$('#confirm')
@@ -248,7 +250,7 @@ function identity(){
     ${button('name','换个名字','link')}</div>
   <div class="line"><label for="age">年龄</label>
     <select id="age">${Array.from({length:18},(_,i)=>`<option value="${i+18}" ${c.age===i+18?'selected':''}>${i+18} 岁</option>`).join('')}</select>
-    <span class="muted ageHint">年满十八，方可应选</span></div>
+    <label class="birthdayField">生辰<select id="birthday">${Array.from({length:36},(_,i)=>`<option value="${i}" ${i===c.birthday?'selected':''}>${birthdayLabel(i)}</option>`).join('')}</select></label></div>
   <section class="lineage">
     <div class="origin"><span>家世</span><strong>${family(c)}</strong>
       ${button('reroll','重抽家世','link')}</div>
@@ -317,7 +319,7 @@ function review(){
   const values=fineOf(c)
   const names=c.traits.map(i=>positives[i].name)
   return `<div class="review"><div class="scriptName">${escape(c.name)}</div>
-  <p>${c.age} 岁　·　${family(c)}</p><div class="ornament"></div>
+  <p>${c.age} 岁 · ${birthdayLabel(c.birthday)} · ${family(c)}</p><div class="ornament"></div>
   <div class="summaryStats">${attributes.map((s,i)=>`<span>${s} <b>${values[i]}</b></span>`).join('')}</div>
   <p class="chosenLine">${names.length?names.join(' · '):'未选特质'}</p>
   <small>属性已计入特质　·　余 ${left(c)} 点${familyTrait(c)?'　·　'+familyTrait(c).name:''}</small>
@@ -431,7 +433,7 @@ async function loadSlot(slot,rev){
   pending=Promise.resolve(true)
   dirty=false
   present(data)
-  if(!slot&&(entry.data.version<4 || entry.data.life?.v<11)) schedule()
+  if(!slot&&(entry.data.version<4 || entry.data.life?.v<12)) schedule()
   note(slot?'已读取'+entryName(slot):'已续上回')
 }
 const device=window.frameElement?.id==='installed-game'?window.frameElement:null
@@ -588,6 +590,10 @@ function profile(page=0,filter=0){
   modal('profile',v.title,v.body)
 }
 let openLady=-1,openClan=-1,clanSource=''
+function birthdays(page=0){
+  const v=birthdayView(household(c),c.life,page)
+  modal('birthday',v.title,v.body,v.foot)
+}
 function ministry(page=0,i=household(c).me){
   const prev=overlay.dataset.kind
   if(prev!=='ministry'||i!==openClan||page<2)clanSource=prev
@@ -654,6 +660,12 @@ async function turn(action,n){
   await flush()
   await illustrate(action,n,before)
   if(!c.life.event&&!c.life.affair&&!c.life.royal&&!awaiting(c.life)&&!staffStage(c.life)&&!festivalStage(c.life)&&(!c.life.nursery||action==='heirSeason')&&info.message&&!notice.classList.contains('error'))note(info.message)
+  if(action==='birthdaySet')birthdays()
+  if(action==='birthdayInvite'||action==='birthdayRespond'){
+    birthdays()
+    const target=action==='birthdayInvite'?household(c).me:Math.floor(n/10)-2
+    $('.birthBook [data-bday="'+target+'"]')?.scrollIntoView({block:'start'})
+  }
   if(action==='feastTea')showGuests()
   if((action==='feastSign'||action==='feastPrep')&&c.life.ap)openRegistry()
 }
@@ -676,7 +688,13 @@ const actions={
   motion:()=>{setPref('still',root.classList.toggle('still')?'1':'0');settings()},
   export:exportFile,import:()=>$('#backup').click(),
   enter:finish,answer:playMove,proclaim:()=>playMove(),settle:()=>playMove(),retry,
-  courtOpen:()=>ministry(),courtRoster:()=>ministry(1),courtClan:i=>ministry(2,i),courtPetition:i=>ministry(3,i),
+  birthdayOpen:()=>birthdays(),birthdayPage:n=>birthdays(n),
+  birthdayChoose:async()=>{
+    const day=Number($('#oldBirthday').value)
+    if(await ask('补录生辰','记作'+birthdayLabel(day)+'，落笔后便不能再改。','落笔'))await turn('birthdaySet',day)
+  },
+  birthdayInvite:n=>turn('birthdayInvite',n),birthdayRespond:n=>turn('birthdayRespond',n),
+  courtFamily:()=>ministry(4),courtOpen:()=>ministry(),courtRoster:()=>ministry(1),courtClan:i=>ministry(2,i),courtPetition:i=>ministry(3,i),
   courtChoice:n=>turn('courtMove',{i:openClan,n}),courtLady:i=>neighbor(i,1),ladyPage:n=>neighbor(openLady,n),
   profile,neighbor,journal:n=>profile(4,n),royalJournal:()=>profile(4,5),
   ...Object.fromEntries(['Open','Back','Home','Tab','Select','Study','Plan','Care','Notes','Foster','Move',
@@ -759,6 +777,7 @@ document.addEventListener('input',e=>{
 })
 document.addEventListener('change',e=>{
   if(e.target.matches('select[data-do]'))return run(()=>actions[e.target.dataset.do](Number(e.target.value)))
+  if(e.target.id==='birthday'){c.birthday=+e.target.value;changed()}
   if(e.target.id==='age'){c.age=+e.target.value;changed()}
   if(e.target.id==='name'){c.name=e.target.value;schedule()}
   const file=e.target.files?.[0]

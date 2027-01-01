@@ -1,7 +1,8 @@
-import {record,publicDeed,familyEcho} from './records.js?v=1500'
-import {prestige} from './rank.js?v=1500'
-import {report,cold} from './retinue.js?v=1500'
-import {candidates} from './weddings.js?v=1500'
+import {record,publicDeed,familyEcho} from './records.js?v=1600'
+import {prestige} from './rank.js?v=1600'
+import {report,cold} from './retinue.js?v=1600'
+import {candidates} from './weddings.js?v=1600'
+import {familyHead,relation} from './kin.js?v=1600'
 
 const bound=(x,a,b)=>Math.max(a,Math.min(b,x))
 const season=t=>t<0?-1:Math.floor((t+6)/9)
@@ -39,8 +40,9 @@ export const wish=k=>[
 ][drive(k)]
 function bond(d,i,j){
   const a=d.children[i],b=d.children[j]
+  const cousins=({sister:10,clan:6,marriage:4})[relation(d,a.mother,b.mother)]||0
   return d.succession.ties[pair(i,j)]??bound(
-    (a.guardian>=0&&a.guardian===b.guardian?24:0)+(a.mother===b.mother?18:0)+
+    (a.guardian>=0&&a.guardian===b.guardian?24:0)+(a.mother===b.mother?18:cousins)+
     (a.interest===b.interest?12:0)+Math.round(d.links[a.mother][b.mother]/4)+
     Math.floor(lot(i<j?a:b,Math.max(i,j),47)*45)-24,-80,80)
 }
@@ -84,7 +86,7 @@ export function adviceBlock(d,i,actor,n){
 function advise(h,d,i,actor,n){
   const block=adviceBlock(d,i,actor,n)
   if(block)throw Error(block)
-  const s=d.succession,p=d.people[actor],k=d.children[i],a=d.court.clans[actor]
+  const s=d.succession,p=d.people[actor],k=d.children[i],a=d.court.clans[familyHead(d,actor)]
   p.energy-=6;p.at=-1
   s.advice[actor]=d.turn
   const roll=lot(k,season(d.turn),21+actor)
@@ -118,10 +120,35 @@ function advise(h,d,i,actor,n){
   return line
 }
 export const counsel=(h,d,i,n)=>advise(h,d,i,h.me,n)
+// If she has no son seeking the seat, a relative can put the prince's
+// accomplishments before the family. This spends her ordinary advice turn.
+function recommend(h,d,r,sons){
+  const p=d.people[r.i]
+  if(!d.ap||p.energy<6||p.dead||p.banUntil>d.turn||cold(d,r.i))return false
+  let best=null
+  for(const i of sons){
+    const k=d.children[i]
+    if(!drive(k))continue
+    for(const j of new Set([k.mother,k.guardian])){
+      if(j<0||d.links[r.i][j]<-10)continue
+      const tie=relation(d,r.i,j)
+      if(!tie)continue
+      const score=({sister:24,clan:15,marriage:11})[tie]+d.links[r.i][j]/4+lot(k,season(d.turn),r.i)*20
+      if(!best||score>best.score)best={i,k,score}
+    }
+  }
+  if(!best||lot(best.k,d.turn,100+r.i)>bound(best.score/580,.02,.11))return false
+  p.energy-=6;p.at=-1
+  d.succession.advice[r.i]=d.turn
+  gain(d.succession,best.i,2)
+  if(kin(best.k,h.me))record(d,r.name+'遣人捎话。「'+best.k.name+'办差的功劳，家里几位长辈都已知晓了。」',5)
+  return true
+}
 export function npcCounsel(h,d,r){
   const s=d.succession
   if(!d.children.length||s.crown>=0||season(s.advice[r.i])===season(d.turn))return false
-  const family=ids(d).filter(i=>kin(d.children[i],r.i))
+  const sons=ids(d),family=sons.filter(i=>kin(d.children[i],r.i))
+  if(!family.some(i=>drive(d.children[i]))&&recommend(h,d,r,sons))return true
   if(!family.length)return false
   // Share the ordinary NPC action budget and the player's seasonal limit.
   const weight=i=>drive(d.children[i])*22+d.children[i].bonds[r.i]*.25+lot(d.children[i],season(d.turn),r.i)*34
@@ -141,14 +168,19 @@ function endorsements(h,d,field){
   if(!field.length)return voices
   const matches=field.map(i=>{
     const w=d.weddings[i]
-    return w?candidates(h,d,d.children[i])[w.choice].clan:-1
+    return w?(w.branch>=0?d.people.length+w.branch:candidates(h,d,d.children[i])[w.choice].clan):-1
   })
   d.court.clans.forEach((a,clan)=>{
-    if(!a.rank||a.heat>=80)return
+    if(!a.rank||a.heat>=80||familyHead(d,clan)!==clan)return
     const picks=field.map((i,n)=>{
-      const k=d.children[i],home=d.court.clans[k.mother]
+      const k=d.children[i],home=d.court.clans[familyHead(d,k.mother)]
       const study=a.job===1?k.stats[3]:(k.stats[2]+k.stats[5])/2
-      const kinship=clan===k.mother||clan===k.guardian?20:matches[n]===clan?16:0
+      const support=j=>{
+        if(j<0)return 0
+        if(clan===familyHead(d,j))return 20
+        return ({clan:13,marriage:8})[relation(d,clan,j)]||0
+      }
+      const kinship=Math.max(support(k.mother),support(k.guardian),matches[n]===clan?16:0)
       const score=(study-500)/18+(d.succession.merit[i]||0)*.7+
         kinship*(1.2-a.integrity/200)+k.favor*a.ambition/4000+(home.merit-home.heat)/9+
         lot(k,0,130+clan)*18+lot(k,d.turn,160+clan)*15
@@ -170,7 +202,7 @@ function qualifications(h,k){
   return (craft*2+books+mind*2+bow+grace+taste*2)/9
 }
 function standing(h,d,i,aid){
-  const k=d.children[i],s=d.succession,p=d.people[k.mother],a=d.court.clans[k.mother]
+  const k=d.children[i],s=d.succession,p=d.people[k.mother],a=d.court.clans[familyHead(d,k.mother)]
   const court=s.voices.filter(x=>x.i===i).reduce((sum,x)=>sum+4-d.court.clans[x.clan].rank/5,0)
   const mother=p.dead?0:cold(d,k.mother)?-3:p.office*1.15+bound(p.affection/200,-1,4)
   const home=(a.rank?10-a.rank:0)*.65+(a.merit-a.heat)/15
@@ -287,7 +319,8 @@ export function restoreSuccession(h,d,raw){
     out.ties[key]=n
   }
   for(const v of s.voices){
-    if(!v||!int(v.clan,0,d.court.clans.length-1)||!prince(v.i,s.last)||out.voices.some(x=>x.clan===v.clan))bad()
+    if(!v||!int(v.clan,0,d.court.clans.length-1)||familyHead(d,v.clan)!==v.clan||
+      !prince(v.i,s.last)||out.voices.some(x=>x.clan===v.clan))bad()
     out.voices.push({clan:v.clan,i:v.i})
   }
   for(const x of s.news){

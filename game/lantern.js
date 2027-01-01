@@ -1,7 +1,7 @@
-import {standing,prestige,grant} from './rank.js?v=1500'
-import {fineOf,pregnancyChance} from './traits.js?v=1500'
-import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered} from './lantern-lines.js?v=1500'
-import {tierOf,moveHeart} from './heart.js?v=1500'
+import {standing,prestige,grant} from './rank.js?v=1600'
+import {fineOf,pregnancyChance} from './traits.js?v=1600'
+import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered} from './lantern-lines.js?v=1600'
+import {tierOf,moveHeart} from './heart.js?v=1600'
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v))
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b

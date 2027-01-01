@@ -50,7 +50,7 @@ const bump = (obj, key) => (obj[key] = (obj[key] || 0) + 1)
 // Long campaigns: real actions, date/energy limits, round trips through the save format.
 function run(king, length) {
   let c = newGame(king)
-  const h = household(c),
+  let h = household(c),
     me = h.me,
     others = h.rows.filter((r) => r.i !== me)
   population.push(h.rows.length)
@@ -64,6 +64,10 @@ function run(king, length) {
     steps++
     const d = c.life
     if (a === 'rise') {
+      if (d.people.length !== h.rows.length) {
+        h = household(c)
+        others = h.rows.filter(r => r.i !== me)
+      }
       assert.equal(d.turn, prev + 1)
       assert.equal(d.ap, 5)
       assert.equal(d.at, HOME)

@@ -1,9 +1,11 @@
-import {calendar} from './life.js?v=1500'
-import {ageLabel,familyOf} from './heirs.js?v=1500'
-import {heirPortrait} from './heir-art.js?v=1500'
-import {postTitle} from './clans.js?v=1500'
-import {adviceBlock,strategies,wish,familyWord} from './succession.js?v=1500'
-import {candidates,harmonyLabel,visitBlock,wedBlock} from './weddings.js?v=1500'
+import {personDay} from './kin.js?v=1600'
+import {birthdayLabel} from './birthday.js?v=1600'
+import {calendar} from './life.js?v=1600'
+import {ageLabel,familyOf} from './heirs.js?v=1600'
+import {heirPortrait} from './heir-art.js?v=1600'
+import {postTitle} from './clans.js?v=1600'
+import {adviceBlock,strategies,wish,familyWord} from './succession.js?v=1600'
+import {candidates,harmonyLabel,visitBlock,wedBlock} from './weddings.js?v=1600'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const stamp=t=>calendar(t).stamp
@@ -68,7 +70,7 @@ export function marriage(h,d,k){
   const vows='<div class="hCouncil"><div class="hSummary"><b>'+esc(k.name)+'　与　'+esc(mate.name)+'</b>'+
     (family?seal(harmonyLabel(w)):'')+'</div><p>'+stamp(w.turn)+' 成婚</p>'+
     '<p>'+esc(mate.house)+(clan?'（族叔 · '+esc(postTitle(clan))+'）':'')+'</p>'+
-    (family?'<p>'+mate.age+' 岁 · '+esc(mate.trait)+'</p>':'')+'</div>'
+    (family?'<p>'+mate.age+' 岁 · '+birthdayLabel(personDay(h,mate.name))+' · '+esc(mate.trait)+'</p>':'')+'</div>'
   const babies=w.children.map(b=>'<div class="hJunior"><b>'+esc(b.name)+'</b><span>'+
     (family?(k.boy?b.boy?'孙儿':'孙女':b.boy?'外孙':'外孙女'):b.boy?'子':'女')+' · '+ageLabel(d,b)+'</span><small>'+stamp(b.born)+'生</small></div>')
   const home=babies.length?babies.join(''):hint('府中尚未添丁。')

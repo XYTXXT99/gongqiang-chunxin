@@ -7,6 +7,7 @@ const {fresh,allocate}=await mod('character')
 const {startSelection,advance}=await mod('selection')
 const {act,begin,household,restoreGame}=await mod('life')
 const {ministryMorning}=await mod('ministry')
+const {familyHead}=await mod('kin')
 const {neighborView}=await mod('chamber')
 const {ministryView}=await mod('ministry-view')
 const {buildClans,postTitle}=await mod('clans')
@@ -26,9 +27,12 @@ const h=household(base),me=h.me
 const peer=h.rows.find(r=>r.i!==me&&r.p.rank>1&&r.p.rank<9).i
 const clans=base.life.court.clans
 assert.equal(clans.length,h.rows.length+6)
-assert.equal(new Set(clans.map(a=>a.name)).size,clans.length)
+const officials=clans.filter((_,i)=>familyHead(base.life,i)===i)
+assert.equal(new Set(officials.map(a=>a.name)).size,officials.length)
 assert.notDeepEqual(buildClans({...h,seed:h.seed^1}).map(a=>a.name),clans.map(a=>a.name))
 for(const [i,a] of clans.entries()){
+  const head=clans[familyHead(base.life,i)]
+  for(const key of ['name','age','office','job','town','rank','merit','heat'])assert.equal(a[key],head[key])
   assert(a.name&&a.mother&&a.siblings&&a.origin)
   if(i<h.rows.length){
     for(const key of ['job','rank','birth','town'])assert.equal(a[key],h.rows[i].p[key])
@@ -40,7 +44,7 @@ const old=structuredClone(base)
 old.life.v=9
 delete old.life.court
 const migrated=reload(old)
-assert.equal(migrated.life.v,11)
+assert.equal(migrated.life.v,12)
 assert.deepEqual(migrated.life.court.clans,clans)
 assert.deepEqual(reload(migrated).life.court,migrated.life.court)
 assert.deepEqual(reload(old).life.court.clans,clans)

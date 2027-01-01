@@ -1,7 +1,8 @@
-import {moveHeart} from './heart.js?v=1500'
-import {fineOf} from './traits.js?v=1500'
-import {prestige,standing,lower} from './rank.js?v=1500'
-import {householdStaff,exile} from './retinue.js?v=1500'
+import {moveHeart} from './heart.js?v=1600'
+import {fineOf} from './traits.js?v=1600'
+import {prestige,standing,lower} from './rank.js?v=1600'
+import {householdStaff,exile} from './retinue.js?v=1600'
+import {relation} from './kin.js?v=1600'
 
 // 按 audience.js 中的皇帝次序。看不看得出、看出来后肯不肯护短、
 // 真要问罪时罚得多重，分开判断。口谕分别对应存疑、偏护、问罪。
@@ -62,6 +63,15 @@ const insist=[
 ]
 const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n))
 const chance=p=>Math.random()*100<p
+const pleas={
+  sister:'妾与她同出一门，明知要避嫌，还是想求陛下容她把话说完。',
+  clan:'妾与她同族，不敢隐瞒。只求陛下再听她一句。',
+  marriage:'两家既结了亲，妾也不敢说自己全无私心。求陛下明察。'
+}
+function sympathy(d,i,j,link){
+  if(link< -20)return 0
+  return ({sister:22,clan:14,marriage:11})[relation(d,i,j)]||0
+}
 
 // 一场问话至多让一人出面。玩家不会在不知情时自动替旁人说话。
 function voices(h,d,{actor,target}){
@@ -69,7 +79,8 @@ function voices(h,d,{actor,target}){
   for(const r of h.rows){
     const i=r.i,s=d.people[i]
     if(i===actor||i===target||i===h.me||s.dead||s.banUntil>d.turn)continue
-    const a=d.links[i][actor],b=d.links[i][target]
+    const a=d.links[i][actor]+sympathy(d,i,actor,d.links[i][actor])
+    const b=d.links[i][target]+sympathy(d,i,target,d.links[i][target])
     if(a===b||Math.max(a,b)<10)continue
     const will=Math.max(a,b)+Math.abs(a-b)/2+[0,4,12,9,6][r.nature]
     list.push({r,ally:a>b,will})
@@ -98,8 +109,8 @@ function petitionOf(h,d,k){
   if(k.target===h.me)return k.petition===1||k.petition===-1?k.petition:0
   const old=k.prior??d.links[k.actor][k.target]
   const temper=[0,-3,-14,17,-9][h.rows[k.target].nature]
-  const sympathy=old*.68+temper-9*(k.severity-1)+(k.success?-4:8)+(Math.random()-.5)*26
-  return sympathy>20?-1:sympathy< -18?1:0
+  const feeling=(old+sympathy(d,k.actor,k.target,old))*.68+temper-9*(k.severity-1)+(k.success?-4:8)+(Math.random()-.5)*26
+  return feeling>20?-1:feeling< -18?1:0
 }
 function punish(h,d,r,weight){
   const player=h.me===r.i
@@ -155,7 +166,8 @@ export function judge(h,d,k,choice){
     help=ally?influence:-influence
     const value=clamp(d.links[actor][w.i]+(ally?3:-3),-100,100)
     d.links[actor][w.i]=d.links[w.i][actor]=value
-    lines.push(w.name+(ally?'替她美言':'请旨严查')+'「'+(ally?intercede:insist)[w.nature]+'」')
+    const plea=ally?(pleas[relation(d,w.i,actor)]||intercede[w.nature]):insist[w.nature]
+    lines.push(w.name+(ally?'替她美言':'请旨严查')+'「'+plea+'」')
   }
   // The attendant can vouch for her mistress, not invent an alibi. Her
   // intervention never erases the evidence or rules out a severe sentence.

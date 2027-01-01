@@ -43,7 +43,7 @@ base.life.v=10
 delete base.life.succession
 delete base.life.weddings
 const c=reload(base)
-assert.equal(c.life.v,11)
+assert.equal(c.life.v,12)
 assert.deepEqual(c.life.weddings,{})
 assert.equal(c.life.succession.crown,-1)
 act(c,'heirOpen');act(c,'heirTab',2)

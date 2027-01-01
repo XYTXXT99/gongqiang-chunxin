@@ -1,8 +1,8 @@
-import {counsel} from './succession.js?v=1500'
-import {wed,chooseMatch,familyVisit} from './weddings.js?v=1500'
-import {roll} from './character.js?v=1500'
-import {inherited,restoreGrowth,growMonth,interact,subjects,siblingVisit} from './upbringing.js?v=1500'
-import {milestones,childTale,taleChoice,applyTale,grownDestiny} from './heir-tales.js?v=1500'
+import {counsel} from './succession.js?v=1600'
+import {wed,chooseMatch,familyVisit} from './weddings.js?v=1600'
+import {roll} from './character.js?v=1600'
+import {inherited,restoreGrowth,growMonth,interact,subjects,siblingVisit} from './upbringing.js?v=1600'
+import {milestones,childTale,taleChoice,applyTale,grownDestiny} from './heir-tales.js?v=1600'
 
 const valid=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b
 const invalid=()=>{throw Error('皇嗣名册不完整，无法读取。')}
@@ -147,6 +147,15 @@ export function nurseryMorning(h,d,record){
   mendHousehold(h,d,record)
   for(const k of d.children){
     const age=d.turn-k.born
+    if(age>0&&age%36===0&&familyOf(k,h.me)&&!k.notes.some(x=>x.turn===d.turn&&x.text.startsWith('生辰 · '))){
+      const years=age/36
+      const lines=years<4?['两手捧着寿桃，咬了半天，只留下两点小小的牙印。','抓起一根长面不肯松手，逗得席间的人都笑了。']:
+        years<12?['悄悄把最大的一块寿糕藏在袖里，说要留给母妃。','吹过灯又把两手合上，「方才的愿望忘了带上母妃，再许一回。」']:
+        years<18?['去年量的衣裳已短了半截，孩子说不必扔，拆下袖上的绣片还能做个香囊。','将幼时收的长命锁取出，问起当年是谁替自己系上的。']:
+        ['府里捎来一张旧方子，想照着宫里从前的做法煮寿面。','家书末尾多写了一行，问母妃可还记得从前分吃的那碗寿面。']
+      const line=lines[(years+k.seed)%lines.length]+(k.favor>=300?'御前也送来一方亲题的寿笺。':'')
+      note(d,k,'生辰 · '+years+' 岁。'+line,record)
+    }
     if(!active(k)||!age||age%3)continue
     const bulletin=growMonth(h,d,k)
     if(bulletin&&familyOf(k,h.me))note(d,k,bulletin)

@@ -1,15 +1,19 @@
-import {buildClans,postTitle} from './clans.js?v=1500'
-import {COURT} from './lantern.js?v=1500'
-import {prestige} from './rank.js?v=1500'
-import {moveHeart} from './heart.js?v=1500'
-import {fineOf} from './traits.js?v=1500'
-import {record,publicDeed,familyEcho} from './records.js?v=1500'
-import {report} from './retinue.js?v=1500'
+import {buildClans,postTitle} from './clans.js?v=1600'
+import {familyHead,relation,syncFamily} from './kin.js?v=1600'
+import {COURT} from './lantern.js?v=1600'
+import {prestige} from './rank.js?v=1600'
+import {moveHeart} from './heart.js?v=1600'
+import {fineOf} from './traits.js?v=1600'
+import {record,publicDeed,familyEcho} from './records.js?v=1600'
+import {report} from './retinue.js?v=1600'
 
 const bound=(n,lo=0,hi=100)=>Math.max(lo,Math.min(hi,n))
 const int=(x,lo,hi)=>Number.isInteger(x)&&x>=lo&&x<=hi
 const month=t=>Math.floor(t/3)
 const signed=x=>x>0?'+'+x:String(x)
+// The register keeps a separate biography for each daughter. The docket
+// and each memorial, however, must only count a given father once.
+const daughters=(d,i)=>d.people.flatMap((p,j)=>!p.dead&&familyHead(d,j)===i?[j]:[])
 const types=['commend','rumor','impeach']
 const moodNames=['举荐','风闻','弹劾']
 const cases=[
@@ -51,11 +55,12 @@ function publish(h,d,q,text,mood,echo,reason='',delta=0){
   c.news.length=Math.min(c.news.length,72)
   c.day={turn:d.turn,mood,text,echo,hint:reason?'':corridor(q)}
   if(!reason)return
-  const lady=h.rows[i]
-  if(!lady||d.people[i].dead)return
-  const own=i===h.me
+  const own=i===familyHead(d,h.me),related=!own&&delta!==0
+  const daughter=own?h.me:daughters(d,i)[0],lady=h.rows[daughter]
+  if(!lady&&!related||own&&d.people[h.me].dead)return
   if(!own&&!['家门受赏','家门晋擢','家门罢黜','家门获罪','家门昭雪'].includes(reason))return
-  const notice=own?'家书 · '+text+(delta?'　威望 '+signed(delta):''):lady.rank+lady.name+'的'+father(c.clans[i])+'有了消息。'+text
+  const notice=own||related?(own?'家书 · ':'族中来信 · ')+text+(delta?'　威望 '+signed(delta):''):
+    lady.rank+lady.name+'的'+father(c.clans[daughter])+'有了消息。'+text
   record(d,notice,6)
   if(own||['家门晋擢','家门罢黜','家门获罪'].includes(reason))report(d,notice,'前朝')
 }
@@ -65,25 +70,25 @@ function opening(h,d,first){
   // notice and scrutiny; appointment alone is never decided by affection.
   let best=-Infinity,i=0
   all.forEach((a,j)=>{
-    const p=d.people[j]
-    const connected=p&&!p.dead
-    const influence=connected?Math.floor((p.office+Math.max(0,p.affection)/180)/3):0
+    if(familyHead(d,j)!==j)return
+    const family=daughters(d,j).map(k=>d.people[k]),connected=family.length>0
+    const influence=Math.max(0,...family.map(p=>Math.floor((p.office+Math.max(0,p.affection)/180)/3)))
     // Old credit and suspicion gradually fade. Leave room for a new event
     // even after a family has spent several years away from the docket.
     if(!first)raise(a,Math.round((31-a.merit)/11+(a.ability+a.integrity-65)/21)+influence,
-      Math.round((30-a.heat)/11+(a.ambition-a.integrity+25)/19)+influence+(connected&&p.banUntil>d.turn?3:0))
+      Math.round((30-a.heat)/11+(a.ambition-a.integrity+25)/19)+influence+(family.some(p=>p.banUntil>d.turn)?3:0))
     const waiting=a.last<0?month(d.turn)+1:month(d.turn)-month(a.last)
     const weight=Math.max(a.merit,a.heat)+Math.min(32,waiting*3)+bound(waiting-12,0,62)+roll(h,d.turn,j,5)*16-
       (waiting<4&&a.last>=0?60:0)-(connected?0:12)
     if(weight>best){i=j;best=weight}
   })
-  if(first)i=h.me
+  if(first)i=familyHead(d,h.me)
   const a=all[i]
-  const officials=all.map((b,j)=>({j,weight:b.rank&&j!==i?
+  const officials=all.map((b,j)=>({j,weight:b.rank&&j!==i&&familyHead(d,j)===j?
     (10-b.rank)*3+b.ambition*.12+(j>=h.rows.length?13:0)+roll(h,d.turn,j,8)*35:-1}))
   const peer=officials.sort((a,b)=>b.weight-a.weight)[0]
   const speaker=peer.weight<0?-1:peer.j,b=all[speaker]
-  const ally=b?b.integrity*.07+((b.job===a.job||b.town===a.town)?5:0):0
+  const ally=b?b.integrity*.07+((b.job===a.job||b.town===a.town)?5:0)+(relation(d,i,speaker)?4:0):0
   const lead=a.merit-a.heat+ally-6+(roll(h,d.turn,i,11)-.5)*45
   const kind=lead>=3?'commend':a.rank&&a.heat>=46&&lead< -9?'impeach':'rumor'
   const topic=!a.rank?Math.max(2,a.job)+4:(a.job===1?3:0)+Math.floor(roll(h,d.turn,i,4)*3)
@@ -96,7 +101,7 @@ function opening(h,d,first){
   const text=kind==='commend'?who+'上疏举荐'+name+'，称其'+task+'时，'+good+'。':
     kind==='rumor'?'京中传言，'+name+'在'+task+'时'+bad+'。'+who+'请查原委，尚无定论。':
     who+'上疏弹劾'+name+'，指其'+task+'时'+bad+'。陛下命有司核查。'
-  if(i===h.me)report(d,'家中来信，'+father(a)+a.name+'因'+task+'一事'+
+  if(i===familyHead(d,h.me))report(d,'家中来信，'+father(all[h.me])+a.name+'因'+task+'一事'+
     (kind==='commend'?'得了举荐':kind==='rumor'?'卷入风闻':'遭人弹劾')+'。下旬定议，您可在寝宫翻看「前朝」。','前朝')
   publish(h,d,q,text,kind==='commend'?1:0,kind==='commend'?'陛下留了荐书，吩咐取来旧日的考语。':'陛下将奏疏压在案头，等着有司回话。')
 }
@@ -108,9 +113,12 @@ function check(h,d,q){
     good?0:q.proof>=65?-1:0,['御案上又添了几册卷宗，陛下正在逐页翻看。','陛下叫人点了两支新烛，案头还铺着'+a.name+'的卷宗。','散朝后，陛下又召了两位老臣，细问'+cases[q.topic][0]+'的始末。'][month(d.turn)%3])
 }
 function rule(h,d,q){
-  const {i,kind,proof,help}=q,c=d.court,a=c.clans[i],p=d.people[i]
+  const {i,kind,proof,help}=q,c=d.court,a=c.clans[i],family=daughters(d,i)
   const before=a.rank,origin=postTitle(a),up=kind==='commend'
-  const favour=p&&!p.dead?bound(Math.floor(p.affection/180)+Math.floor(p.office/3)-p.offenses,-4,6):0
+  const favour=family.length?bound(Math.max(...family.map(j=>{
+    const p=d.people[j]
+    return Math.floor(p.affection/180)+Math.floor(p.office/3)-p.offenses
+  })),-4,6):0
   const strict=[-2,4,-3,0,1,5][h.emperorId]
   const grade=.35*a.merit+.29*a.ability+.14*a.integrity+.22*proof+help+favour
   const blame=.52*proof+.30*a.heat+.18*(100-a.integrity)+strict-help-favour
@@ -140,7 +148,14 @@ function rule(h,d,q){
   }
   const actor=c.clans[q.peer]
   if(actor&&delta)raise(actor,up||delta<0?3:-2,up||delta<0?0:4)
-  const change=p&&!p.dead?prestige(d,i,delta,why):0
+  let change=0
+  d.people.forEach((p,j)=>{
+    if(!delta||p.dead)return
+    const home=familyHead(d,j)===i
+    if(!home&&(Math.abs(delta)<5||relation(d,j,i)!=='clan'))return
+    const effect=prestige(d,j,home?delta:Math.round(delta/5),home?why:delta>0?'同族晋擢':'同族获罪')
+    if(j===h.me)change=effect
+  })
   const text=(before||a.job>=2?origin+' ':'已去职的')+a.name+'所涉'+cases[q.topic][0]+'一事，'+decision+'。'
   publish(h,d,q,text,Math.sign(delta),delta<0?'陛下批过处分，独自在御书房坐了许久。':
     delta>0?'案子有了着落，陛下用膳时也松了眉头。':'折子发还，陛下没有再提这件事。',why,change)
@@ -157,6 +172,7 @@ export function ministryMorning(h,d,first=false){
     if(stage===1)check(h,d,c.docket)
     else rule(h,d,c.docket)
   }
+  syncFamily(d)
 }
 export function beginCourt(h,d,legacy=false){
   const clans=buildClans(h).map(a=>({...a,merit:Math.round(22+a.ability*.32+a.integrity*.09),
@@ -175,19 +191,23 @@ const actions=[
 const live=(d,i)=>d.court.docket?.i===i
 const listened=(h,d,actor)=>actor===h.me&&d.court.heard===d.turn
 export function moveOptions(h,d,actor,i){
+  i=familyHead(d,i)
+  const home=i===familyHead(d,actor)
   const p=d.people[actor],m=d.court.moves[actor]
   const stop=p.dead||p.banUntil>d.turn?'禁足期间，不宜通消息。':
     month(m.last)===month(d.turn)?'本月已托过话，且等下月。':
     !d.ap?'本旬行动已尽。':''
   return actions.map(([name,energy,silver,hint],n)=>{
-    const show=[i===actor,live(d,i),true,i!==actor][n]
+    const show=[home,live(d,i),true,!home][n]
     const block=stop||(p.energy<energy?'精力不足':p.silver<silver?'银两不足':'')
     return {n,name,energy,silver,hint,show,block}
   })
 }
 export function petition(h,d,actor,i,n){
-  const c=d.court,a=c.clans[i],m=c.moves[actor],p=d.people[actor]
+  const c=d.court,m=c.moves[actor],p=d.people[actor]
   if(!int(i,0,c.clans.length-1)||!int(n,0,3))throw Error('未找到该家名帖。')
+  i=familyHead(d,i)
+  const a=c.clans[i]
   const option=moveOptions(h,d,actor,i)[n]
   if(!option.show||option.block)throw Error(option.block||'此事眼下办不成。')
   p.energy-=option.energy
@@ -197,7 +217,7 @@ export function petition(h,d,actor,i,n){
   const ear=listened(h,d,actor),q=live(d,i)?c.docket:null
   const wit=fineOf(h.rows[actor].p,p.gains)[4]
   const danger=[0,17,32,50][n]+[0,6,-4,-1,4,9][h.emperorId]+m.risk*7+
-    (n===2&&a.merit<42?12:0)+(actor===i&&n===2?8:0)-wit/54-p.affection/80-(ear?9:0)
+    (n===2&&a.merit<42?12:0)+(familyHead(d,actor)===i&&n===2?8:0)-wit/54-p.affection/80-(ear?9:0)
   const caught=n>0&&roll(h,d.turn,actor,51+n)*100<bound(danger,4,85)
   const head=option.name+' · '+a.name+'　'
   let result
@@ -232,15 +252,18 @@ export function petition(h,d,actor,i,n){
 export function npcPetition(h,d,r){
   const {i}=r,c=d.court,q=c.docket
   if(!q||month(c.moves[i].last)===month(d.turn)||d.people[i].energy<15)return false
-  const home=q.i===i,link=d.links[i][q.i]??0
-  if(!home&&Math.abs(link)<30)return false
+  const home=q.i===familyHead(d,i),tie=relation(d,i,q.i)
+  const links=daughters(d,q.i).map(j=>d.links[i][j])
+  const link=links.length?Math.max(...links):0
+  const support=tie&&link>=-5
+  if(!home&&!support&&Math.abs(link)<30)return false
   const clever=fineOf(r.p,d.people[i].gains)[4]
   const key=70+d.ap*3
   const temper=[.7,1.18,.94,.55,1.26][r.nature]
-  const chance=home ? .042 : link<0 ? (.008+clever/70000)*temper : r.nature===3 ? .024 : .013
+  const chance=home ? .042 : support ? (tie==='clan' ? .032 : .026) : link<0 ? (.008+clever/70000)*temper : r.nature===3 ? .024 : .013
   if(roll(h,d.turn,i,key)>chance)return false
   const discreet=roll(h,d.turn,i,key+1)<[.79,.55,.62,.82,.44][r.nature]
-  const n=home?(discreet?0:q.kind==='commend'?2:1):link<0?3:1
+  const n=home?(discreet?0:q.kind==='commend'?2:1):!support&&link<0?3:1
   if(moveOptions(h,d,i,q.i)[n].block)return false
   petition(h,d,i,q.i,n)
   return true
@@ -289,9 +312,11 @@ export function restoreCourt(h,d,raw){
   })
   const q=c.docket,s=c.day
   if(q!==null&&(!q||!int(q.start,0,d.turn)||q.start%3||!valid(q.i)||!int(q.peer,-1,base.length-1)||q.peer===q.i||
+    familyHead(d,q.i)!==q.i||q.peer>=0&&familyHead(d,q.peer)!==q.peer||
     !types.includes(q.kind)||!int(q.topic,0,cases.length-1)||!int(q.proof,0,100)||!int(q.help,-30,30)))bad()
   if(s!==null&&(!dated(s)||!int(s.mood,-1,1)||!short(s.echo)||!short(s.hint)))bad()
   const docket=q&&{start:q.start,i:q.i,peer:q.peer,kind:q.kind,topic:q.topic,proof:q.proof,help:q.help}
   const day=s&&{turn:s.turn,mood:s.mood,text:s.text,echo:s.echo,hint:s.hint}
   d.court={clans,news,deeds,moves,docket,day,heard:c.heard}
+  syncFamily(d)
 }

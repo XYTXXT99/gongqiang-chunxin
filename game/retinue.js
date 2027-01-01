@@ -1,4 +1,4 @@
-import {record} from './records.js?v=1500'
+import {record} from './records.js?v=1600'
 
 export const duties=['贴身宫女','大宫女','小宫女','杂役宫女']
 export const natures=['稳重','伶俐','爽直','温厚','谨慎','要强']
@@ -30,19 +30,20 @@ function candidates(r,rng,names){
     return {name,face,age,temper,skill,stats,bond:8+roll(18),loyalty:28+roll(40)+r.e.attendantLoyalty,last:-1,tale:0}
   })
 }
+export function newHome(h,r,names,buildService){
+  const rng=random(h.seed^Math.imul(197+r.index,0x9e3779b1))
+  const crew=candidates(r,rng,names)
+  if(r.i!==h.me){
+    const rank=m=>m.loyalty+m.stats[0]*.2+(m.skill?9:0)+(r.nature===m.temper?6:0)
+    crew.sort((a,b)=>rank(b)-rank(a))
+  }
+  return {crew,cold:0,shift:-1,work:-1,...buildService(rng)}
+}
 export function buildStaff(h,d,buildService){
   // Use the selection seed so pre-upgrade saves and reloaded auditions
   // produce the same people without consuming the campaign's random draws.
   const names=new Set(h.rows.map(r=>r.name))
-  const homes=h.rows.map(r=>{
-    const rng=random(h.seed^Math.imul(197+r.index,0x9e3779b1))
-    const crew=candidates(r,rng,names)
-    if(r.i!==h.me){
-      const rank=m=>m.loyalty+m.stats[0]*.2+(m.skill?9:0)+(r.nature===m.temper?6:0)
-      crew.sort((a,b)=>rank(b)-rank(a))
-    }
-    return {crew,cold:0,shift:-1,work:-1,...buildService(rng)}
-  })
+  const homes=h.rows.map(r=>newHome(h,r,names,buildService))
   return {owner:h.me,joined:d.turn,chosen:false,pick:0,page:-1,talking:false,answer:'',
     coldScene:0,homes,unread:0,reports:[]}
 }

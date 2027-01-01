@@ -1,13 +1,15 @@
-import {attributes,grades,townOf} from './character.js?v=1500'
-import {clanLabel,postTitle} from './clans.js?v=1500'
-import {natures,tier,tiers} from './exchanges.js?v=1500'
-import {confined} from './intrigue.js?v=1500'
-import {condition} from './lantern.js?v=1500'
-import {calendar} from './life.js?v=1500'
-import {portraitOf} from './palace.js?v=1500'
-import {cold} from './retinue.js?v=1500'
-import {childrenBook} from './royal-view.js?v=1500'
-import {fineOf} from './traits.js?v=1500'
+import {attributes,grades,townOf} from './character.js?v=1600'
+import {clanLabel,postTitle} from './clans.js?v=1600'
+import {natures,tier,tiers} from './exchanges.js?v=1600'
+import {confined} from './intrigue.js?v=1600'
+import {condition} from './lantern.js?v=1600'
+import {calendar} from './life.js?v=1600'
+import {portraitOf} from './palace.js?v=1600'
+import {cold} from './retinue.js?v=1600'
+import {childrenBook} from './royal-view.js?v=1600'
+import {fineOf} from './traits.js?v=1600'
+import {familyHead,kinName,relation,ageAt} from './kin.js?v=1600'
+import {birthdayOf,birthdayLabel} from './birthday.js?v=1600'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const button=(action,label,cls,i,more='')=>`<button data-do="${action}" data-v="${i}" class="${cls}" ${more}>${label}</button>`
@@ -31,10 +33,13 @@ function portrait(d,h,r,clan){
   const status=join(condition(d,other).pregnant&&'有孕',
     confined(d,i)&&!cold(d,i)&&'禁足',other.gains[1]<0&&'容貌受损')
   const face=join('容貌'+look(1),'举止'+look(2),other.acquainted&&natures[r.nature])
-  const age=other.dead?'已故':(p.age+calendar(d.turn).years)+' 岁'
+  const birthday=birthdayOf(h,d,i)
+  const age=other.dead?'已故':ageAt(p.age,birthday,d.turn,r.joined)+' 岁'
   return `<div class="particulars">
     <div class="biotop"><span>${other.dead?'状态':'年岁'} <b>${esc(age)}</b></span><span>交情 <b>${tiers[tier(d.links[me][i])]}</b></span></div>
-    ${line('家世',clanLabel(clan))}
+    ${line('生辰',birthdayLabel(birthday))}
+    ${line('入宫',calendar(r.joined??0).stamp)}
+    ${line('家世',join(clanLabel(clan),kinName[relation(d,i,me)]))}
     ${line('家乡',join(home.name,home.region,p.town===self.p.town&&'同乡'))}
     ${line(other.dead?'旧居':'住所',join(r.place,r.palace===self.palace&&'同宫',!other.dead&&status))}
     ${line('风仪',face)}
@@ -43,13 +48,26 @@ function portrait(d,h,r,clan){
   </div>`
 }
 
-function familyPage(a,i){
+function relatives(h,d,i){
+  const groups={sister:[],clan:[],marriage:[]}
+  for(const [j,a] of d.court.clans.entries()){
+    const kind=relation(d,i,j)
+    if(!kind)continue
+    const r=h.rows[j]
+    const name=r?esc(r.rank+r.name):esc(a.name)
+    groups[kind].push(j===h.me?'你':button(r?'courtLady':'courtClan',name+' ›','link familyLink',j))
+  }
+  return Object.entries(groups).map(([kind,links])=>links.length?
+    '<div class="lineDetail"><small>'+kinName[kind]+'</small><span>'+links.join('　')+'</span></div>':'').join('')
+}
+function familyPage(h,d,a,i){
   const [mother,name]=a.mother.split(' ')
   return `<div class="particulars">
     <div class="biotop"><b>${esc(clanLabel(a))}</b>${button('courtClan','前朝名册 ›','link',i)}</div>
     ${line(a.birth===2?'养父':'父亲',join(a.name,postTitle(a)))}
     ${line(mother,name)}
     ${line('手足',a.siblings)}
+    ${relatives(h,d,i)}
     <p class="ladyOrigin">${esc(a.origin)}</p>
   </div>`
 }
@@ -62,8 +80,9 @@ function notices(events){
     <p>${esc(e.text)}</p>
   </article>`).join('')
 }
-function recent(court,i){
-  const family=court.news.filter(e=>e.i===i||e.peer===i).map(e=>({...e,family:true}))
+function recent(d,i){
+  const court=d.court,head=familyHead(d,i)
+  const family=court.news.filter(e=>e.i===head||e.peer===head).map(e=>({...e,family:true}))
   const events=[...court.deeds[i],...family].sort((a,b)=>b.turn-a.turn)
   return notices(events)||'<p class="quiet">近来没有她的消息。</p>'
 }
@@ -91,7 +110,7 @@ export function ladyView(c,h,i,page=0){
   const d=c.life,r=h.rows[i],court=d.court,a=court.clans[i]
   const pages=['小传','家世','才艺','近事']
   const navigation=pages.map((label,j)=>button('ladyPage',label,'tab'+(page===j?' current':''),j,'aria-pressed="'+(page===j)+'"')).join('')
-  const section=[()=>portrait(d,h,r,a),()=>familyPage(a,i),()=>talents(d,h,r),()=>recent(court,i)][page]()
+  const section=[()=>portrait(d,h,r,a),()=>familyPage(h,d,a,i),()=>talents(d,h,r),()=>recent(d,i)][page]()
   const full=page===3
   const body=`<div class="folio ladyFolio${full?' wideFolio':''}">
     <nav class="chapters">${navigation}</nav>

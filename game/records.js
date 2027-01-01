@@ -1,3 +1,4 @@
+import {familyHead} from './kin.js?v=1600'
 export function record(d,text,kind=0,heirs=false){
   const entry={turn:d.turn,text:text.slice(0,600),kind}
   if(kind===6&&heirs===true)entry.heirs=true
@@ -20,7 +21,7 @@ export function publicDeed(d,i,text,kind='life',turn=d.turn){
 
 // The outer court hears of public fortune and disgrace, not a private pardon.
 export function familyEcho(d,i,merit,heat,why){
-  const a=d.court?.clans[i]
+  const a=d.court?.clans[familyHead(d,i)]
   if(!a)return
   a.merit=Math.max(0,Math.min(100,a.merit+merit))
   a.heat=Math.max(0,Math.min(100,a.heat+heat))

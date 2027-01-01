@@ -1,10 +1,10 @@
-import {births,ranks,towns,family} from './character.js?v=1500'
-import {fineOf} from './traits.js?v=1500'
+import {births,ranks,towns,family} from './character.js?v=1600'
+import {fineOf} from './traits.js?v=1600'
 
 const words=s=>s.split(' ')
 const surnames='顾高杜梁陆韩林沈苏黎陈乔许傅赵阮方俞宋崔秦柳周贺江姜曹孟'
 const compound=words('欧阳 上官 司马 司徒 司空 令狐 皇甫 诸葛 慕容 夏侯 东方 公孙 南宫 尉迟 长孙 独孤 端木 西门 东郭 轩辕 万俟 闻人 仲孙 拓跋 宇文 澹台 公羊 钟离 百里 赫连 完颜 纳兰 段干 申屠 呼延 闾丘 公冶 太史 南郭 东门')
-const surname=name=>compound.find(s=>name.startsWith(s))||Array.from(name).find(c=>/\p{L}/u.test(c))
+export const surname=name=>compound.find(s=>name.startsWith(s))||Array.from(name).find(c=>/\p{L}/u.test(c))
 const men=words('秉文 履清 远谦 仲衡 观澜 长钧 绍庭 启元 怀远 怀济 义山 循之 允修 世恒 景和 守礼 明恪 肃平 绍先 承毅 文昌 伯章 仲廷 景元 维新 彦清 文靖 季平 望舒 志远 知行 昌龄 弘济 松年 学正 维桢 延之 懋之 怀瑾 正衡 行之 维岳 宗仁 广陵 秉正 若谷 思齐 明达 廷玉 敬山 安国 绍安 靖之 建章 修明 致远 光霁 立诚 庭芳 允恭')
 const women=words('玉婉 慧真 素娴 芳仪 清嘉 婉娘 素琴 令容 佩云 如兰 锦娘 湘君 玉华 琼枝 佩容 惠娘 静姝 秀兰 采蘩 令淑 若华 含章 婉如 静贞 昭和 阿瑶 竹君 琳娘 素贞 佩兰 逸梅 文秀 华英 宝珠 仙蕙 楚云 桂娘 明瑟 玉娘 瑶琴 明华 寒梅 碧玉 荣华 秀娘 延芳 敬仪 婉贞')
 const brothers=words('子谦 成蹊 之恒 望川 寄舟 少游 明川 知远 瑾瑜 以安 延平 文则 昭明 平章 元礼 君昊 闻溪 临风 江宁 时雨 云澄 伯言 微之 思源 允之 嘉树 玉成 承泽 若水 谨言 安澜 晏清 世宁 怀玉 少卿 云生 望远 若愚 敬之 懋明 景云 德庆 维宁 德昭 仕林 书衡 晏之 怀安')
@@ -65,7 +65,8 @@ export function buildClans(h){
     return Math.floor(seed*n/4294967296)
   }
   const pick=xs=>xs[draw(xs.length)]
-  const used=new Set([...h.rows.map(r=>r.name.trim()),h.world?.kingName])
+  const initial=h.initial??h.rows.length
+  const used=new Set([...h.rows.slice(0,initial).map(r=>r.name.trim()),h.world?.kingName])
   function person(last,pool){
     const start=draw(pool.length)
     for(let k=0;k<pool.length;k++){
@@ -75,13 +76,12 @@ export function buildClans(h){
     throw Error('宗亲名册重名。')
   }
   const offices=Array.from({length:26},(_,i)=>i)
-  return Array.from({length:h.rows.length+6},(_,i)=>{
-    const r=h.rows[i]
-    const p=r?.p??{job:(i-h.rows.length)%2,birth:0,town:draw(13),rank:2+draw(6)}
+  function make(r,i){
+    const p=r?.p??{job:(i-initial)%2,birth:0,town:draw(13),rank:2+draw(6)}
     const {job,birth,town,rank}=p
     const last=r?surname(r.name.trim()):pick(surnames),name=person(last,men)
     const age=r?p.age+20+draw(15):38+draw(26)
-    const office=offices.splice(draw(offices.length),1)[0]
+    const office=offices.length?offices.splice(draw(offices.length),1)[0]:draw(26)
     const mother=(r?birth===2?'养母 ':'生母 ':'妻 ')+person(pick(surnames.replace(last,'')),women)
     const son=()=> (r?pick(['兄 ','弟 ']):'子 ')+person(last,brothers)
     const daughter=()=> (r?pick(['姊 ','妹 ']):'女 ')+person(last,sisters)
@@ -94,5 +94,22 @@ export function buildClans(h){
     }else origin=name+'，'+towns[town].name+'人。'+pick(service[job])+'家眷随任。'
     return {name,age,job,birth,town,rank,office,mother,siblings,origin,
       ability:20+draw(81),integrity:draw(101),ambition:draw(101)}
-  })
+  }
+  // The original officials must keep their identities when the roster grows.
+  const base=Array.from({length:initial+6},(_,i)=>make(i<initial?h.rows[i]:null,i))
+  const outer=base.splice(initial)
+  for(let i=0;i<initial;i++){
+    const head=base[h.family?.[i]?.father??i]
+    head.age=Math.max(head.age,h.rows[i].age+18)
+  }
+  for(const r of h.rows.slice(initial)){
+    used.add(r.name)
+    base.push(make(r,r.i))
+  }
+  return base.map((a,i)=>{
+    const id=h.family?.[i]?.father
+    if(id==null||id===i)return a
+    const head=base[id]
+    return {...head,birth:a.birth,origin:a.origin,mother:a.birth===head.birth?head.mother:a.mother}
+  }).concat(outer)
 }

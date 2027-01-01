@@ -1,7 +1,7 @@
-import {report} from './retinue.js?v=1500'
-import {halls,ranks} from './selection.js?v=1500'
-import {fineOf} from './traits.js?v=1500'
-import {record,publicDeed,familyEcho} from './records.js?v=1500'
+import {report} from './retinue.js?v=1600'
+import {halls,ranks} from './selection.js?v=1600'
+import {fineOf} from './traits.js?v=1600'
+import {record,publicDeed,familyEcho} from './records.js?v=1600'
 
 // Costs are local to the present office. Keep the audience's 0–100 scale
 // independent of the increasingly long progress bars at higher ranks.
@@ -10,6 +10,11 @@ export const payScale=[12,16,22,30,40,54,72,96,128,168]
 export const seats=[0,0,0,0,0,0,4,2,1,1]
 export const QUEEN=9
 const below=-12
+// Keep index 18 for 凤仪宫 in every existing save. Open additional courts
+// for later cohorts as the original residences fill up.
+const annexes='昭宁宫 映雪宫 合欢宫 蕴玉宫 凝香宫 华阳宫 栖霞宫 琼华宫 昭德宫 玉兰宫 景和宫 怀芳宫 天香宫 碧桃宫 云锦宫 丹桂宫 嘉懿宫 霁月宫 蘅芜宫 迎春宫 暖香宫 清和宫 承露宫 舒华宫'.split(' ')
+export const palaceNames=[...halls,'凤仪宫',...annexes]
+export const residences=order=>order.concat(annexes.map((_,i)=>halls.length+1+i))
 const wings=['正殿','东偏殿','西偏殿','后殿']
 const int=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b
 const clamp=(x,a,b)=>Math.min(b,Math.max(x,a))
@@ -23,7 +28,7 @@ const month=t=>Math.floor(t/3)
 export const standing=p=>clamp(Math.round((p.office||0)*6+Math.max(0,p.honor)*.72),0,100)
 export const holders=(d,n)=>d.people.filter(p=>!p.dead&&p.office===n).length
 const filled=(d,n)=>!!seats[n]&&holders(d,n)>=seats[n]
-export const titleOf=(palace,wing,alone)=> (palace===halls.length?'凤仪宫':halls[palace])+' · '+(alone?'独居':wings[wing])
+export const titleOf=(palace,wing,alone)=> palaceNames[palace]+' · '+(alone?'独居':wings[wing])
 export function residence(p,r){
   const [palace,wing,alone]=p?.quarters||[r.palace,r.wing,r.alone]
   return {palace,wing,alone,place:titleOf(palace,wing,alone),scene:alone?11:wing===0?9:wing===3?1:17}
@@ -67,6 +72,12 @@ function move(h,d,i,to,down){
   else if(to>=2&&old[1]!==0){
     if(!current.some(x=>x.quarters[1]===0))next=[old[0],0,false]
     else if(to>=3)next=[empty,0,false]
+  }
+  if(next[0]==null){
+    if(old[0]!==halls.length)return ''
+    // All halls occupied. A former empress still needs an ordinary room.
+    const room=residences(h.order).find(id=>residents(id).length<4&&!residents(id).some(x=>x.quarters[2]))
+    next=[room,[0,1,2,3].find(n=>!residents(room).some(x=>x.quarters[1]===n)),false]
   }
   p.quarters=next
   if(titleOf(...old)===titleOf(...next))return ''
@@ -154,7 +165,8 @@ function consider(h,d,r,n){
 function monthly(h,d,r){
   const p=d.people[r.i],i=r.i
   if(p.dead||p.banUntil>d.turn||p.honor<=below)return
-  const months=month(d.turn)
+  const months=month(d.turn-(r.joined||0))
+  if(!months)return
   prestige(d,i,1+(months>=12?1:0),months>=12?'久居宫中':'入宫资历')
   if(months%3===0)prestige(d,i,family(r,d),'家门声望')
   const elder=regard(r,p)
@@ -269,7 +281,7 @@ export function restoreRank(r,p,raw,state){
   if(!int(office,0,QUEEN)||!int(honor,office?below:0,need[office])||
      !int(rankTurn,0,t)||!int(hold,0,t+9)||!int(lastDuty,-1,t)||!int(ready,-1,t)||
      (ready>=0)!==(honor===need[office])||!Array.isArray(quarters)||quarters.length!==3||
-     !int(quarters[0],0,halls.length)||!int(quarters[1],0,3)||typeof quarters[2]!=='boolean'||
+     !int(quarters[0],0,palaceNames.length-1)||!int(quarters[1],0,3)||typeof quarters[2]!=='boolean'||
      quarters[2]&&quarters[1]!==0||(quarters[0]===halls.length)!==(office===QUEEN)||
      office===QUEEN&&quarters[1]!==0||!Array.isArray(ledger)||ledger.length>12)invalid()
   return {office,honor,quarters:quarters.slice(),rankTurn,hold,lastDuty,ready,
@@ -289,7 +301,7 @@ export function restoreWrits(h,d,raw){
     if(used&mask)invalid()
     rooms.set(id,used|mask)
   }
-  if(!Array.isArray(raw.writs)||raw.writs.length>8)invalid()
+  if(!Array.isArray(raw.writs)||raw.writs.length>Math.max(8,d.people.length+1))invalid()
   d.writs=raw.writs.map(e=>{
     if(!e||!['ask','edict','delay'].includes(e.kind)||!int(e.i,0,h.rows.length-1)||
       !int(e.from,0,QUEEN)||!int(e.to,0,QUEEN)||typeof e.text!=='string'||e.text.length>600||

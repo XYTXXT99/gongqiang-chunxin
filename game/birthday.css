@@ -1,0 +1,94 @@
+.identity .birthdayField{display:flex;align-items:center;gap:.55em;white-space:nowrap}
+.identity #birthday{width:7.5em;color:var(--ink);letter-spacing:0;padding-inline:.32em}
+@media(max-width:440px),(orientation:landscape) and (max-width:1100px){
+  .identity .line:nth-child(-n+2){grid-column:1/-1}
+  .identity .line:nth-child(2),.identity .birthdayField{gap:.45em}
+  .identity #age{width:5em;padding-inline:.32em}
+}
+@media(max-width:360px),(orientation:landscape) and (max-width:630px){
+  .identity .line:nth-child(2),.identity .birthdayField{gap:.28em}
+  .identity .line>label{letter-spacing:0}
+  .identity #age{width:4.55em}
+  .identity #birthday{width:6.9em}
+}
+.atHome .chamber{container-type:inline-size}
+.atHome .roomDate{flex-wrap:wrap}
+.atHome .roomDate .offered{position:relative;border-color:var(--gold)}
+.atHome .roomDate .offered:after{content:"";position:absolute;top:-.18em;right:-.16em;width:.52em;height:.52em;border-radius:50%;background:#bb3529;box-shadow:0 0 0 1px var(--light)}
+@container (max-width:31em){
+  .atHome .roomDate{gap:.32em;letter-spacing:0}
+  .atHome .roomDate .seals small{display:block;margin:0}
+  .atHome .roomDate .seals .roomIcon{display:none}
+  .atHome .roomDate .feastDate{padding-inline:.4em}
+}
+@container (max-width:25em){
+  .atHome .roomDate{font-size:.9em}
+  .atHome .roomDate strong{font-size:1em}
+}
+@container (max-width:20em){
+  .atHome .roomDate{font-size:.83em;gap:.23em}
+  .atHome .roomDate .feastDate{padding-inline:.3em}
+}
+#overlay[data-kind=birthday]{width:min(94%,46em)}
+#overlay[data-kind=birthday] .window{height:min(82vh,34em);padding:1em 3.5%}
+#overlay[data-kind=birthday] #windowContent{flex:1;min-height:0;overflow:hidden;padding:.56em 0 0}
+#overlay[data-kind=birthday] #windowFoot{padding:0;border:0}
+.birthBook{line-height:1.65;overflow-wrap:anywhere}
+.birthBook .leaf{padding:.12em .35em .6em}
+.birthBook small,.birthDateLine,.birthNote{color:var(--muted);font-size:.89em}
+.birthDateLine,.birthEntry h3{display:flex;align-items:center;gap:.75em;color:var(--accent);letter-spacing:.06em;margin-bottom:.6em}
+.birthDateLine:before,.birthEntry h3:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,var(--gold),transparent)}
+.birthDateLine b{order:-1}
+.birthDateLine span{color:var(--muted);white-space:nowrap}
+.birthRibbon{padding:.55em 27% .55em .85em;border-left:2px solid var(--gold);margin-bottom:.65em;
+  background:linear-gradient(96deg,var(--shade),var(--light) 71%,transparent 98%),url(art/feast.webp) right 22%/auto 210% no-repeat}
+.birthRibbon h3{font-size:1.12em}
+.birthRibbon p{font-size:.92em}
+.birthEvent+.birthEvent,.birthEntry+.birthEntry{margin-top:1em;padding-top:.9em;border-top:1px solid var(--line)}
+.birthEntry h3{margin-bottom:.24em}
+.birthPlan{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);gap:1.1em}
+.birthOptions{display:grid;align-content:start;gap:.42em}
+.birthOptions button,.birthInvite button{white-space:normal;background:var(--tint);border:1px solid var(--line);border-radius:3px}
+.birthOptions button{display:grid;grid-template-columns:1fr auto;gap:.16em .55em;text-align:left;align-items:center;padding:.48em .72em;line-height:1.48}
+.birthOptions b,.birthOptions span,.birthInvite b{color:var(--accent)}
+.birthOptions span{font-size:.94em}
+.birthOptions small{grid-column:1/-1}
+.birthOptions button:disabled,.birthInvite button:disabled{opacity:.66}
+.birthInvite{margin-top:.8em;border-top:1px solid var(--line);padding-top:.52em}
+.birthInvite b{margin-right:.7em}
+.birthInvite div{display:flex;flex-wrap:wrap;gap:.4em;margin:.46em 0 .22em}
+.birthInvite button{font-size:.93em;min-height:2.3em;padding:.28em .5em}
+.birthInvite [aria-pressed=true]{color:var(--btnText);background:var(--accent);border-color:var(--gold)}
+.birthNote{text-align:center;margin-top:.85em}
+.birthResult{background:var(--tint);padding:.6em .85em;margin-top:.7em;border-left:2px solid var(--gold)}
+.birthDates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1.4em}
+.birthDates>div{display:grid;grid-template-columns:5.5em 1fr auto;gap:.36em;align-items:center;padding:.76em .36em;border-bottom:1px solid var(--line)}
+.birthDates b,.birthDates .now small{color:var(--accent)}
+.birthDates .now{background:var(--tint)}
+.birthBook .link{display:block;margin:.78em auto;padding:.32em;font-size:.98em}
+@media(max-width:740px){
+  .birthDates{grid-template-columns:minmax(0,1fr)}
+}
+@media(orientation:portrait),(max-width:560px){
+  #overlay[data-kind=birthday] .window{height:min(87vh,41em)}
+  .birthPlan{grid-template-columns:minmax(0,1fr);gap:.72em}
+  .birthBook .leaf{padding:.35em .1em}
+  .birthDates>div{padding-inline:.12em;grid-template-columns:5em 1fr auto}
+  .birthDates b{font-size:.95em}
+}
+@media(orientation:landscape) and (max-height:590px){
+  #overlay[data-kind=birthday] .window{height:calc(var(--h) - var(--safeT) - var(--safeB) - 12px);padding:7px 3.1% 9px}
+  #overlay[data-kind=birthday] #windowContent{padding-top:.32em}
+  #overlay[data-kind=birthday] .windowHead{min-height:36px;padding-bottom:2px}
+  .birthBook{line-height:1.46}
+  .birthDateLine,.birthRibbon{margin-bottom:.38em}
+  .birthOptions button{padding:.34em .6em;gap:.1em .4em;line-height:1.32}
+  .birthDates>div{padding-block:.47em}
+}
+
+.birthConfirm{display:flex;align-items:center;gap:.5em .7em;flex-wrap:wrap;margin:.25em 0 .85em;padding:.5em;background:var(--tint)}
+.birthConfirm select{width:7.2em;color:var(--ink);padding:.3em;letter-spacing:0}
+.birthConfirm .link{margin:0;padding:.25em}
+.birthConfirm small{flex-basis:100%}
+.birthKin{margin:.35em 0;background:var(--tint);padding:.4em .5em}
+.birthKin summary{color:var(--accent);cursor:pointer}

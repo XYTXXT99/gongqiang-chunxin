@@ -1,4 +1,4 @@
-import { positives, hiddenTraits, rollHidden, assignConsortTraits, fitChoices, ordinaryCount, traitLimit, familyTrait } from './traits.js?v=1500'
+import { positives, hiddenTraits, rollHidden, assignConsortTraits, fitChoices, ordinaryCount, traitLimit, familyTrait } from './traits.js?v=1600'
 export const portraits = '海棠照水 金铃逐风 春山初见 霁月流光 紫藤晚照 丹阙惊鸿 杏雨初晴 沧海明珠 墨竹疏影 绛雪凝香'.split(' ')
 export const attributes = '体质 容貌 气质 魅力 心计 福缘 音律 舞艺 才学 刺绣'.split(' ')
 export const grades = [
@@ -111,11 +111,12 @@ export function makeCandidate(c,index){
 }
 export function fresh(){
   const name=randomName()
-  return {version:4,name,age:18,...drawFamily(),tails:drawTails(),face:1,custom:null,
+  return {version:4,name,age:18,birthday:name.codePointAt(0)%36,...drawFamily(),tails:drawTails(),face:1,custom:null,
     locked:false,stats:[...base],traits:[],hidden:rollHidden(),court:drawCourt(name),stage:'edit',tab:0}
 }
 export function randomize(c){
   Object.assign(c,rollPerson(drawFamily({job:c.job,rank:c.rank,birth:c.birth})))
+  c.birthday=c.tails[0]%36
   if(!c.locked){c.face=1+roll(10);c.custom=null}
 }
 export const validName = text => typeof text==='string' && /^[\p{L}\p{M}· ]{1,8}$/u.test(text) && /\p{L}/u.test(text)
@@ -185,5 +186,7 @@ export function validate(raw){
     (c.custom!==null && !(typeof c.custom==='string' && c.custom.length<=1600000 &&
       /^data:image\/(webp|png|jpeg);base64,[a-zA-Z0-9+/]+=*$/u.test(c.custom))))invalid()
   const {version,face,custom,locked,stage,tab}=c
-  return {version,...profile(c,false),face,custom,locked,stage,tab,court:c.court.map(validateCandidate)}
+  const birthday=c.birthday===undefined?(c.tails?.[0]??0)%36:c.birthday
+  if(!within(birthday,0,35))invalid()
+  return {version,birthday,...profile(c,false),face,custom,locked,stage,tab,court:c.court.map(validateCandidate)}
 }

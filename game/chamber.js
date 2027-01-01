@@ -1,27 +1,29 @@
-import {ladyView} from './lady-view.js?v=1500'
-import {clanLabel} from './clans.js?v=1500'
-import {festivalStage} from './festival.js?v=1500'
-import {festivalView} from './festival-view.js?v=1500'
-import {cold,staffStage} from './retinue.js?v=1500'
-import {renderStaff} from './staff-view.js?v=1500'
-import {awaiting} from './rank.js?v=1500'
-import {progress,rankScene} from './rank-view.js?v=1500'
-import {latestImportant} from './bulletins.js?v=1500'
-import {nurseryView} from './heir-view.js?v=1500'
-import {attributes,family,picture,grades,townOf} from './character.js?v=1500'
-import {fineOf,traitsOf} from './traits.js?v=1500'
-import {results} from './selection.js?v=1500'
-import {head,portraitOf} from './palace.js?v=1500'
-import {condition} from './lantern.js?v=1500'
-import {nightView} from './night-view.js?v=1500'
-import {journal,highlight} from './journal.js?v=1500'
-import {renderTravel} from './travel.js?v=1500'
-import {household,calendar,sceneDate,acts,costs,points,HOME,CITY} from './life.js?v=1500'
-import {tiers,tier,encounters} from './exchanges.js?v=1500'
+import {birthdayLabel,hasBirthday,birthdayHint} from './birthday.js?v=1600'
+import {ageAt,relation as kinship,kinName} from './kin.js?v=1600'
+import {ladyView} from './lady-view.js?v=1600'
+import {clanLabel} from './clans.js?v=1600'
+import {festivalStage} from './festival.js?v=1600'
+import {festivalView} from './festival-view.js?v=1600'
+import {cold,staffStage} from './retinue.js?v=1600'
+import {renderStaff} from './staff-view.js?v=1600'
+import {awaiting} from './rank.js?v=1600'
+import {progress,rankScene} from './rank-view.js?v=1600'
+import {latestImportant} from './bulletins.js?v=1600'
+import {nurseryView} from './heir-view.js?v=1600'
+import {attributes,family,picture,grades,townOf} from './character.js?v=1600'
+import {fineOf,traitsOf} from './traits.js?v=1600'
+import {results} from './selection.js?v=1600'
+import {head,portraitOf} from './palace.js?v=1600'
+import {condition} from './lantern.js?v=1600'
+import {nightView} from './night-view.js?v=1600'
+import {journal,highlight} from './journal.js?v=1600'
+import {renderTravel} from './travel.js?v=1600'
+import {household,calendar,sceneDate,acts,costs,points,HOME,CITY} from './life.js?v=1600'
+import {tiers,tier,encounters} from './exchanges.js?v=1600'
 
-import {intrigueView} from './intrigue-view.js?v=1500'
-import {royalView,royalInfo,childrenBook} from './royal-view.js?v=1500'
-import {confined} from './intrigue.js?v=1500'
+import {intrigueView} from './intrigue-view.js?v=1600'
+import {royalView,royalInfo,childrenBook} from './royal-view.js?v=1600'
+import {confined} from './intrigue.js?v=1600'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const b=(doIt,label,cls,v=0,more='')=>`<button data-do="${doIt}" class="${cls}" data-v="${v}" ${more}>${label}</button>`
@@ -76,7 +78,7 @@ export function renderChamber(c){
   const html=cast(picture(c),self.rank+' · '+c.name,true,!!c.custom)+
   `<section class="paper chamber">
     <div class="roomDate"><strong>${era}${t.stamp}</strong><span>${t.phase}</span>
-      ${b('feastCalendar','节历','feastDate')+b('courtOpen','前朝','feastDate')}
+      ${b('feastCalendar','节历','feastDate')+b('birthdayOpen','生辰','feastDate'+(hasBirthday(d)||d.pickBirthday?' offered':''),0,'title="'+esc(birthdayHint(h,d)||'生辰簿')+'"')+b('courtOpen','前朝','feastDate')}
       <div class="seals" aria-label="剩余行动 ${d.ap} 点"><small>行动 ${d.ap}</small>${stamps}</div>
     </div>
     <div class="roomNumbers"><span>精力 <b>${p.energy}</b></span><span>银两 <b>${p.silver}</b></span>${progress(p,true)}<div class="roomBooks">${b('royalOpen','御前','toRoyal')}${b('heirOpen','皇嗣','toRoyal'+(d.children.some(k=>k.offer>=0)?' offered':''))}</div></div>
@@ -93,14 +95,15 @@ export function renderChamber(c){
 function stats(c,self,state){
   const current=state?condition(c.life,state):{}
   const values=fineOf(c,state?.gains),home=townOf(c),gifts=traitsOf({...c,...current})
-  const years=c.life?calendar(c.life.turn).years:0
+  const age=ageAt(c.age,c.birthday,c.life?.turn??0)
   const stat=(i)=>`<div class="traitValue"><span>${attributes[i]}</span><b>${grade(values[i],i)}</b> <em>${values[i]}</em></div>`
   const clan=c.life?.court?.clans[self.i]
   const known=self.rank?self.place:'赐花归家'
   const spirit=state?.dead?'已故':current.recovering?'小产静养':current.pregnant?'有孕':current.postpartum?'调养':state?state.energy<25?'疲乏':state.energy<55?'微倦':'安好':'安好'
   return `<div class="particulars">
-    <div class="biotop"><span>年岁 <b>${c.age+years}</b></span><span>状态 <b>${spirit}</b></span>${state?progress(state,true):'<span>威望 <b>'+(self.rank?self.honor:'—')+'</b></span>'}</div>
+    <div class="biotop"><span>年岁 <b>${age}</b></span><span>状态 <b>${spirit}</b></span>${state?progress(state,true):'<span>威望 <b>'+(self.rank?self.honor:'—')+'</b></span>'}</div>
     <div class="lineDetail"><small>家世</small>${clan?b('courtClan',esc(clanLabel(clan))+' ›','link familyLink',self.i):family(c)}</div>
+    <div class="lineDetail"><small>生辰</small>${birthdayLabel(c.birthday)}</div>
     <div class="lineDetail"><small>家乡</small>${home.name} · ${home.region}</div>
     <div class="lineDetail"><small>住所</small>${known}</div>
     ${state?`<div class="lineDetail eveningCount"><span><small>侍寝</small> 本月 ${state.visitsMonth} 次 · 共 ${state.visits} 次</span><span><small>太后好感</small> ${self.regard}</span></div>`:''}
@@ -129,9 +132,9 @@ function rollCall(c,h,listOnly=false,invite=false){
   if(!ordered.length)return '<div class="quiet">这回只留了你一人。<br>宫里还没有旁的妃嫔。</div>'
   return `<div class="residents">${ordered.map(r=>{
     const self=r.i===me,f=d.links[me][r.i]
-    const person=d.people[r.i]
-    const tag=person.dead?'已故':cold(d,r.i)?'冷宫':confined(d,r.i)?'禁足':self?'自己':listOnly?match(r,rows[me]):relation(f)
-    const sub=listOnly?address(r):[r.place.split(' · ')[0],match(r,rows[me])].filter(Boolean).join(' · ')
+    const person=d.people[r.i],bond=kinName[kinship(d,me,r.i)]||match(r,rows[me])
+    const tag=person.dead?'已故':cold(d,r.i)?'冷宫':confined(d,r.i)?'禁足':self?'自己':listOnly?bond:relation(f)
+    const sub=listOnly?address(r):[r.place.split(' · ')[0],bond].filter(Boolean).join(' · ')
     return b(self?'profile':invite?'sendTo':'neighbor',
       `<span class="miniature">${head(c,r)}</span><span class="neighborInfo">
         <b>${esc(r.name)}　${r.rank}</b><small>${sub}</small></span><span class="bond${f<0?' cold':''}">${tag}</span> ›`,

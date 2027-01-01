@@ -1,10 +1,12 @@
-import {feast} from './festival.js?v=1500'
-import {staffStage,nextTale,abilities,duties,natures,skills,specialty,coldStory,cold} from './retinue.js?v=1500'
-import {tasksFor} from './maid.js?v=1500'
-import {storyFor} from './maid-tales.js?v=1500'
-import {serviceList} from './service.js?v=1500'
-import {calendar} from './life.js?v=1500'
-import {highlight} from './journal.js?v=1500'
+import {ageAt,personDay} from './kin.js?v=1600'
+import {birthdayLabel} from './birthday.js?v=1600'
+import {feast} from './festival.js?v=1600'
+import {staffStage,nextTale,abilities,duties,natures,skills,specialty,coldStory,cold} from './retinue.js?v=1600'
+import {tasksFor} from './maid.js?v=1600'
+import {storyFor} from './maid-tales.js?v=1600'
+import {serviceList} from './service.js?v=1600'
+import {calendar} from './life.js?v=1600'
+import {highlight} from './journal.js?v=1600'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const art=(dir,n)=>'assets/portraits/'+dir+'/'+String(n).padStart(3,'0')+'.png'
@@ -49,8 +51,9 @@ function portraits(crew,k,turn,pick=false){
       'maidIcon'+(!pick&&nextTale(m)&&m.last!==turn?' hasTale':''),'aria-pressed="'+(j===k)+'"')
   }).join('')+'</div>'
 }
-function bio(m,age){
-  const basic='<p class="maidBio"><b>'+natures[m.temper]+'</b><span>'+age+' 岁</span><span>好感 <b>'+m.bond+'</b></span><span>忠诚 <b>'+m.loyalty+'</b></span></p>'
+function bio(h,d,m){
+  const day=personDay(h,m.name),age=ageAt(m.age,day,d.turn,d.staff.joined)
+  const basic='<p class="maidBio"><b>'+natures[m.temper]+'</b><span>'+age+' 岁 · '+birthdayLabel(day)+'</span><span>好感 <b>'+m.bond+'</b></span><span>忠诚 <b>'+m.loyalty+'</b></span></p>'
   const vals=abilities.map((name,j)=>'<span>'+name+' <b>'+m.stats[j]+'</b></span>').join('')
   const tag=m.skill?'<p class="specialty"><b>'+skills[m.skill]+'</b>'+specialty[m.skill]+(m.loyalty<45?' · 忠诚未到 45':'')+'</p>':''
   return '<div class="maidVitals">'+basic+'<div class="maidStats">'+vals+'</div></div>'+tag
@@ -79,7 +82,7 @@ export function renderStaff(h,d,t){
   const who='贴身宫女 · '+m.name
   if(mode==='pick'){
     const body=heading('择一人贴身服侍',t.stamp)+portraits(crew,k,d.turn,true)+
-      bio(m,m.age)+line(introductions[m.temper])+
+      bio(h,d,m)+line(introductions[m.temper])+
       '<p class="attendantNote">其余三人依次掌事、传话、洒扫。日后可调任。</p>'+
       buttonBar(btn('Pick',k,'选定'+esc(m.name),'btn main'))
     return frame('挑选宫女',residence,face,'宫女 · '+m.name,body,'chooseMaid')
@@ -109,7 +112,7 @@ export function renderStaff(h,d,t){
   }
   if(k>=4){
     const x=officers[k-4],src=k===6?'game/art/physician.webp':art(k===4?'guards':'eunuchs',x.face)
-    body+=heading(x.name,[x.nature,x.age+' 岁','好感 '+x.bond].join(' · '))+
+    body+=heading(x.name,[x.nature,x.age+' 岁',birthdayLabel(personDay(h,x.name)),'好感 '+x.bond].join(' · '))+
       (x.status?'<p class="dutyActive">'+x.status+'</p>':'')+answer+
       (x.prompt||!answer?line(x.line):'')+resources+actionPairs(x.actions)+back('回寝宫')
     return frame('宫人',cold(d,h.me)?residence:scene([34,31,7][k-4],t),src,x.role+' · '+x.name,body,'officerLeaf')
@@ -121,7 +124,7 @@ export function renderStaff(h,d,t){
       '<div class="scriptText">'+(m.tale===3?esc(a.line):line(a.line))+'</div>'+
       resources+responses(a.options.map(o=>o[0]))+back('稍后再谈'))
   }
-  body+=portraits(crew,k,d.turn)+bio(m,m.age+Math.floor((d.turn-s.joined)/36))
+  body+=portraits(crew,k,d.turn)+bio(h,d,m)
   body+='<p class="attendantNote">'+roleWork[k]+'。</p>'+answer
   if(nextTale(m)&&m.last!==d.turn){
     body+=btn('Listen',k,'<b>听她说</b><span>'+esc(storyFor(m,k).title)+'</span>','answer privateTalk')

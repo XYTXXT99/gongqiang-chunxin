@@ -1,11 +1,11 @@
-import {festivals,program} from './festival-tales.js?v=1500'
-import {styles,tributeResult,preferredStyle} from './tribute.js?v=1500'
-import {fineOf} from './traits.js?v=1500'
-import {favoredArt} from './lantern.js?v=1500'
-import {moveHeart} from './heart.js?v=1500'
-import {prestige,atDesk} from './rank.js?v=1500'
-import {record,publicDeed,familyEcho} from './records.js?v=1500'
-import {report,staffStage} from './retinue.js?v=1500'
+import {festivals,program} from './festival-tales.js?v=1600'
+import {styles,tributeResult,preferredStyle} from './tribute.js?v=1600'
+import {fineOf} from './traits.js?v=1600'
+import {favoredArt} from './lantern.js?v=1600'
+import {moveHeart} from './heart.js?v=1600'
+import {prestige,atDesk} from './rank.js?v=1600'
+import {record,publicDeed,familyEcho} from './records.js?v=1600'
+import {report,staffStage} from './retinue.js?v=1600'
 
 export const office=11
 export const artNames=['音律','舞艺','才学','刺绣']
