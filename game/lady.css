@@ -1,0 +1,45 @@
+.lineDetail .familyLink{padding:.1em 0;font-size:1em}
+.atHome .roomDate{gap:.52em;white-space:nowrap}
+.atHome .roomDate .feastDate{flex:none;min-height:2.2em}
+/* Switch to the numeric action counter when both chamber shortcuts need room. */
+@media(max-width:505px),(orientation:landscape) and (max-width:980px){
+  .atHome .roomDate{gap:.3em;letter-spacing:0}
+  .atHome .roomDate .seals small{display:block;margin:0}
+  .atHome .roomDate .seals .roomIcon{display:none}
+  .atHome .roomDate .feastDate{padding-inline:.4em}
+}
+@media(max-width:355px),(orientation:landscape) and (max-width:650px){
+  .atHome .roomDate{font-size:.83em}
+  .atHome .roomDate strong{font-size:1em}
+}
+
+/* Keep portrait, tabs and footer on the same grid as the player's folio. */
+#overlay[data-kind=neighbor] #windowFoot{display:block;padding:0;border:0}
+.ladyFolio .leaf{overflow-wrap:anywhere;line-height:1.6}
+.ladyFolio .biotop{align-items:center;flex-wrap:wrap}
+.ladyFolio .biotop .link{padding-block:.15em}
+.ladyFolio .visitChoices{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:.24em}
+.ladyFolio .visitChoices .choice{font-size:.94em;letter-spacing:.04em}
+.ladyFolio .visitChoices .choice:last-child{color:var(--accent)}
+.ladyFolio .visitChoices .choice:only-child{grid-column:1/-1}
+.ladyVisit small,.ladyArts small{color:var(--muted)}
+.ladyOrigin{line-height:1.85;text-indent:2em;padding-top:.7em;border-top:1px solid var(--line)}
+.ladyArts{display:grid;gap:.8em;padding-block:.5em}
+.ladyArts .lineDetail{padding-bottom:.48em;border-bottom:1px solid var(--line)}
+.ladyArts .lineDetail small{color:var(--accent)}
+.ladyNotice{padding:.7em 0}
+.ladyNotice:first-child{padding-top:0}
+.ladyNotice h3{display:flex;align-items:center;gap:.8em;font-size:1em;color:var(--accent);margin-bottom:.44em}
+.ladyNotice h3:after{content:"";flex:1;height:1px;background:linear-gradient(to right,var(--gold),transparent)}
+.ladyNotice p{line-height:1.76}
+@media(orientation:landscape) and (max-height:590px){
+  .ladyFolio .lineDetail{gap:.75em}
+  .ladyVisit small{font-size:.84em}
+  .ladyOrigin{padding-top:.4em;line-height:1.64}
+  .ladyArts{gap:.5em}
+}
+@media(orientation:portrait){
+  .ladyFolio .visitChoices{gap:.35em}
+  .ladyFolio .visitChoices .choice{font-size:.92em;min-height:2.7em}
+  .ladyFolio .lineDetail{gap:.72em}
+}

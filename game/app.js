@@ -1,20 +1,22 @@
-import {festivalStage,office,feast,entryFor,giftName,proposal} from './festival.js?v=1200'
-import {festivalBook,registry,guestRoll} from './festival-view.js?v=1200'
-import {staffStage} from './retinue.js?v=1200'
-import {rankBook} from './rank-view.js?v=1200'
-import {awaiting} from './rank.js?v=1200'
-import './skins.js?v=1200'
-import { listSaves, readSave, writeSave, resumeManual, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=1200'
+import {ministryView} from './ministry-view.js?v=1300'
+import {clanLabel} from './clans.js?v=1300'
+import {festivalStage,office,feast,entryFor,giftName,proposal} from './festival.js?v=1300'
+import {festivalBook,registry,guestRoll} from './festival-view.js?v=1300'
+import {staffStage} from './retinue.js?v=1300'
+import {rankBook} from './rank-view.js?v=1300'
+import {awaiting} from './rank.js?v=1300'
+import './skins.js?v=1300'
+import { listSaves, readSave, writeSave, resumeManual, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=1300'
 import { portraits, attributes, townOf, story, drawFamily, cost, base, two, picture, family,
-  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=1200'
-import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=1200'
-import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=1200'
-import { restoreGame, begin, act, HOME, sceneDate, household } from './life.js?v=1200'
-import { drugs,plots,scenes } from './intrigue.js?v=1200'
-import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=1200'
-import { renderPalace, registerOf, visitor } from './palace.js?v=1200'
-import { parentOf } from './travel.js?v=1200'
-import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=1200'
+  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=1300'
+import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=1300'
+import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=1300'
+import { restoreGame, begin, act, HOME, sceneDate, household } from './life.js?v=1300'
+import { drugs,plots,scenes } from './intrigue.js?v=1300'
+import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=1300'
+import { renderPalace, registerOf, visitor } from './palace.js?v=1300'
+import { parentOf } from './travel.js?v=1300'
+import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=1300'
 
 const $ = s => document.querySelector(s)
 const root = document.documentElement, overlay=$('#overlay'), confirmBox=$('#confirm')
@@ -97,7 +99,7 @@ function summary(data){
   const now=d&&sceneDate(d)
   const where=d&&awaiting(d)?'听旨':d&&staffStage(d)?({pick:'挑选宫女',desk:'宫人',news:'回禀',cold:'长门院'})[staffStage(d)]:festivalStage(d)?feast(d.turn).name:d?.nursery?'皇嗣':d?.royal?({garden:'偶遇',birth:'皇嗣',vow:'私语',letter:'御前'})[d.royal.kind]:d?.affair?(d.affair.stage==='result'?'风波':'问话'):d?.scheme?'宫斗':nightLabels[d?.night?.stage]
   const moment=d?now.stamp+' '+(where||now.phase):''
-  return {moment,label:labelOf(data),name:nameOf(data),family:family(data),face:data.face,custom:!!data.custom,stage:data.stage,age:data.age}
+  return {moment,label:labelOf(data),name:nameOf(data),family:data.life?.court?clanLabel(data.life.court.clans[data.life.staff.owner]):family(data),face:data.face,custom:!!data.custom,stage:data.stage,age:data.age}
 }
 function schedule(){
   dirty=true
@@ -405,7 +407,7 @@ async function loadSlot(slot,rev){
   pending=Promise.resolve(true)
   dirty=false
   present(data)
-  if(!slot&&(entry.data.version<4 || entry.data.life?.v<9)) schedule()
+  if(!slot&&(entry.data.version<4 || entry.data.life?.v<10)) schedule()
   note(slot?'已读取'+entryName(slot):'已续上回')
 }
 const device=window.frameElement?.id==='installed-game'?window.frameElement:null
@@ -558,11 +560,26 @@ function profile(page=0,filter=0){
   const v=profileView(c,page,filter)
   modal('profile',v.title,v.body)
 }
-function neighbor(i){
-  const v=neighborView(c,i)
+let openLady=-1,openClan=-1,clanSource=''
+function ministry(page=0,i=household(c).me){
+  const prev=overlay.dataset.kind
+  if(prev!=='ministry'||i!==openClan||page<2)clanSource=prev
+  openClan=i
+  const v=ministryView(household(c),c.life,page,i,clanSource)
+  modal('ministry',v.title,v.body,v.foot)
+}
+function neighbor(i,page=0){
+  openLady=i
+  const v=neighborView(c,i,page)
   modal('neighbor',v.title,v.body,v.foot)
 }
 async function turn(action,n){
+  if(action==='courtMove'&&n.n!==0){
+    const a=c.life.court.clans[n.i]
+    const what=['','托请复核','婉言举荐','递出风声'][n.n]
+    const cost=n.n===1?'用精力 6、银 6 两':'用精力 8'
+    if(!await ask(what+' · '+a.name,cost+'，耗行动 1。本月不能再次托话。若惹陛下疑心，会损及圣心、威望和家门。','递话'))return
+  }
   if(action==='feastSign'){
     const event=feast(c.life.turn,1)
     if(!await ask('递上名帖','以「'+giftName(event,proposal(c.life,event,n))+'」参加'+event.name+'献礼？报名用 1 行动，递帖后不可改选。','报名'))return
@@ -622,6 +639,8 @@ const actions={
   motion:()=>{setPref('still',root.classList.toggle('still')?'1':'0');settings()},
   export:exportFile,import:()=>$('#backup').click(),
   enter:finish,answer:playMove,proclaim:()=>playMove(),settle:()=>playMove(),retry,
+  courtOpen:()=>ministry(),courtRoster:()=>ministry(1),courtClan:i=>ministry(2,i),courtPetition:i=>ministry(3,i),
+  courtChoice:n=>turn('courtMove',{i:openClan,n}),courtLady:i=>neighbor(i,1),ladyPage:n=>neighbor(openLady,n),
   profile,neighbor,journal:n=>profile(4,n),royalJournal:()=>profile(4,5),
   ...Object.fromEntries(['Open','Back','Home','Tab','Select','Study','Plan','Care','Notes','Foster','Move',
     'Decline','Answer','Season'].map(v=>['heir'+v,n=>turn('heir'+v,n)])),

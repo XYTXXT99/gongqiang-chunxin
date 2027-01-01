@@ -1,10 +1,10 @@
-import {festivals} from './festival-tales.js?v=1200'
-import {artNames,giftName,proposal,dateOf,entryFor,episode,feast,prepBlock,signupBlock} from './festival.js?v=1200'
-import {styles,taste,gradeOf} from './tribute.js?v=1200'
-import {fineOf} from './traits.js?v=1200'
-import {calendar} from './life.js?v=1200'
-import {highlight} from './journal.js?v=1200'
-import {portraitOf} from './palace.js?v=1200'
+import {festivals} from './festival-tales.js?v=1300'
+import {artNames,giftName,proposal,dateOf,entryFor,episode,feast,prepBlock,signupBlock} from './festival.js?v=1300'
+import {styles,taste,gradeOf} from './tribute.js?v=1300'
+import {fineOf} from './traits.js?v=1300'
+import {calendar} from './life.js?v=1300'
+import {highlight} from './journal.js?v=1300'
+import {portraitOf} from './palace.js?v=1300'
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const btn=(key,text,cls='answer',n=0,disabled=false)=>'<button class="'+cls+'" data-do="'+key+'" data-v="'+n+'"'+(disabled?' disabled':'')+'>'+text+'</button>'

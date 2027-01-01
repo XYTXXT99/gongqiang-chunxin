@@ -1,11 +1,11 @@
-import {festivals,program} from './festival-tales.js?v=1200'
-import {styles,tributeResult,preferredStyle} from './tribute.js?v=1200'
-import {fineOf} from './traits.js?v=1200'
-import {favoredArt} from './lantern.js?v=1200'
-import {moveHeart} from './heart.js?v=1200'
-import {prestige,atDesk} from './rank.js?v=1200'
-import {record} from './records.js?v=1200'
-import {report,staffStage} from './retinue.js?v=1200'
+import {festivals,program} from './festival-tales.js?v=1300'
+import {styles,tributeResult,preferredStyle} from './tribute.js?v=1300'
+import {fineOf} from './traits.js?v=1300'
+import {favoredArt} from './lantern.js?v=1300'
+import {moveHeart} from './heart.js?v=1300'
+import {prestige,atDesk} from './rank.js?v=1300'
+import {record,publicDeed,familyEcho} from './records.js?v=1300'
+import {report,staffStage} from './retinue.js?v=1300'
 
 export const office=11
 export const artNames=['音律','舞艺','才学','刺绣']
@@ -179,10 +179,15 @@ function settle(h,d,event,attend,style){
     p.silver+=silver
     const who=h.rows[i].rank+h.rows[i].name
     news=who+'凭「'+giftName(event,x)+'」拔得头筹，获赏纹银 '+silver+' 两。'
+    familyEcho(d,i,4,1,event.name+'献礼夺魁')
   }else if(contenders.length)news='这一席礼毕，陛下未点头名。'
   else news='今岁无人献礼，席上只行家宴。'
   // The public roll is in seating order. It never encodes the private scores.
   const roll=contenders.map(x=>({i:x.i,art:x.art,variant:x.variant})).sort((a,b)=>a.i-b.i)
+  for(const x of roll){
+    const line=x.i===winner?.i?news:h.rows[x.i].name+'献「'+giftName(event,x)+'」。'
+    publicDeed(d,x.i,event.name+' · '+line,'festival')
+  }
   const mine=contenders.find(x=>x.i===me)?.result
   const self=mine?'「'+giftName(event,booked)+'」'+mine.title+' · '+mine.score+' 分。'+mine.changes:
     attend?'随席同乐。':allowed(d,me)?'辞宴，在宫中歇下。':'禁足未赴宴，尚衣局免去礼数。'

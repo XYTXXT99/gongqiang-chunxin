@@ -1,21 +1,22 @@
-import {startFestival,festivalMorning,festivalStage,attendFeast,deskAction,npcFestival,closePending,restoreFestival} from './festival.js?v=1200'
-import {buildStaff,restoreStaff,staffStage,staffSceneAction,staffMorning,cold} from './retinue.js?v=1200'
-import {buildService,restoreService,npcService} from './service.js?v=1200'
-import {workAtHome,npcMaid} from './maid.js?v=1200'
-import {startRank,restoreRank,restoreWrits,residence,payScale,prestige,reviewRanks,atDesk,awaiting,accept,npcTask,task} from './rank.js?v=1200'
-import {record} from './records.js?v=1200'
-import {pregnancyNews} from './bulletins.js?v=1200'
-import {nurseryAct,promptChild,nurseryMorning,npcParent,restoreBook,mendHousehold,offerOpen} from './heirs.js?v=1200'
-import {roll,attributes} from './character.js?v=1200'
-import {fineOf,effectsOf} from './traits.js?v=1200'
-import {results,courtOf,restoreCharacter,ranks} from './selection.js?v=1200'
-import {encounters,response} from './exchanges.js?v=1200'
+import {beginCourt,ministryMorning,npcPetition,petition,restoreCourt} from './ministry.js?v=1300'
+import {startFestival,festivalMorning,festivalStage,attendFeast,deskAction,npcFestival,closePending,restoreFestival} from './festival.js?v=1300'
+import {buildStaff,restoreStaff,staffStage,staffSceneAction,staffMorning,cold} from './retinue.js?v=1300'
+import {buildService,restoreService,npcService} from './service.js?v=1300'
+import {workAtHome,npcMaid} from './maid.js?v=1300'
+import {startRank,restoreRank,restoreWrits,residence,payScale,prestige,reviewRanks,atDesk,awaiting,accept,npcTask,task} from './rank.js?v=1300'
+import {record} from './records.js?v=1300'
+import {pregnancyNews} from './bulletins.js?v=1300'
+import {nurseryAct,promptChild,nurseryMorning,npcParent,restoreBook,mendHousehold,offerOpen} from './heirs.js?v=1300'
+import {roll,attributes} from './character.js?v=1300'
+import {fineOf,effectsOf} from './traits.js?v=1300'
+import {results,courtOf,restoreCharacter,ranks} from './selection.js?v=1300'
+import {encounters,response} from './exchanges.js?v=1300'
 
-import {initialFavor,beginNight,continueNight,canRise,restoreNight,restoreFavor,COURT,audience} from './lantern.js?v=1200'
-import {places} from './outings.js?v=1200'
+import {initialFavor,beginNight,continueNight,canRise,restoreNight,restoreFavor,COURT,audience} from './lantern.js?v=1300'
+import {places} from './outings.js?v=1300'
 
-import {initialHeart,restoreHeart,restoreRoyal,royalMorning,npcMail,tryGarden,royalAct} from './heart.js?v=1200'
-import {initialMonth,restoreMonth,initialPlots,confined,schemeAction,duskActor,duskPlot,restorePlots,restoreScheme} from './intrigue.js?v=1200'
+import {initialHeart,restoreHeart,restoreRoyal,royalMorning,npcMail,tryGarden,royalAct} from './heart.js?v=1300'
+import {initialMonth,restoreMonth,initialPlots,confined,schemeAction,duskActor,duskPlot,restorePlots,restoreScheme} from './intrigue.js?v=1300'
 
 const pick=a=>a[roll(a.length)]
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi))
@@ -86,7 +87,7 @@ function seedFriend(a,b){
 export function begin(c){
   const h=household(c),{rows,me}=h
   if(me===-1)throw Error('尚未留牌。')
-  const d={v:9,important:[],writs:[],nursery:null,royal:null,beloved:-1,children:[],scheme:null,affair:null,planner:[],schemeMonth:initialMonth(h,0),night:null,at:HOME,trip:null,story:null,news:'',years:[],ids:rows.map(r=>r.index),turn:0,ap:points,
+  const d={v:10,important:[],writs:[],nursery:null,royal:null,beloved:-1,children:[],scheme:null,affair:null,planner:[],schemeMonth:initialMonth(h,0),night:null,at:HOME,trip:null,story:null,news:'',years:[],ids:rows.map(r=>r.index),turn:0,ap:points,
     people:rows.map(r=>{
       const favor=initialFavor(r)
       return {...favor,...initialHeart(favor),...initialPlots(),...startRank(r,favor),energy:90,silver:stipend(r)+r.e.silver,gains:Array(10).fill(0),
@@ -94,6 +95,7 @@ export function begin(c){
     }),
     links:rows.map(()=>rows.map(()=>0)),log:[],event:null,met:false,rumor:false}
   d.staff=buildStaff(h,d,buildService)
+  beginCourt(h,d)
   startFestival(h,d)
   const self=rows[me]
   const gate=c.selection.gate
@@ -245,7 +247,7 @@ const rumorLines=[
 function npcAction(h,d,r,busy){
   const {rows,me}=h,i=r.i,s=d.people[i],nature=r.nature
   if(s.energy<16 || s.energy<45&&roll(4)===0){pastime(d,r,4);return}
-  if(npcFestival(h,d,r)||npcParent(h,d,r,record)||npcMail(h,d,r,record)||npcTask(h,d,r)||npcService(h,d,i)||npcMaid(h,d,i))return
+  if(npcPetition(h,d,r)||npcFestival(h,d,r)||npcParent(h,d,r,record)||npcMail(h,d,r,record)||npcTask(h,d,r)||npcService(h,d,i)||npcMaid(h,d,i))return
   if(roll(100)<[17,26,24,30,25][nature]){
     const peer=partner(h,d,i,busy)
     if(peer){
@@ -338,6 +340,7 @@ function nextTurn(h,d){
   staffMorning(h,d)
   royalMorning(h,d,record)
   nurseryMorning(h,d,record)
+  ministryMorning(h,d)
   reviewRanks(h,d)
   festivalMorning(h,d)
   return t.stamp+'　'+(grant||'辰时')
@@ -446,6 +449,12 @@ export function act(c,action,n){
   }else if(action==='feastSign'||action==='feastPrep'){
     deskAction(h,d,action,n)
     step(h,d,false)
+  }else if(action==='courtMove'){
+    if(!atDesk(d)&&!(d.at===COURT&&d.ap&&!d.night&&!d.story&&!d.trip&&!d.event&&!d.royal&&!d.nursery&&!d.affair&&!d.scheme))
+      throw Error('请先回寝宫，或到宣政殿廊下。')
+    info.message=petition(h,d,me,n?.i,n?.n)
+    step(h,d,false)
+    if(!d.ap)d.news=info.message
   }else if(action==='rankDuty'&&atDesk(d)&&!d.people[me].dead){
     info.message=task(h,d,r,n)
     step(h,d,false)
@@ -506,7 +515,9 @@ export function act(c,action,n){
     d.trip={peer:j,invite:!!n.invite,phase:'gate',spot:HOME,quote:'',result:''}
   }else if(action==='observe'){
     if(d.at!==COURT||d.ap!==points)throw Error('宣政殿已散朝，下一旬辰时再来吧。')
-    d.news=audience(h,d).text
+    d.court.heard=d.turn
+    const today=audience(h,d)
+    d.news=today.text+(today.hint?'　'+today.hint:'')
     record(d,'宣政殿 · '+d.news,2)
     step(h,d,false)
   }else if(action==='next'){
@@ -568,7 +579,7 @@ export function restoreGame(raw){
   }
   if(!raw.life && raw.version<4){c.life=begin(c);return c}
   const h=household(c),{rows,me}=h,n=rows.length,d=raw.life
-  if(!d||![1,2,3,4,5,6,7,8,9].includes(d.v)||!int(d.turn,0,1000000)||!int(d.ap,0,points)||
+  if(!d||![1,2,3,4,5,6,7,8,9,10].includes(d.v)||!int(d.turn,0,1000000)||!int(d.ap,0,points)||
     !vector(d.ids,n)||!d.ids.every((id,i)=>id===rows[i].index)||
     !vector(d.links,n)||!vector(d.people,n)||!Array.isArray(d.log)||d.log.length>400||
     typeof d.rumor!=='boolean'||typeof d.met!=='boolean')invalid()
@@ -600,7 +611,7 @@ export function restoreGame(raw){
     !short(t.result)||!int(t.spot,HOME,VISITING)||!['gate','out','no','met','done'].includes(t.phase)))invalid()
   if(!old&&(!short(d.news)||!Array.isArray(d.years)||d.years.length>100||
     !vector(d.base,4)||!d.base.every(g=>int(g,0,999))))invalid()
-  c.life={v:9,important:[],writs:[],nursery:null,royal:null,beloved:-1,children:[],scheme:null,affair:null,planner:[],
+  c.life={v:10,important:[],writs:[],nursery:null,royal:null,beloved:-1,children:[],scheme:null,affair:null,planner:[],
     schemeMonth:restoreMonth(h,d,d.turn),turn:d.turn,ap:d.ap,ids:d.ids.slice(),rumor:d.rumor,met:d.met,people,links,log:d.log.map(clean),
     event:e?{peer:e.peer,id:e.id}:null,at,news:old?'':d.news,years:old?[]:d.years.map(clean),
     base:old?people[me].gains.slice(6):d.base.slice(),story:story?{id:story.id}:null,
@@ -627,6 +638,7 @@ export function restoreGame(raw){
   if(c.life.night&&[d.night.first,d.night.rival,d.night.target].some(i=>i>=0&&(people[i].dead||people[i].banUntil>d.turn)))invalid()
   if(!legacy&&!d.ap&&!t&&!story&&!e&&!d.night&&!c.life.affair&&!c.life.royal&&!c.life.nursery&&!people[me].dead)invalid()
   c.life.staff=d.v<8?buildStaff(h,c.life,buildService):restoreStaff(h,c.life,d.staff,restoreService)
+  restoreCourt(h,c.life,d)
   restoreFestival(h,c.life,d)
   if(d.v<7)pregnancyNews(household(c),c.life,record)
   if(legacy&&!d.ap&&!t&&!story&&!e)beginNight(household(c),c.life,record)

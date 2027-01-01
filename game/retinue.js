@@ -1,4 +1,4 @@
-import {record} from './records.js?v=1200'
+import {record} from './records.js?v=1300'
 
 export const duties=['贴身宫女','大宫女','小宫女','杂役宫女']
 export const natures=['稳重','伶俐','爽直','温厚','谨慎','要强']
@@ -7,7 +7,7 @@ export const skills=['','辨香','巧舌','耳聪','识笔','守口']
 export const specialty=['','能察觉饮食里的异样','递话时更易取信于人','能听出离间与谗言','熟悉笔迹，能识破伪造的礼册','办隐秘差事不易露出马脚']
 const first='春 夏 秋 冬 云 锦 绿 采 清 佩 绣 望 照 听 沉 沐 沁 怀 丹 白 小 晚 阿 碧'.split(' ')
 const second='桃 荷 桐 梅 月 棠 珠 蕙 玉 兰 竹 杏 棋 蝶 柳 霜 鸢 雪 露 萤 眉 绫 雁 苓 燕 茶'.split(' ')
-const checks=['喜脉','诞育','案情','旨意','迁居','节令']
+const checks=['喜脉','诞育','案情','旨意','迁居','节令','前朝']
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b
 const limit=n=>Math.max(0,Math.min(100,n))
 const invalid=()=>{throw Error('宫人名册或传报不全，无法读取。')}

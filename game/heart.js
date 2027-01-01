@@ -1,10 +1,11 @@
-import {report} from './retinue.js?v=1200'
-import {prestige} from './rank.js?v=1200'
-import {newChild,restoreChild} from './heirs.js?v=1200'
-import {roll} from './character.js?v=1200'
-import {fineOf} from './traits.js?v=1200'
-import {gardenScene,gardenChoice} from './garden.js?v=1200'
-import {letterScene,vowScene,birthScene,childTitle} from './private-scenes.js?v=1200'
+import {report} from './retinue.js?v=1300'
+import {publicDeed,familyEcho} from './records.js?v=1300'
+import {prestige} from './rank.js?v=1300'
+import {newChild,restoreChild} from './heirs.js?v=1300'
+import {roll} from './character.js?v=1300'
+import {fineOf} from './traits.js?v=1300'
+import {gardenScene,gardenChoice} from './garden.js?v=1300'
+import {letterScene,vowScene,birthScene,childTitle} from './private-scenes.js?v=1300'
 
 export const stages=['厌弃','生疏','留意','亲近','眷恋','情深','倾心','真爱']
 const cutoffs=[0,100,300,500,700,900]
@@ -168,8 +169,11 @@ export function royalMorning(h,d,record){
     const entry=newChild(h,{mother:i,born:d.turn,boy:roll(2)===0,name:''})
     const child=d.children.push(entry)-1
     const delta=prestige(d,i,22,'皇嗣降生')
-    record(d,'报喜 · '+r.rank+r.name+'平安诞下一位'+childTitle(entry)+'。'+(i===h.me&&delta?'威望 +'+delta:''),6)
-    if(i!==h.me)report(d,r.rank+r.name+'平安诞下一位'+childTitle(entry)+'。报喜的红笺已经送到了。','诞育')
+    const birth=r.rank+r.name+'平安诞下一位'+childTitle(entry)+'。'
+    publicDeed(d,i,birth)
+    familyEcho(d,i,4,1,'诞育皇嗣')
+    record(d,'报喜 · '+birth+(i===h.me&&delta?'威望 +'+delta:''),6)
+    if(i!==h.me)report(d,birth+'报喜的红笺已经送到了。','诞育')
     const e=event(d,i,'birth',{child})
     if(i===h.me)d.royal=e
     else{

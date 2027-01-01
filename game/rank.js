@@ -1,7 +1,7 @@
-import {report} from './retinue.js?v=1200'
-import {halls,ranks} from './selection.js?v=1200'
-import {fineOf} from './traits.js?v=1200'
-import {record} from './records.js?v=1200'
+import {report} from './retinue.js?v=1300'
+import {halls,ranks} from './selection.js?v=1300'
+import {fineOf} from './traits.js?v=1300'
+import {record,publicDeed,familyEcho} from './records.js?v=1300'
 
 // Costs are local to the present office. Keep the audience's 0–100 scale
 // independent of the increasingly long progress bars at higher ranks.
@@ -14,7 +14,10 @@ const wings=['正殿','东偏殿','西偏殿','后殿']
 const int=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b
 const clamp=(x,a,b)=>Math.min(b,Math.max(x,a))
 const invalid=()=>{throw Error('位分册或宫室记录不完整，无法读取。')}
-const family=r=>r.p.job<2?(r.p.rank<=3?2:r.p.rank<=6?1:0):r.p.job===4?1:0
+function family(r,d){
+  const a=d?.court?.clans[r.i]??r.p
+  return a.rank?(a.rank<=3?2:a.rank<=6?1:0):a.job===4?1:0
+}
 const regard=(r,p)=>clamp(r.initialRegard+p.elder,0,100)
 const month=t=>Math.floor(t/3)
 export const standing=p=>clamp(Math.round((p.office||0)*6+Math.max(0,p.honor)*.72),0,100)
@@ -87,6 +90,8 @@ function issue(h,d,i,to,reason){
     address+'，'+reason+'，着晋为'+ranks[to]+'。'
   const text=line+relocation+'自下月起，月例银'+payScale[to]+'两。'
   record(d,title+' · '+text,6)
+  publicDeed(d,i,line+relocation)
+  familyEcho(d,i,down?-6:6,down?10:2,to===QUEEN?'册立中宫':down?'奉旨降位':'奉旨晋封')
   if(i!==h.me&&from!==QUEEN&&to!==QUEEN)
     report(d,address+(down?'奉旨降为':'奉旨晋为')+ranks[to]+'。'+relocation,'旨意')
   if(i===h.me||from===QUEEN||to===QUEEN)d.writs.push({kind:'edict',i,from,to,text,title})
@@ -151,7 +156,7 @@ function monthly(h,d,r){
   if(p.dead||p.banUntil>d.turn||p.honor<=below)return
   const months=month(d.turn)
   prestige(d,i,1+(months>=12?1:0),months>=12?'久居宫中':'入宫资历')
-  if(months%3===0)prestige(d,i,family(r),'家门声望')
+  if(months%3===0)prestige(d,i,family(r,d),'家门声望')
   const elder=regard(r,p)
   if(elder>=45||elder>=30&&months%2===0)prestige(d,i,1,'太后嘉许')
   if(p.affection<0)prestige(d,i,-3,'御前失宠')
@@ -182,7 +187,7 @@ export function reviewRanks(h,d){
     })
     const score=r=>{
       const p=d.people[r.i]
-      return p.affection*.08+regard(r,p)*.4+family(r)*2+(d.turn-p.rankTurn)*.08
+      return p.affection*.08+regard(r,p)*.4+family(r,d)*2+(d.turn-p.rankTurn)*.08
     }
     eligible.sort((a,b)=>d.people[a.i].ready-d.people[b.i].ready||score(b)-score(a)||a.entry.dice[0]-b.entry.dice[0])
     for(const r of eligible){

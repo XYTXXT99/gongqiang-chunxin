@@ -1,4 +1,5 @@
-import {report} from './retinue.js?v=1200'
+import {report} from './retinue.js?v=1300'
+import {publicDeed} from './records.js?v=1300'
 // A pregnancy is public when the physician reports it. For the player this
 // follows the night dialogue. Other households finish that scene offstage.
 const tidings='有孕 · '
@@ -14,6 +15,7 @@ export function pregnancyNews(h,d,record){
     const known=e=>e.kind===6&&e.turn===turn&&e.text.startsWith(who)
     if(d.important.some(known)||d.log.some(known))continue
     const text=who+r.rank+'）经太医诊得喜脉。'
+    publicDeed(d,r.i,text,'life',turn)
     if(turn===d.turn){
       record(d,text,6)
       if(r.i!==h.me)report(d,r.rank+r.name+'诊出了喜脉。太医院已将脉案送进内廷。','喜脉')

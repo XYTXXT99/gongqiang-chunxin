@@ -1,11 +1,12 @@
-import {prestige,standing} from './rank.js?v=1200'
-import {moveHeart} from './heart.js?v=1200'
-import {roll} from './character.js?v=1200'
-import {fineOf} from './traits.js?v=1200'
-import {condition} from './lantern.js?v=1200'
-import {defenses,judge} from './judgment.js?v=1200'
-import {householdStaff,report,cold} from './retinue.js?v=1200'
-import {serviceList} from './service.js?v=1200'
+import {prestige,standing} from './rank.js?v=1300'
+import {moveHeart} from './heart.js?v=1300'
+import {roll} from './character.js?v=1300'
+import {fineOf} from './traits.js?v=1300'
+import {condition} from './lantern.js?v=1300'
+import {defenses,judge} from './judgment.js?v=1300'
+import {householdStaff,report,cold} from './retinue.js?v=1300'
+import {serviceList} from './service.js?v=1300'
+import {publicDeed,familyEcho} from './records.js?v=1300'
 
 // IDs and inventory slots are persistent. Only append new entries.
 export const plots=[
@@ -253,6 +254,7 @@ function consequence(h,d,s,i){
     return (mine?'你':name)+'没能保住这一胎，须静养三旬。'
   }
   b.dead=true;b.confirmed=-1;b.recoverUntil=0;b.at=-1
+  publicDeed(d,j,v.rank+name+'离世。')
   if(mine)d.at=-1
   return name+'的宫灯一盏盏灭了。她已离世。'
 }
@@ -285,6 +287,10 @@ function poisonNews(h,d,k,out){
 }
 function settle(h,d,k,record,choice){
   const out=judge(h,d,k,choice)
+  if(out.verdict==='punish'){
+    publicDeed(d,k.actor,out.notice)
+    familyEcho(d,k.actor,-6,12,'奉旨受罚')
+  }
   poisonNews(h,d,k,out)
   // Neither participant is the player. Only a public sentence makes the
   // perpetrator known. A private pardon and a lack of proof look alike.

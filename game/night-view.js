@@ -1,10 +1,10 @@
-import {serviceList} from './service.js?v=1200'
-import {portraitOf} from './palace.js?v=1200'
-import {fineOf} from './traits.js?v=1200'
-import {highlight} from './journal.js?v=1200'
-import {evenings,waiting,waitingWords,partingNotes,gladTidings,besideYou} from './lantern-lines.js?v=1200'
-import {greetingOf,arts,condition,dateOf,audience,questionOf,nightReply} from './lantern.js?v=1200'
-import {tierOf} from './heart.js?v=1200'
+import {serviceList} from './service.js?v=1300'
+import {portraitOf} from './palace.js?v=1300'
+import {fineOf} from './traits.js?v=1300'
+import {highlight} from './journal.js?v=1300'
+import {evenings,waiting,waitingWords,partingNotes,gladTidings,besideYou} from './lantern-lines.js?v=1300'
+import {greetingOf,arts,condition,dateOf,audience,questionOf,nightReply} from './lantern.js?v=1300'
+import {tierOf} from './heart.js?v=1300'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const three=n=>String(n).padStart(3,'0')
@@ -23,15 +23,15 @@ const panel=(date,title,text,controls)=>`<section class="paper script lamplight"
 export function courtView(c,h,t){
   const open=c.life.ap===5
   const today=audience(h,c.life)
-  const listened=!!c.life.news
-  const words=listened?narration('你在殿外听罢，朝臣已陆续下阶。')+`<p>${today.text}</p>`:
+  const listened=c.life.court.heard===c.life.turn
+  const words=listened?`<p>${esc(today.text)}</p>`+narration(esc(today.hint||'你在殿外听罢，朝臣已陆续下阶。')):
     open?narration('晨钟方歇，文武百官按班入殿。你停在丹陛下，远远听见内侍唱名。')+speech('陛下正临朝，您若想听，且在这廊下站一会儿。'):
     narration('殿前的宫门落了闩。值守的侍卫躬身行礼。')+speech('本旬的朝会已散，下一旬辰时才开门。')
   const contact=serviceList(h,c.life,h.me)[listened?1:0]
   const cast=open?figure('皇帝 · '+h.world.kingName,art('emperors',c.selection.king.face)):
     figure((listened?'引班内侍':'当值侍卫')+' · '+contact.name,art(listened?'eunuchs':'guards',contact.face))
   const controls=(open?btn('observe','廊下听朝　·　行动 1',0,'answer listen'):'')+
-    bar(btn('go','回宫城图',-2,'btn sub')+btn('go','回寝宫',-1))
+    bar(btn('courtOpen','前朝',0,'btn sub')+btn('go','回宫城图',-2,'btn sub')+btn('go','回寝宫',-1))
   return {title:'宣政殿',layout:'court',bg:scene(open?2:20,t.season,t.time==='day'),
     html:cast+panel(t.stamp+' · '+t.phase,open?'百官入朝':'朝会已散',words,controls)}
 }
@@ -87,7 +87,7 @@ export function nightView(c,h,t){
     if(n.stage==='alone'){
       bg=scene(6,t.season)
       act='今夜免候'
-      text=narration(mood.echo)+speech('陛下今晚独歇，吩咐各宫早些安置。')
+      text=narration(esc(mood.echo))+speech('陛下今晚独歇，吩咐各宫早些安置。')
     }else{
       const r=h.rows[n.target]
       bg=scene(caught?42:30,t.season)
@@ -96,14 +96,14 @@ export function nightView(c,h,t){
         who=r.rank+' · '+r.name;src=portraitOf(c,r)
         text=interruption(h,n)+narration('桌上的茶还没有凉。你让人收了多备的那只茶盅。')
       }else{
-        text=narration(mood.echo)+speech('圣驾已往'+r.place.split(' · ')[0]+'去了，今夜由'+esc(r.name)+'伴驾。')
+        text=narration(esc(mood.echo))+speech('圣驾已往'+r.place.split(' · ')[0]+'去了，今夜由'+esc(r.name)+'伴驾。')
       }
     }
     controls=next
   }else if(n.stage==='welcome'){
     act=condition(d,p).pregnant?'圣驾来探':'圣驾将至'
     if(level<4)messenger()
-    text=(caught?interruption(h,n):narration(mood.echo))+narration(waiting[level])+speech(waitingWords[level])
+    text=(caught?interruption(h,n):narration(esc(mood.echo)))+narration(waiting[level])+speech(waitingWords[level])
     controls=choices('welcome',greetingOf(level))
   }else if(n.stage==='talk'){
     act=nightNames[level]

@@ -1,0 +1,62 @@
+#overlay[data-kind=ministry]{width:min(94%,1020px)}
+#overlay[data-kind=ministry] .window{height:min(83vh,720px);padding:1em 3.4%}
+#overlay[data-kind=ministry] #windowContent{flex:1;min-height:0;overflow:hidden;padding:.56em 0 0}
+#overlay[data-kind=ministry] #windowFoot{padding:0;border:0}
+.minBook{line-height:1.65;overflow-wrap:anywhere}
+.minBook .leaf{padding-inline:.45em}
+.minBook .link{font-size:1em;padding:.12em 0}
+.courtSteps{display:flex;align-items:center;text-align:center;color:var(--muted);font-size:.96em;margin:.1em 0 .7em}
+.courtSteps span{flex:1;border-bottom:1px solid var(--line);padding-bottom:.33em}
+.courtSteps .now{color:var(--accent);box-shadow:0 2px var(--accent)}
+.courtColumns{display:grid;grid-template-columns:1.45fr 1fr;gap:1.3em}
+.courtColumns aside{display:flex;flex-direction:column;justify-content:center;gap:.55em;padding-left:1.2em;border-left:1px solid var(--line)}
+.courtColumns .btn{align-self:center}
+.caseHeader{display:flex;align-items:center;gap:.8em;color:var(--accent);font-size:1.05em;margin:0 0 .4em;letter-spacing:.08em}
+.caseHeader:after{content:"";height:1px;flex:1;background:linear-gradient(to right,var(--gold),transparent)}
+.caseSubject{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 1em;color:var(--ink);margin-bottom:.5em}
+.caseSubject .link{font-size:1.15em}
+.caseSubject small{color:var(--muted)}
+.caseLine{display:flex;align-items:baseline;gap:1.15em;padding:.18em 0}
+.caseLine>small{color:var(--muted);min-width:2em;white-space:nowrap;font-size:.95em}
+.courtHint{font-size:.92em;color:var(--muted);line-height:1.6}
+.caseIntro p+p{margin-top:.45em}
+.courtEntry,.courtPast,.courtColumns+.courtHint{margin-top:.94em;padding-top:.76em;border-top:1px solid var(--line)}
+.courtPast summary{cursor:pointer;color:var(--accent)}
+.clanOrigin{text-indent:2em}
+.courtList,.courtChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1.6em}
+.clanRow{display:grid;white-space:normal;grid-template-columns:4.3em minmax(0,1fr) auto;align-items:center;gap:.06em .5em;text-align:left;min-height:3.9em;padding:.45em .5em;border-bottom:1px solid var(--line)}
+.clanRow b{color:var(--accent);grid-row:1/3;letter-spacing:.04em}
+.clanRow small{color:var(--muted);grid-column:2;font-size:.87em}
+.clanRow.own{background:var(--tint)}
+.clanRow.pending b:after{content:"　议";font-size:.7em;display:block;color:var(--accent)}
+.courtChoices{gap:.66em;margin:.8em 0}
+.courtChoice{display:grid;white-space:normal;grid-template-columns:1fr auto;align-content:center;gap:.38em;padding:.68em .85em;border:1px solid var(--gold);border-radius:4px;background:var(--tint);text-align:left}
+.courtChoice b{color:var(--accent);letter-spacing:.08em}
+.courtChoice em{font-size:.92em;font-style:normal;white-space:nowrap}
+.courtChoice span{grid-column:1/-1;font-size:.91em;line-height:1.55;color:var(--muted)}
+@media(orientation:portrait),(max-width:660px){
+  #overlay[data-kind=ministry] .window{height:min(calc(var(--h) - var(--safeT) - var(--safeB) - 28px),890px);padding:.7em 4%}
+  .courtColumns,.courtList,.courtChoices{grid-template-columns:100%}
+  .courtColumns{gap:.7em}
+  .courtColumns aside{border:0;border-top:1px solid var(--line);padding:.7em 0 0}
+  .minBook .leaf{padding-inline:.14em}
+  .courtHint{font-size:.9em}
+}
+@media(orientation:landscape) and (max-height:590px){
+  #overlay[data-kind=ministry] .window{height:calc(var(--h) - var(--safeT) - var(--safeB) - 12px);padding:7px 3.1% 9px}
+  #overlay[data-kind=ministry] #windowContent{padding-top:.32em}
+  #overlay[data-kind=ministry] .windowHead{min-height:36px;padding-bottom:2px}
+  .minBook{line-height:1.47}
+  .courtSteps{margin:0 0 .56em}
+  .caseLine{padding:.08em 0}
+  .caseHeader,.caseSubject{margin-bottom:.25em}
+  .courtChoices{margin:.42em 0}
+  .courtChoice{padding:.4em .65em;gap:.18em}
+}
+#selection[data-view=court] .storyBar .btn{width:min(30.6%,9em);letter-spacing:.05em}
+.minBook .courtNote{padding:.44em .75em;border-left:2px solid var(--gold);background:var(--tint);font-size:.93em;line-height:1.65}
+.courtChoices .courtChoice:disabled{opacity:.64}
+@media(orientation:portrait){
+  .courtColumns .caseIntro,.minBook .clanOrigin{line-height:1.83}
+  #selection[data-view=court] .storyBar .btn{font-size:.91em}
+}

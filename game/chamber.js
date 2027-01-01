@@ -1,25 +1,27 @@
-import {festivalStage} from './festival.js?v=1200'
-import {festivalView} from './festival-view.js?v=1200'
-import {cold,staffStage} from './retinue.js?v=1200'
-import {renderStaff} from './staff-view.js?v=1200'
-import {awaiting} from './rank.js?v=1200'
-import {progress,rankScene} from './rank-view.js?v=1200'
-import {latestImportant} from './bulletins.js?v=1200'
-import {nurseryView} from './heir-view.js?v=1200'
-import {attributes,family,picture,grades,townOf} from './character.js?v=1200'
-import {fineOf,traitsOf} from './traits.js?v=1200'
-import {results} from './selection.js?v=1200'
-import {head,portraitOf} from './palace.js?v=1200'
-import {condition} from './lantern.js?v=1200'
-import {nightView} from './night-view.js?v=1200'
-import {journal,highlight} from './journal.js?v=1200'
-import {renderTravel} from './travel.js?v=1200'
-import {household,calendar,sceneDate,acts,costs,points,HOME,CITY} from './life.js?v=1200'
-import {natures,tiers,tier,encounters} from './exchanges.js?v=1200'
+import {ladyView} from './lady-view.js?v=1300'
+import {clanLabel} from './clans.js?v=1300'
+import {festivalStage} from './festival.js?v=1300'
+import {festivalView} from './festival-view.js?v=1300'
+import {cold,staffStage} from './retinue.js?v=1300'
+import {renderStaff} from './staff-view.js?v=1300'
+import {awaiting} from './rank.js?v=1300'
+import {progress,rankScene} from './rank-view.js?v=1300'
+import {latestImportant} from './bulletins.js?v=1300'
+import {nurseryView} from './heir-view.js?v=1300'
+import {attributes,family,picture,grades,townOf} from './character.js?v=1300'
+import {fineOf,traitsOf} from './traits.js?v=1300'
+import {results} from './selection.js?v=1300'
+import {head,portraitOf} from './palace.js?v=1300'
+import {condition} from './lantern.js?v=1300'
+import {nightView} from './night-view.js?v=1300'
+import {journal,highlight} from './journal.js?v=1300'
+import {renderTravel} from './travel.js?v=1300'
+import {household,calendar,sceneDate,acts,costs,points,HOME,CITY} from './life.js?v=1300'
+import {tiers,tier,encounters} from './exchanges.js?v=1300'
 
-import {intrigueView} from './intrigue-view.js?v=1200'
-import {royalView,royalInfo,childrenBook} from './royal-view.js?v=1200'
-import {confined} from './intrigue.js?v=1200'
+import {intrigueView} from './intrigue-view.js?v=1300'
+import {royalView,royalInfo,childrenBook} from './royal-view.js?v=1300'
+import {confined} from './intrigue.js?v=1300'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const b=(doIt,label,cls,v=0,more='')=>`<button data-do="${doIt}" class="${cls}" data-v="${v}" ${more}>${label}</button>`
@@ -74,7 +76,7 @@ export function renderChamber(c){
   const html=cast(picture(c),self.rank+' · '+c.name,true,!!c.custom)+
   `<section class="paper chamber">
     <div class="roomDate"><strong>${era}${t.stamp}</strong><span>${t.phase}</span>
-      ${b('feastCalendar','节历 ›','feastDate')}
+      ${b('feastCalendar','节历','feastDate')+b('courtOpen','前朝','feastDate')}
       <div class="seals" aria-label="剩余行动 ${d.ap} 点"><small>行动 ${d.ap}</small>${stamps}</div>
     </div>
     <div class="roomNumbers"><span>精力 <b>${p.energy}</b></span><span>银两 <b>${p.silver}</b></span>${progress(p,true)}<div class="roomBooks">${b('royalOpen','御前','toRoyal')}${b('heirOpen','皇嗣','toRoyal'+(d.children.some(k=>k.offer>=0)?' offered':''))}</div></div>
@@ -93,11 +95,12 @@ function stats(c,self,state){
   const values=fineOf(c,state?.gains),home=townOf(c),gifts=traitsOf({...c,...current})
   const years=c.life?calendar(c.life.turn).years:0
   const stat=(i)=>`<div class="traitValue"><span>${attributes[i]}</span><b>${grade(values[i],i)}</b> <em>${values[i]}</em></div>`
+  const clan=c.life?.court?.clans[self.i]
   const known=self.rank?self.place:'赐花归家'
   const spirit=state?.dead?'已故':current.recovering?'小产静养':current.pregnant?'有孕':current.postpartum?'调养':state?state.energy<25?'疲乏':state.energy<55?'微倦':'安好':'安好'
   return `<div class="particulars">
     <div class="biotop"><span>年岁 <b>${c.age+years}</b></span><span>状态 <b>${spirit}</b></span>${state?progress(state,true):'<span>威望 <b>'+(self.rank?self.honor:'—')+'</b></span>'}</div>
-    <div class="lineDetail"><small>家世</small>${family(c)}</div>
+    <div class="lineDetail"><small>家世</small>${clan?b('courtClan',esc(clanLabel(clan))+' ›','link familyLink',self.i):family(c)}</div>
     <div class="lineDetail"><small>家乡</small>${home.name} · ${home.region}</div>
     <div class="lineDetail"><small>住所</small>${known}</div>
     ${state?`<div class="lineDetail eveningCount"><span><small>侍寝</small> 本月 ${state.visitsMonth} 次 · 共 ${state.visits} 次</span><span><small>太后好感</small> ${self.regard}</span></div>`:''}
@@ -154,23 +157,6 @@ export function profileView(c,page=0,filter=0){
   </div>`
   return {title:(self.rank||'秀女')+'　'+c.name,body}
 }
-export function neighborView(c,i){
-  const {rows,me}=household(c),r=rows[i],p=rows[me],d=c.life,state=d.people[me]
-  const f=d.links[me][i],home=townOf(r.p)
-  const other=d.people[i]
-  const also=condition(d,other)
-  const status=[other.dead?'已故':also.pregnant?'有孕':also.recovering?'小产静养':also.postpartum?'产后调养':'',
-    other.gains[1]<0?'容貌受损':'',confined(d,i)?(cold(d,i)?'冷宫余 ':'禁足余 ')+(other.banUntil-d.turn)+' 旬':''].filter(Boolean)
-  const blocked=other.dead?'故人已逝。':confined(d,i)||confined(d,me)?'禁足期间不便走动。':''
-  const canCall=!blocked&&d.ap>0&&!state.seen.includes(i)
-  const caption=blocked?blocked:d.ap===0?'本旬行动已用尽。':state.seen.includes(i)?'本旬已递过话。':'登门或下帖之后，见了面才能交谈。'
-  const menu=canCall?`<div class="visitChoices">${b('walkTo','前往寝殿','choice',i)+b('sendTo','邀来小坐','choice',i)}</div>`:''
-  return {title:r.rank+'　'+r.name,body:`<div class="visitPage">
-      <div class="visitBody scroll"><div class="meetingNote">${r.place}　${match(r,p)}</div>
-      <p>${home.name}人${other.acquainted?'　·　'+natures[r.nature]:''}　·　<b>${relation(f)}</b></p>
-      ${status.length?'<p>'+status.join(' · ')+'</p>':''}
-      ${menu}<small>${caption}</small>
-      ${!other.dead&&d.ap&&!confined(d,me)?b('schemeOpen','向她设局 ›','link schemeEntry',i):''}</div>
-      <div class="silhouette">${personImg(portraitOf(c,r),r.name)}</div>
-    </div>`,foot:`<div class="storyBar">${b('profile','人际','btn sub',1)+b('close','返回','btn main')}</div>`}
+export function neighborView(c,i,page=0){
+  return ladyView(c,household(c),i,page)
 }

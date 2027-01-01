@@ -1,7 +1,7 @@
-import {moveHeart} from './heart.js?v=1200'
-import {fineOf} from './traits.js?v=1200'
-import {prestige,standing,lower} from './rank.js?v=1200'
-import {householdStaff,exile} from './retinue.js?v=1200'
+import {moveHeart} from './heart.js?v=1300'
+import {fineOf} from './traits.js?v=1300'
+import {prestige,standing,lower} from './rank.js?v=1300'
+import {householdStaff,exile} from './retinue.js?v=1300'
 
 // 按 audience.js 中的皇帝次序。看不看得出、看出来后肯不肯护短、
 // 真要问罪时罚得多重，分开判断。口谕分别对应存疑、偏护、问罪。
@@ -119,7 +119,8 @@ function punish(h,d,r,weight){
     notes.push('禁足 '+(p.banUntil-d.turn)+' 旬（含本旬）')
   }
   if(grade===0||grade===1&&!p.silver)notes.push('当面申诫')
-  if(!player&&grade>0&&p.silver)notes.push('罚银')
+  const fine=grade>0&&p.silver>0
+  const notice=r.name+'受罚，'+(fine?[...notes,'罚银']:notes).join('，')+'。'
   const deduct=(key,n,minimum,label)=>{
     const before=p[key]
     p[key]=before-Math.min(n,Math.max(0,before-minimum))
@@ -134,7 +135,7 @@ function punish(h,d,r,weight){
   deduct('elder',1+grade*2,-r.initialRegard,'太后好感')
   const lossOfHeart=moveHeart(h,d,r.i,-[5,12,24,45,75][grade],'intrigue')
   if(player&&lossOfHeart<0)notes.push('皇帝好感 −'+(-lossOfHeart))
-  return r.name+'受罚，'+notes.join('，')+'。'
+  return {notice,result:player?r.name+'受罚，'+notes.join('，')+'。':notice}
 }
 
 export function judge(h,d,k,choice){
@@ -197,8 +198,10 @@ export function judge(h,d,k,choice){
     mitigation-petition*10-gravity*.68-repeat*13-12
   if(chance(clamp(mercy,0,98)))
     return finish('pardon',king.spare,'罪已坐实，皇帝免了'+r.name+'的处罚。')
-  const family=r.p.job<2?(5-r.p.rank):r.p.job===2?-3:0
+  const clan=d.court?.clans[actor]??r.p
+  const family=clan.rank?5-clan.rank:clan.job<=2?-3:0
   const weight=gravity+evidence*.1+king.strict+petition*8+repeat*7-
     favor*.16-elder*.08-family-r.level-help*.65-mitigation
-  return finish('punish',king.blame,punish(h,d,r,weight))
+  const {result,notice}=punish(h,d,r,weight)
+  return {...finish('punish',king.blame,result),notice}
 }

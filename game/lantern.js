@@ -1,7 +1,7 @@
-import {standing,prestige,grant} from './rank.js?v=1200'
-import {fineOf,pregnancyChance} from './traits.js?v=1200'
-import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered} from './lantern-lines.js?v=1200'
-import {tierOf,moveHeart} from './heart.js?v=1200'
+import {standing,prestige,grant} from './rank.js?v=1300'
+import {fineOf,pregnancyChance} from './traits.js?v=1300'
+import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered} from './lantern-lines.js?v=1300'
+import {tierOf,moveHeart} from './heart.js?v=1300'
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v))
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b
@@ -17,7 +17,7 @@ function draw(h,d,key){
   x=Math.imul(x^(x>>>15),0x735a2d97)
   return ((x^(x>>>15))>>>0)/4294967296
 }
-export const audience=(h,d)=>council[Math.floor(draw(h,d,1)*council.length)]
+export const audience=(h,d)=>d.court?.day?.turn===d.turn?d.court.day:council[Math.floor(draw(h,d,1)*council.length)]
 export const questionOf=(h,d)=>{
   // Remember the stage as it was on arrival. A reply may itself change it.
   // The -1 sentinel keeps an unfinished pre-0.8 conversation on its old question.
