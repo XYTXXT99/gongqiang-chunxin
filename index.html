@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-Hans" data-theme="0">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8e9d6">
+  <meta name="description" content="宫墙春信 · 入宫前夕。选一幅小像，写下自己的姓名与身世。">
+  <title>宫墙春信</title>
+  <link rel="icon" href="assets/ui/01_玉兰朱砂/21_团扇.svg">
+  <link rel="preload" href="game/art/garden.webp" as="image">
+  <link rel="preload" href="game/art/P01.webp" as="image">
+  <link rel="preload" href="game/song.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="game/style.css">
+</head>
+<body>
+  <main id="stage">
+    <section id="home" aria-label="宫墙春信">
+      <div class="mist"></div>
+      <img class="hero" alt="" src="game/art/P01.webp" fetchpriority="high">
+      <div class="edge"></div>
+      <div id="petals" aria-hidden="true"></div>
+      <div class="cover">
+        <h1 aria-label="宫墙春信">
+          <span class="stem" aria-hidden="true"></span>
+          <span class="word g">宫</span><span class="word q">墙</span>
+          <span class="word c">春</span><span class="word x">信</span>
+          <i class="seal">春<br>序</i>
+        </h1>
+        <div class="ornament"></div>
+        <nav class="homeMenu" aria-label="游戏菜单">
+          <button data-do="new" class="btn main">新建游戏</button>
+          <button data-do="load" class="btn sub">读取存档</button>
+          <button data-do="continue" id="resume" class="resume" hidden></button>
+        </nav>
+      </div>
+      <button class="circle gear" data-do="settings" aria-label="设置" title="设置"></button>
+    </section>
+    <section id="editor" hidden aria-label="自定义主控">
+      <div class="scene"></div>
+      <header class="head">
+        <button class="circle back" aria-label="返回首页" title="返回首页" data-do="home"></button>
+        <h2 id="screenTitle">自定主控</h2>
+        <div class="spacer"></div>
+        <button class="tool" data-do="save"><i class="save"></i>存档</button>
+        <button class="tool" data-do="load"><i class="book"></i>读档</button>
+        <button class="circle gear" data-do="settings" title="设置" aria-label="设置"></button>
+      </header>
+      <div class="desk">
+        <div id="picture">
+          <button class="figure" aria-label="查看完整立绘" data-do="zoom"><img id="portrait" alt="主控立绘"></button>
+          <div class="bio"><b id="bioName"></b><span id="bioFamily"></span><span id="bioPoints"></span></div>
+          <div id="turn">
+            <button class="circle prev" aria-label="上一幅" data-do="prev"></button>
+            <button class="plate" data-do="pictures" id="picTitle"></button>
+            <button class="circle next" aria-label="下一幅" data-do="next"></button>
+          </div>
+        </div>
+        <article class="paper" id="paper">
+          <div id="tabs"></div>
+          <div id="content" class="scroll"></div>
+          <footer id="actions"></footer>
+        </article>
+      </div>
+    </section>
+    <dialog id="overlay" aria-labelledby="windowTitle">
+      <div class="paper window">
+        <div class="windowHead">
+          <h2 id="windowTitle"></h2>
+          <button class="circle close" data-do="close" aria-label="关闭"></button>
+        </div>
+        <div id="windowContent" class="scroll"></div>
+        <div id="windowFoot"></div>
+      </div>
+    </dialog>
+    <dialog id="confirm" class="paper" aria-labelledby="askTitle" aria-describedby="askText">
+      <h2 id="askTitle"></h2>
+      <p id="askText"></p>
+      <form method="dialog">
+        <button class="btn sub" value="cancel" autofocus>取消</button>
+        <button class="btn main" value="ok" id="yes">确定</button>
+      </form>
+    </dialog>
+    <div id="notice" role="status" aria-live="polite" hidden></div>
+  </main>
+  <input type="file" id="upload" accept="image/png,image/jpeg,image/webp" hidden>
+  <input type="file" id="backup" accept=".json,application/json" hidden>
+  <noscript>请开启 JavaScript 后再进入《宫墙春信》。</noscript>
+  <script type="module" src="game/app.js"></script>
+</body>
+</html>
