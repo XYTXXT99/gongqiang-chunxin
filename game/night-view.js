@@ -1,0 +1,109 @@
+import {portraitOf} from './palace.js?v=600'
+import {fineOf} from './traits.js?v=600'
+import {highlight} from './journal.js?v=600'
+import {evenings} from './lantern-lines.js?v=600'
+import {welcomes,arts,dateOf,audience,questionOf,replyGrade} from './lantern.js?v=600'
+
+const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
+const three=n=>String(n).padStart(3,'0')
+const art=(folder,i)=>'assets/portraits/'+folder+'/'+three(i)+'.png'
+const scene=(num,season,day=false)=>'assets/scenes/S'+String(num).padStart(2,'0')+'/'+season+'-'+(day?'day':'night')+'.png'
+const btn=(action,text,v=0,cls='btn main')=>`<button class="${cls}" data-do="${action}" data-v="${v}">${text}</button>`
+const bar=content=>`<div class="storyBar">${content}</div>`
+const choices=(key,items)=>`<div class="answers">${items.map((item,i)=>btn(key,'<span>'+item+'</span>',i,'answer')).join('')}</div>`
+const narration=text=>`<p class="narration">${text}</p>`
+const speech=text=>`<p class="lineSpoken">「${text}」</p>`
+const figure=(who,src,custom=false)=>`<div class="cast"><div class="onstage${custom?' imported':''}"><img alt="${esc(who)}" src="${esc(src)}" fetchpriority="high"></div><span class="speaker">${esc(who)}</span></div>`
+const panel=(date,title,text,controls)=>`<section class="paper script lamplight">
+  <div class="actTitle"><span>${date}</span><b>${title}</b></div>
+  <div class="scriptText">${text}</div>${controls}</section>`
+
+export function courtView(c,h,t){
+  const open=c.life.ap===5
+  const today=audience(h,c.life)
+  const listened=!!c.life.news
+  const words=listened?narration('你在殿外听罢，朝臣已陆续下阶。')+`<p>${today.text}</p>`:
+    open?narration('晨钟方歇，文武百官按班入殿。你停在丹陛下，远远听见内侍唱名。')+speech('陛下正临朝，您若想听，且在这廊下站一会儿。'):
+    narration('殿前的宫门落了闩。值守的侍卫躬身行礼。')+speech('本旬的朝会已散，下旬辰时才开门。')
+  const cast=open?figure('皇帝 · '+h.world.kingName,art('emperors',c.selection.king.face)):
+    figure(listened?'引班内侍':'当值侍卫',art(listened?'eunuchs':'guards',c.selection.king.face))
+  const controls=(open?btn('observe','廊下听朝　·　行动 1',0,'answer listen'):'')+
+    bar(btn('go','回宫城图',-2,'btn sub')+btn('go','回寝宫',-1))
+  return {title:'宣政殿',layout:'court',bg:scene(open?2:20,t.season,t.time==='day'),
+    html:cast+panel(t.stamp+' · '+t.phase,open?'百官入朝':'朝会已散',words,controls)}
+}
+
+function interruption(h,n){
+  if(n.rival<0||n.first!==h.me)return ''
+  const r=h.rows[n.rival],where=r.place.split(' · ')[0]
+  const lure=['在廊下候着，手里捧了卷诗稿','拦在半道，说有桩急事要回禀','径直迎上去，请陛下到她宫里坐坐','托宫人送来一盅温汤','特意让人在水榭点亮了灯，隔着水唱曲'][r.nature]
+  const change=n.target===h.me?'皇帝只略停了停，仍往你这里来。':
+    '内侍都到门口了，又折了回去。御辇转往'+where+'。'
+  return narration(esc(r.name)+lure+'。'+change)
+}
+const artNotes=[
+  ['指下有个音按虚了。','一曲弹罢，你抬手止住余音。','你把末一句放得极轻。皇帝听了半晌，才松开打拍子的手。'],
+  ['回身慢了半拍，只好早些收袖。','你踏着末一声鼓点站定。','长袖掠过灯影。舞毕，皇帝亲手替你把歪了的簪子扶正。'],
+  ['念到第三句，你忽然想不起下半句了。','你从袖中取出一张诗笺，慢慢念完。','你念完最后一句，皇帝把诗笺要了去，又从头看了一遍。'],
+  ['灯下一照，绣面有一小片起了皱。','你把绣好的扇面递了过去。','他将扇子翻过来。两面的花色竟不相同。']
+]
+export function nightView(c,h,t){
+  const d=c.life,n=d.night,p=d.people[h.me],self=h.rows[h.me],words=evenings[h.emperorId]
+  const mood=audience(h,d),place=self.place.split(' · ')[0]
+  const room=self.scene===11?9:self.scene
+  let bg=scene(room,t.season),title=place,act='',text='',controls=''
+  let who='皇帝 · '+h.world.kingName,src=art('emperors',c.selection.king.face),custom=false
+  const caught=n.first===h.me&&n.rival>=0,stamp=t.stamp+' · 亥时'
+  const messenger=()=>{who='敬事房内侍';src=art('eunuchs',c.selection.king.face)}
+  const next=bar(btn('rise',['转入中旬','转入下旬','下月上旬'][d.turn%3]))
+  if(n.stage==='alone'||n.stage==='away'){
+    title='敬事房'
+    messenger()
+    if(n.stage==='alone'){
+      bg=scene(6,t.season)
+      act='今夜免候'
+      text=narration(mood.echo)+speech('陛下今晚独歇，吩咐各宫早些安置。')
+    }else{
+      const r=h.rows[n.target]
+      bg=scene(caught?42:30,t.season)
+      act=caught?'半途改驾':'灯下听报'
+      if(caught){
+        who=r.rank+' · '+r.name;src=portraitOf(c,r)
+        text=interruption(h,n)+narration('桌上的茶还没有凉。你让人收了多备的那只茶盅。')
+      }else{
+        text=narration(mood.echo)+speech('圣驾已往'+r.place.split(' · ')[0]+'去了，今夜由'+esc(r.name)+'伴驾。')
+      }
+    }
+    controls=next
+  }else if(n.stage==='welcome'){
+    act='圣驾将至';messenger()
+    text=(caught?interruption(h,n):narration(mood.echo))+
+      speech('陛下今晚来'+place+'。请您预备着。')
+    controls=choices('welcome',welcomes)
+  }else if(n.stage==='talk'){
+    act='灯下夜话'
+    const q=questionOf(h,d)
+    text=narration(['你奉上茶盏，随他在窗边坐下。','他在廊下等你并肩进屋。','你屏退乐工，屋里渐渐静了下来。'][n.welcome])+
+      speech(words.open[mood.mood+1])+speech(q.ask)
+    controls=choices('talkNight',q.options.map(o=>o.text))
+  }else if(n.stage==='art'){
+    act='夜还未深'
+    const v=fineOf(c,p.gains)
+    text=speech(words.reply[replyGrade(h,d)])+narration('烛芯结了花。剪过灯芯，你想陪他做些什么？')
+    controls=`<div class="answers fours nightArts">${arts.map((a,i)=>btn('showArt',`<span>${a}</span>${i<4?'<small>'+v[i+6]+'</small>':''}`,i,'answer')).join('')}</div>`
+  }else if(n.stage==='result'){
+    act=n.companion?'灯下相伴':'侍寝已毕'
+    text=n.art===4?narration('你替他续了半盏茶。两人闲说着话，竟听见窗外打了更。'):
+      narration(artNotes[n.art][n.show])+speech(words.art[n.show])
+    text+=speech(words.parting[n.tone])+
+      `<p class="nightScore">${highlight('荣宠 '+(n.delta>=0?'+':'')+n.delta)}<span>现有 ${p.honor}</span></p>`
+    controls=bar(btn(p.confirmed===dateOf(d)?'pulse':'rise','天色将明'))
+  }else if(n.stage==='pulse'){
+    act='太医请脉';who=self.rank+' · '+c.name;src=portraitOf(c,self);custom=!!c.custom
+    bg=scene(7,t.season,true)
+    text=narration('太医在腕下垫了脉枕。换过一只手，又细细诊了片刻，方才起身作揖。')+
+      speech('恭喜，确是喜脉。')+'<p class="pregnantMark">身怀有孕</p>'
+    controls=next
+  }
+  return {title,bg,layout:'lantern',html:figure(who,src,custom)+panel(n.stage==='pulse'?'天色将明':stamp,act,text,controls)}
+}

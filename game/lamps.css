@@ -1,0 +1,42 @@
+/* The scripted sixth period has no action counter. Light catches only the
+   portrait and the inner edge of the leaf, leaving the bedroom visible. */
+#selection[data-view=lantern] .onstage img{
+  filter:drop-shadow(0 3px 22px #27102c66) drop-shadow(0 0 5px #ffc48c44)
+}
+#selection[data-view=lantern] .lamplight{
+  border-color:var(--gold);box-shadow:0 4px 26px #230e2170,inset 0 0 0 4px var(--paper),inset 0 0 0 5px var(--line)
+}
+.lamplight .actTitle span{font-size:.86em;letter-spacing:.04em;white-space:nowrap}
+.lamplight .actTitle b{font-size:1.24em;white-space:nowrap}
+.lamplight .lineSpoken+.lineSpoken{margin-top:.28em}
+.lamplight .nightArts .answer:last-child{grid-column:1/-1}
+.lamplight .nightArts .answer:last-child span{flex:1;text-align:center;padding-right:1em}
+.lamplight .nightScore{display:flex;justify-content:center;align-items:center;gap:1em;margin-top:1.3em;padding:.45em 0;border-block:1px solid var(--line)}
+.nightScore span{color:var(--muted);font-size:.88em}
+.pregnantMark{text-align:center;color:var(--accent);font-size:1.32em;letter-spacing:.24em;text-indent:.24em}
+.lamplight .listen{width:100%;justify-content:center}
+.eveningCount{font-variant-numeric:tabular-nums}
+.roomDate strong,.roomDate>span{white-space:nowrap}
+#selection:is([data-view=lantern],[data-view=court]) .actTitle{gap:.3em}
+@media (orientation:landscape) and (max-height:560px){
+  .lamplight .actTitle b{font-size:1.11em}
+  .lamplight .scriptText{margin:.5em 0}
+  .lamplight .lineSpoken{line-height:1.48;font-size:1.02em}
+  .lamplight .answers{gap:.33em}
+  .lamplight .nightArts .answer{padding:.23em .8em;min-height:35px}
+  .lamplight .nightScore{margin-top:.63em}
+  .particulars{gap:.28em}
+}
+@media (orientation:portrait){
+  #selection[data-view=lantern],#selection[data-view=court]{grid-template-rows:38% minmax(0,1fr)}
+  .lamplight .actTitle b{font-size:1.13em;letter-spacing:.1em}
+  .lamplight .actTitle span{font-size:.79em}
+}
+@media (orientation:portrait) and (max-height:720px){
+  #selection[data-view=lantern],#selection[data-view=court]{grid-template-rows:30% minmax(0,1fr)}
+  .lamplight .actTitle b{font-size:1.05em}
+}
+@media (orientation:landscape) and (max-height:320px){
+  .paintedMap .pin{--pin-height:29px;min-height:0;font-size:12px}
+}
+

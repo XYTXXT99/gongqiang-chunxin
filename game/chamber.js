@@ -1,11 +1,13 @@
-import {attributes,family,picture,grades,townOf} from './character.js?v=500'
-import {fineOf,traitsOf} from './traits.js?v=500'
-import {halls,results} from './selection.js?v=500'
-import {head,portraitOf} from './palace.js?v=500'
-import {journal,highlight} from './journal.js?v=500'
-import {renderTravel} from './travel.js?v=500'
-import {household,calendar,acts,costs,points,HOME,CITY} from './life.js?v=500'
-import {natures,tiers,tier,encounters} from './exchanges.js?v=500'
+import {attributes,family,picture,grades,townOf} from './character.js?v=600'
+import {fineOf,traitsOf} from './traits.js?v=600'
+import {halls,results} from './selection.js?v=600'
+import {head,portraitOf} from './palace.js?v=600'
+import {condition} from './lantern.js?v=600'
+import {nightView} from './night-view.js?v=600'
+import {journal,highlight} from './journal.js?v=600'
+import {renderTravel} from './travel.js?v=600'
+import {household,calendar,acts,costs,points,HOME,CITY} from './life.js?v=600'
+import {natures,tiers,tier,encounters} from './exchanges.js?v=600'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const b=(doIt,label,cls,v=0,more='')=>`<button data-do="${doIt}" class="${cls}" data-v="${v}" ${more}>${label}</button>`
@@ -21,7 +23,7 @@ const match=(r,me)=>[kin(r.p,me.p),r.palace===me.palace?'同宫':''].filter(Bool
 function cast(src,name,canClick,custom=false){
   return `<div class="cast">
     <div class="onstage${custom?' imported':''}">${personImg(src,name)}</div>
-    ${canClick?b('profile',esc(name)+'　›','speaker',0,'aria-label="查看个人资料"'):`<span class="speaker">${esc(name)}</span>`}
+    ${canClick?b('profile',esc(name),'speaker',0,'aria-label="查看个人资料"'):`<span class="speaker">${esc(name)}</span>`}
   </div>`
 }
 function eventScreen(c,rows,t){
@@ -34,8 +36,9 @@ function eventScreen(c,rows,t){
       <div class="answers">${e.options.map((o,i)=>b('resolve',esc(o.text),'answer',i)).join('')}</div></section>`}
 }
 export function renderChamber(c){
-  const {rows,me,era}=household(c),d=c.life,self=rows[me],p=d.people[me]
+  const h=household(c),{rows,me,era}=h,d=c.life,self=rows[me],p=d.people[me]
   const t=calendar(d.turn,d.ap)
+  if(d.night)return nightView(c,h,t)
   if(d.event)return eventScreen(c,rows,t)
   if(d.trip||d.at!==HOME)return renderTravel(c)
   const stamps=Array.from({length:points},(_,i)=>icon(i<d.ap?'filled':'empty')).join('')
@@ -58,23 +61,25 @@ export function renderChamber(c){
     ${b('profile','<span>近事</span><em>'+highlight(last)+'</em> ›','snippet',4)}
     <div class="roomFoot">
       ${short('profile','个人','person')+short('profile','人际','fan',1)+short('roster','诸宫','hall')}
-      ${b('nextTurn','结束本旬','btn main')}
+      ${b('nextTurn','入夜','btn main')}
     </div>
   </section>`
   return {title,bg:scene(self.scene===11?9:self.scene,t),html}
 }
 
 function stats(c,self,state){
-  const values=fineOf(c,state?.gains),home=townOf(c),gifts=traitsOf(c)
+  const current=state?condition(c.life,state):{}
+  const values=fineOf(c,state?.gains),home=townOf(c),gifts=traitsOf({...c,...current})
   const years=c.life?calendar(c.life.turn).years:0
   const stat=(i)=>`<div class="traitValue"><span>${attributes[i]}</span><b>${grade(values[i],i)}</b> <em>${values[i]}</em></div>`
   const known=self.rank?self.place:'赐花归家'
-  const spirit=state?state.energy<25?'疲乏':state.energy<55?'微倦':'安好':'安好'
+  const spirit=current.pregnant?'有孕':current.postpartum?'调养':state?state.energy<25?'疲乏':state.energy<55?'微倦':'安好':'安好'
   return `<div class="particulars">
     <div class="biotop"><span>年岁 <b>${c.age+years}</b></span><span>状态 <b>${spirit}</b></span><span>荣宠 <b>${self.rank?self.honor:'—'}</b></span></div>
     <div class="lineDetail"><small>家世</small>${family(c)}</div>
     <div class="lineDetail"><small>家乡</small>${home.name} · ${home.region}</div>
     <div class="lineDetail"><small>住所</small>${known}</div>
+    ${state?`<div class="lineDetail eveningCount"><small>侍寝</small>共 ${state.visits} 次　·　本月 ${state.visitsMonth} 次</div>`:''}
     <div class="measure">${[0,1,2,3,4,5].map(stat).join('')}</div>
     <div class="lineDetail"><small>特质</small><span>${gifts.map(g=>g.name).join('　')||'无'}</span></div>
   </div>`
@@ -88,8 +93,8 @@ function talents(c,state){
       <small>入宫以来　+${gain}</small></div>`
   }).join('')}</div>`
 }
-function giftsPage(c){
-  const gifts=traitsOf(c)
+function giftsPage(c,state){
+  const gifts=traitsOf(state?{...c,...condition(c.life,state)}:c)
   return `<div class="giftsPage"><small>常规特质　${gifts.filter(g=>!g.special).length} / 6</small>
     ${gifts.map(t=>`<div class="giftRow"><span><b>${t.name}</b> <small>${t.group}</small></span><small>${t.detail}</small></div>`).join('')||'<p>尚无特质</p>'}</div>`
 }
@@ -116,7 +121,7 @@ export function profileView(c,page=0,filter=0){
   const self=h?h.rows[h.me]:results(c).self,state=h&&c.life.people[h.me]
   const pages=['属性','人际','才艺','特质','近事']
   if(!h&&[1,4].includes(page))page=0
-  const section=[()=>stats(c,self,state),()=>rollCall(c,h),()=>talents(c,state),()=>giftsPage(c),()=>journal(c.life,filter)][page]()
+  const section=[()=>stats(c,self,state),()=>rollCall(c,h),()=>talents(c,state),()=>giftsPage(c,state),()=>journal(c.life,filter)][page]()
   const full=page===4||page===1
   const navigation=pages.map((label,i)=>!h&&[1,4].includes(i)?'':b('profile',label,'tab'+(i===page?' current':''),i,'aria-pressed="'+(i===page)+'"')).join('')
   const body=`<div class="folio${full?' wideFolio':''}">

@@ -1,7 +1,7 @@
-import {roll, makeCandidate, drawCourt, validate} from './character.js?v=500'
-import {encounters} from './exchanges.js?v=500'
-import {effectsOf,fineOf} from './traits.js?v=500'
-import {kings,mothers,questions} from './audience.js?v=500'
+import {roll, makeCandidate, drawCourt, validate} from './character.js?v=600'
+import {encounters} from './exchanges.js?v=600'
+import {effectsOf,fineOf} from './traits.js?v=600'
+import {kings,mothers,questions} from './audience.js?v=600'
 
 // The only random draws happen when the court is created, before any decision.
 // Replay uses the same court, the same turns of luck and the same order of presentation.
@@ -179,7 +179,11 @@ export function labelOf(c){
   const s=c.selection
   if(!s)return c.stage==='done'?'待选':'创建中'
   if(s.step<=3)return ['行礼','献艺','应答','候旨'][s.step]
-  if(c.life)return results(c).self.rank+' · '+(Math.floor((c.life.turn+6)%36/3)+1)+'月'+['上','中','下'][c.life.turn%3]+'旬'
+  if(c.life){
+    const {turn,night}=c.life
+    const date=(Math.floor((turn+6)%36/3)+1)+'月'+['上','中','下'][turn%3]+'旬'
+    return results(c).self.rank+' · '+date+(night?' 亥时':'')
+  }
   return results(c).self.rank||'归家'
 }
 

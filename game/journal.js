@@ -1,4 +1,4 @@
-import {calendar} from './life.js?v=500'
+import {calendar} from './life.js?v=600'
 
 const labels=['全部','日常','往来','耳闻','岁记']
 const empty=['还没有记下什么。','这段日子尚无日常记录。','近来还没人走动。','这几日倒没听到什么新鲜事。','新年到来时，会记下过去一年的进益与故交。']
@@ -44,8 +44,9 @@ export function journal(d,filter=0){
   const entries=filter===4?grouped(d.years):grouped(d.log.filter(row=>!filter||row.kind===filter-1))
   let lastTurn=-1
   const notes=entries.map(row=>{
-    const title=row.turn===lastTurn?'':`<h3>${filter===4?calendar(row.turn).stamp.split("12月")[0]+" · 岁末":calendar(row.turn).stamp}</h3>`
-    lastTurn=row.turn
+    const date=row.turn
+    const title=date===lastTurn?'':`<h3>${filter===4?calendar(row.turn).stamp.split("12月")[0]+" · 岁末":calendar(row.turn).stamp}</h3>`
+    lastTurn=date
     const tag=filter?'':`<small class="journalKind">${labels[row.kind+1]}</small>`
     return title+`<div class="journalEntry" data-category="${row.kind}">${tag}<div>${story(row)}</div></div>`
   }).join('')

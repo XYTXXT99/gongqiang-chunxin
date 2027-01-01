@@ -1,9 +1,10 @@
-import {roll,attributes} from './character.js?v=500'
-import {fineOf,effectsOf} from './traits.js?v=500'
-import {results,courtOf,restoreCharacter} from './selection.js?v=500'
-import {encounters,response} from './exchanges.js?v=500'
+import {roll,attributes} from './character.js?v=600'
+import {fineOf,effectsOf} from './traits.js?v=600'
+import {results,courtOf,restoreCharacter} from './selection.js?v=600'
+import {encounters,response} from './exchanges.js?v=600'
 
-import {places} from './outings.js?v=500'
+import {initialFavor,beginNight,continueNight,canRise,restoreNight,restoreFavor,COURT,audience} from './lantern.js?v=600'
+import {places} from './outings.js?v=600'
 
 const pick=a=>a[roll(a.length)]
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi))
@@ -16,7 +17,7 @@ export const kinds=['chat','gift','art','snub','mend']
 export const HOME=-1, CITY=-2, LAKE=-3, HILL=-4
 export const region=at=>[0,1,4,5].includes(at)?LAKE:[2,3,9].includes(at)?HILL:CITY
 export const activityCost=costs[6]
-const phases=['清晨','巳时','午后','黄昏','入夜','夜深']
+const phases=['辰时','巳时','午时','申时','酉时','亥时']
 const sayings=[
   ['把昨儿总弹错的几小节拆开，慢慢抚了一遍。','换了根新弦，音总算调准了。','曲子弹到一半，窗外的鸟也跟着叫。'],
   ['跟着鼓点转过身去，这回裙摆没绊住脚。','把长袖挽起来，单练了半个时辰的步子。','身段练过几遍，鬓边一层薄汗。'],
@@ -44,9 +45,10 @@ export function household(c){
   const rows=accepted.map((r,i)=>{
     const p=r.entry.slot<0?c:c.court[r.entry.slot]
     const nature=r.entry.slot<0?a.question.options[r.entry.moves[2]].style:r.entry.nature
-    return {...r,i,p,nature,e:effectsOf(p)}
+    const resident=c.life?.people[i]
+    return {...r,i,p,nature,honor:resident?.honor??r.honor,e:effectsOf(p)}
   })
-  return {rows,me:accepted.indexOf(self),era:a.era}
+  return {rows,me:accepted.indexOf(self),era:a.era,world:a,emperorId:c.selection.king.id,seed:Math.floor(c.selection.mood*4294967296)>>>0}
 }
 function record(d,text,kind=0){
   d.log.unshift({turn:d.turn,text,kind})
@@ -67,8 +69,8 @@ function seedFriend(a,b){
 export function begin(c){
   const {rows,me}=household(c)
   if(me===-1)throw Error('尚未留牌。')
-  const d={v:2,at:HOME,trip:null,story:null,news:'',years:[],ids:rows.map(r=>r.index),turn:0,ap:points,
-    people:rows.map(r=>({energy:90,silver:stipend(r)+r.e.silver,gains:Array(10).fill(0),
+  const d={v:3,night:null,at:HOME,trip:null,story:null,news:'',years:[],ids:rows.map(r=>r.index),turn:0,ap:points,
+    people:rows.map(r=>({...initialFavor(r),energy:90,silver:stipend(r)+r.e.silver,gains:Array(10).fill(0),
       last:-1,doctor:false,seen:[],at:HOME,practice:[0,0,0,0]})),
     links:rows.map(()=>rows.map(()=>0)),log:[],event:null,met:false,rumor:false}
   const self=rows[me]
@@ -265,19 +267,22 @@ function step(h,d,allowDoor=true,companion=-1){
   d.ap--
 }
 function nextTurn(h,d){
-  while(d.ap>0)step(h,d,false)
-  d.turn++;d.ap=points;d.met=false;d.rumor=false
+  d.night=null
+  d.turn++
+  const first=d.turn%3===0
+  d.ap=points;d.met=false;d.rumor=false
   d.at=HOME;d.news=''
   for(const r of h.rows){
     const s=d.people[r.i]
     s.energy=Math.min(100,s.energy+22+r.e.nightEnergy)
     s.doctor=false;s.seen=[];s.practice=[0,0,0,0]
+    if(first)s.visitsMonth=0
     s.at=r.i===h.me||roll(6)!==0?HOME:roll(places.length)
-    if(d.turn%3===0)s.silver+=stipend(r)
+    if(first)s.silver+=stipend(r)
   }
-  const grant=d.turn%3===0?'本月例银已送到，得 '+stipend(h.rows[h.me])+' 两。':''
+  const grant=first?'本月例银已送到，得 '+stipend(h.rows[h.me])+' 两。':''
   const t=calendar(d.turn)
-  if(t.month===1&&d.turn%3===0){
+  if(t.month===1&&first){
     const curr=d.people[h.me].gains.slice(6)
     const arts=curr.map((g,i)=>g-d.base[i])
     const best=arts.indexOf(Math.max(...arts))
@@ -288,8 +293,8 @@ function nextTurn(h,d){
     d.years.length=Math.min(100,d.years.length)
     d.base=curr
   }
-  record(d,grant||pick(['推开半扇窗，天色还早。','宫人捧了温水来，问今日梳什么发髻。','廊下已洒扫干净，茶也备好了。']))
-  return t.stamp+'　'+(grant||'又是新的一旬。')
+  if(grant)record(d,grant)
+  return t.stamp+'　'+(grant||'辰时')
 }
 function applyEffect(h,d,r,fx={}){
   const s=d.people[r.i],notes=[]
@@ -360,7 +365,10 @@ export function act(c,action,n){
   const h=household(c),{rows,me}=h,r=rows[me]
   const d=JSON.parse(JSON.stringify(c.life))
   const info={}
-  if(d.event){
+  if(d.night){
+    if(action==='rise'&&canRise(h,d))info.message=nextTurn(h,d)
+    else continueNight(h,d,action,n,record)
+  }else if(d.event){
     if(action!=='resolve')throw Error('眼前的事还没了结。')
     const {id,peer}=d.event,choice=encounters[id].options[n]
     if(!choice)throw Error('请重新选择。')
@@ -386,23 +394,32 @@ export function act(c,action,n){
     }else if(action==='talk')exchange(h,d,r,n)
     else throw Error('此时不能这样做。')
   }else if(action==='go'){
-    if(!int(n,HILL,places.length-1))throw Error('去处不明。')
+    if(!int(n,HILL,COURT))throw Error('去处不明。')
     d.at=n;d.news=''
     d.people[me].at=n<0?HOME:n
   }else if(action==='call'){
     const j=n.peer
     if(!rows[j]||j===me)throw Error('此人不在宫中。')
     d.trip={peer:j,invite:!!n.invite,phase:'gate',spot:HOME,quote:'',result:''}
+  }else if(action==='observe'){
+    if(d.at!==COURT||d.ap!==points)throw Error('宣政殿已散朝，下旬辰时再来吧。')
+    d.news=audience(h,d).text
+    record(d,'宣政殿 · '+d.news,2)
+    step(h,d,false)
   }else if(action==='next'){
-    info.message=nextTurn(h,d)
+    while(d.ap>0)step(h,d,false)
   }else{
-    if(d.ap<=0)throw Error('本旬的行动已用完，请结束本旬。')
+    if(d.ap<=0)throw Error('本旬的行动已用完，请入夜。')
     if(action==='explore')excursion(h,d,r,n)
     else if(action==='do'&&d.at===HOME&&Number.isInteger(n)&&n>=0&&n<6){
       info.message=pastime(d,r,n)
       record(d,info.message)
       step(h,d)
     }else throw Error('请到相应的地方再行动。')
+  }
+  if(!d.ap&&!d.trip&&!d.story&&!d.event&&!d.night){
+    beginNight(h,d,record)
+    info.message=''
   }
   c.life=d
   return info
@@ -420,7 +437,7 @@ export function restoreGame(raw){
   }
   if(!raw.life && raw.version<4){c.life=begin(c);return c}
   const {rows,me}=household(c),n=rows.length,d=raw.life
-  if(!d||![1,2].includes(d.v)||!int(d.turn,0,1000000)||!int(d.ap,0,points)||
+  if(!d||![1,2,3].includes(d.v)||!int(d.turn,0,1000000)||!int(d.ap,0,points)||
     !vector(d.ids,n)||!d.ids.every((id,i)=>id===rows[i].index)||
     !vector(d.links,n)||!vector(d.people,n)||!Array.isArray(d.log)||d.log.length>400||
     typeof d.rumor!=='boolean'||typeof d.met!=='boolean')invalid()
@@ -428,13 +445,14 @@ export function restoreGame(raw){
     if(!vector(line,n)||line[i]!==0||!line.every((x,j)=>int(x,-100,100)&&d.links[j]?.[i]===x))invalid()
     return line.slice()
   })
-  const old=d.v===1
+  const old=d.v===1,legacy=d.v<3
   const people=d.people.map((p,i)=>{
     if(!p||!int(p.energy,0,100)||!int(p.silver,0,20000000)||!vector(p.gains,10)||
       !p.gains.every(g=>int(g,0,999))||!int(p.last,-1,7)||typeof p.doctor!=='boolean'||
       !Array.isArray(p.seen)||p.seen.length>points||!p.seen.every(x=>int(x,0,n-1)&&x!==i))invalid()
     if(!old&&(!int(p.at,HOME,14)||!vector(p.practice,4)||!p.practice.every(x=>int(x,0,15))||!int(p.elder??0,-100,100)))invalid()
-    return {energy:p.energy,silver:p.silver,gains:p.gains.slice(),last:p.last,doctor:p.doctor,seen:p.seen.slice(),
+    const favor=legacy?initialFavor(rows[i]):restoreFavor(p,d.turn)
+    return {...favor,energy:p.energy,silver:p.silver,gains:p.gains.slice(),last:p.last,doctor:p.doctor,seen:p.seen.slice(),
       at:old?HOME:p.at,practice:old?[0,0,0,0]:p.practice.slice(),elder:old?0:p.elder||0}
   })
   const clean=l=>{
@@ -444,15 +462,18 @@ export function restoreGame(raw){
   const e=d.event
   if(e!=null&&(!int(e.peer,0,n-1)||e.peer===me||!int(e.id,0,encounters.length-1)||encounters[e.id].when==='gate'))invalid()
   const at=old?HOME:d.at,t=old?null:d.trip,story=old?null:d.story
-  if(!int(at,HILL,places.length-1)||[t,story,e].filter(x=>x!=null).length>1)invalid()
+  if(!int(at,HILL,COURT)||[t,story,e].filter(x=>x!=null).length>1)invalid()
   if(story!=null&&(!places[at]||!int(story.id,0,places[at].events.length-1)))invalid()
   if(t!=null&&(!int(t.peer,0,n-1)||t.peer===me||typeof t.invite!=='boolean'||!short(t.quote)||
     !short(t.result)||!int(t.spot,HOME,14)||!['gate','out','no','met','done'].includes(t.phase)))invalid()
   if(!old&&(!short(d.news)||!Array.isArray(d.years)||d.years.length>100||
     !vector(d.base,4)||!d.base.every(g=>int(g,0,999))))invalid()
-  c.life={v:2,turn:d.turn,ap:d.ap,ids:d.ids.slice(),rumor:d.rumor,met:d.met,people,links,log:d.log.map(clean),
+  c.life={v:3,turn:d.turn,ap:d.ap,ids:d.ids.slice(),rumor:d.rumor,met:d.met,people,links,log:d.log.map(clean),
     event:e?{peer:e.peer,id:e.id}:null,at,news:old?'':d.news,years:old?[]:d.years.map(clean),
     base:old?people[me].gains.slice(6):d.base.slice(),story:story?{id:story.id}:null,
     trip:t?{peer:t.peer,phase:t.phase,invite:t.invite,quote:t.quote,result:t.result,spot:t.spot}:null}
+  c.life.night=legacy?null:restoreNight(c.life,d.night,me)
+  if(!legacy&&!d.ap&&!t&&!story&&!e&&!d.night)invalid()
+  if(legacy&&!d.ap&&!t&&!story&&!e)beginNight(household(c),c.life,record)
   return c
 }

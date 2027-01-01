@@ -1,13 +1,13 @@
-import { listSaves, readSave, writeSave, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=500'
+import { listSaves, readSave, writeSave, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=600'
 import { portraits, attributes, townOf, story, drawFamily, cost, base, two, picture, family,
-  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=500'
-import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=500'
-import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=500'
-import { restoreGame, begin, act, HOME } from './life.js?v=500'
-import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=500'
-import { renderPalace, registerOf, visitor } from './palace.js?v=500'
-import { parentOf } from './travel.js?v=500'
-import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=500'
+  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=600'
+import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=600'
+import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=600'
+import { restoreGame, begin, act, HOME } from './life.js?v=600'
+import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=600'
+import { renderPalace, registerOf, visitor } from './palace.js?v=600'
+import { parentOf } from './travel.js?v=600'
+import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=600'
 
 const $ = s => document.querySelector(s)
 const root = document.documentElement, overlay=$('#overlay'), confirmBox=$('#confirm')
@@ -163,7 +163,7 @@ function showEditor(keepScroll=false){
   const done=c.stage==='done'
   const active=!!c.selection
   const back=$('.head .back')
-  const nested=!!(c.life&&(c.life.trip||c.life.at!==HOME)&&!c.life.story&&!c.life.event)
+  const nested=!!(c.life&&!c.life.night&&(c.life.trip||c.life.at!==HOME)&&!c.life.story&&!c.life.event)
   back.dataset.do=nested?'backScene':'home'
   back.title=nested?'返回':'返回首页'
   back.setAttribute('aria-label',back.title)
@@ -175,7 +175,7 @@ function showEditor(keepScroll=false){
   if(active){
     const {title,bg,html,layout=''}=c.life?renderChamber(c):renderPalace(c)
     $('#selection').dataset.view=layout
-    $('#selection').classList.toggle('atHome',!!c.life&&!c.life.event&&!layout)
+    $('#selection').classList.toggle('atHome',!!c.life&&!c.life.event&&!c.life.night&&!layout)
     $('#screenTitle').textContent=title
     $('.scene').style.backgroundImage='linear-gradient(0deg,#31141155,transparent 68%),url("'+bg+'"),url("game/art/room.webp")'
     $('#selection').innerHTML=html
@@ -370,7 +370,7 @@ async function loadSlot(slot,rev){
   if(c) await flush()
   if(overlay.open) closeModal()
   present(data)
-  if(slot || entry.data.version<4 || entry.data.life?.v===1) schedule()
+  if(slot || entry.data.version<4 || entry.data.life?.v<3) schedule()
   note(slot?'已读取'+entryName(slot):'已续上回')
 }
 const device=window.frameElement?.id==='installed-game'?window.frameElement:null
@@ -483,7 +483,7 @@ function neighbor(i){
   modal('neighbor',v.title,v.body,v.foot)
 }
 async function turn(action,n){
-  if(action==='next'&&c.life.ap>0&&!await ask('结束本旬','还剩 '+c.life.ap+' 点行动。要歇下，等下一旬再做打算吗？','结束本旬'))return
+  if(action==='next'&&c.life.ap>0&&!await ask('入夜','本旬还剩 '+c.life.ap+' 点行动。直接进入亥时，余下的行动将不再保留。','入夜'))return
   if(action==='talk'&&n===6&&!await ask('当众责难','当着旁人的面揭她的短，恐怕要结下深怨。仍要开口吗？','开口'))return
   const info=act(c,action,n)
   if(overlay.open)closeModal()
@@ -507,6 +507,8 @@ const actions={
   knock:()=>turn('knock'),talk:n=>turn('talk',n),dismiss:()=>turn('dismiss'),
   backScene:()=>c.life.trip?turn('dismiss'):turn('go',parentOf(c.life.at)),
   resolve:n=>turn('resolve',n),nextTurn:()=>turn('next'),
+  observe:()=>turn('observe'),welcome:n=>turn('welcome',n),talkNight:n=>turn('talkNight',n),
+  showArt:n=>turn('showArt',n),pulse:()=>turn('pulse'),rise:()=>turn('rise'),
   gate:async n=>{c.selection=gateChoice(c,n);changed(false);await flush()},
   roster:()=>modal('roster','诸宫名册',roster(c)),
   register:()=>modal('register','留牌名册',registerOf(c)),

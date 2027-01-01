@@ -1,0 +1,145 @@
+/* Three-piece plaques keep their end ornaments out of longer names.
+   All three themes put the end ornaments within the outer 31% of the SVG. */
+#selection .speaker,
+#selection .speaker.longName{
+  -webkit-appearance:none;
+  appearance:none;
+  box-sizing:border-box;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:max-content;
+  min-width:11.35em;
+  height:2.82em;
+  padding:0 3.10em .1em 3.14em;
+  line-height:1.2;
+  letter-spacing:.04em;
+  white-space:nowrap;
+  text-align:center;
+  background:none;
+  border:1px solid transparent;
+  border-image:var(--img-sub) 29% 31% fill / .82em 2.74em stretch;
+  text-shadow:0 1px var(--paper)
+}
+#selection .speaker.longName{
+  letter-spacing:0;
+  padding-inline:2.8em;
+  border-image-width:.82em 2.45em
+}
+
+/* A flat brocade mount around the map replaces the magnified, blurred copy. */
+#editor:has(#selection[data-view=atlas]:not([hidden])) .scene{
+  filter:none;
+  transform:none;
+  background:linear-gradient(128deg,var(--shade),var(--paper) 46%,var(--shade)) !important
+}
+#editor:has(#selection[data-view=atlas]:not([hidden])) .scene::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:var(--img-flower) bottom right / clamp(170px,26vw,415px) auto no-repeat,
+             var(--img-flower) top left / clamp(140px,18vw,285px) auto no-repeat;
+  opacity:.13
+}
+#editor:has(#selection[data-view=atlas]:not([hidden])) .scene::after{
+  content:"";
+  position:absolute;
+  inset:4px;
+  border:1px solid var(--line);
+  outline:1px solid var(--line);
+  outline-offset:2px;
+  pointer-events:none
+}
+#selection[data-view=atlas] .paintedMap{
+  border:1px solid var(--gold);
+  box-shadow:0 0 0 2px var(--paper),0 0 0 3px var(--line);
+  border-radius:4px
+}
+#selection[data-view=atlas] .paintedMap::before{inset:3px;border-color:#fff2cb99}
+#selection[data-view=atlas] :is(.mapPaper,.mapNav){
+  box-shadow:inset 0 0 0 2px var(--paper),inset 0 0 0 3px var(--line)
+}
+
+/* The map sign is 288 x 88. Its painted banner is centred at y=37,
+   the rest is a downward pointer. Centre the text on the banner only. */
+.paintedMap .pin{
+  --pin-height:max(2.35em,35px);
+  -webkit-appearance:none;
+  appearance:none;
+  height:var(--pin-height);
+  min-height:0;
+  padding:0 1.2em calc(var(--pin-height) * .15 + .10em) 1.26em;
+  background-size:auto 100%;
+  background-position:center;
+  line-height:1.15;
+  white-space:nowrap;
+  word-break:keep-all;
+  filter:drop-shadow(0 1px 1px #36150652)
+}
+.paintedMap .pin:not(.routePin){
+  width:calc(var(--pin-height) * 3.272727);
+  min-width:0
+}
+.paintedMap .pin.routePin,
+.atlas .mapNav .btn.main{
+  background:none;
+  height:2.28em;
+  min-height:33px;
+  min-width:0;
+  padding:0 1.93em .10em 1.99em;
+  border:1px solid transparent;
+  border-image:var(--img-main) 29% 31% fill / .62em 1.74em stretch;
+  white-space:nowrap;
+  line-height:1.15;
+  letter-spacing:.06em
+}
+.atlas .mapNav .btn.main{width:auto;max-width:100%}
+.atlas .mapNav .mapTab{padding-top:0;padding-bottom:.10em}
+
+/* Dates and hours each stay intact, including two-digit reign years. */
+.journeyState>span:first-child{display:inline-flex;align-items:center;gap:.65em;white-space:nowrap}
+.journeyState>span:first-child i{font-style:normal;white-space:nowrap}
+.sitePaper .journeyState{row-gap:.15em}
+@media(orientation:landscape) and (min-aspect-ratio:16/10){
+  .atlas .mapPaper .journeyState>span:first-child{
+    display:flex;
+    flex-direction:column;
+    gap:.05em;
+    max-width:none;
+    white-space:nowrap;
+    letter-spacing:0;
+    font-size:min(1em,1.75vw)
+  }
+}
+@media(orientation:landscape) and (max-height:340px){
+  .atlas .mapPaper .journeyState>span:first-child{font-size:.9em}
+  .paintedMap .pin{--pin-height:max(2.1em,31px)}
+}
+@media(orientation:landscape) and (max-width:680px){
+  #selection .speaker{font-size:min(.92em,2.15vw)}
+  #selection .speaker.longName{font-size:min(.8em,1.88vw)}
+  .paintedMap .pin{--pin-height:clamp(27px,5.12vw,34px);font-size:clamp(12px,2.3vw,15px)}
+}
+@media(orientation:portrait){
+  .paintedMap .pin{
+    --pin-height:clamp(26px,7.8vw,46px);
+    padding-inline:1em;
+    letter-spacing:0;
+    font-size:clamp(12px,3.38vw,19px)
+  }
+  .paintedMap .pin.routePin{
+    padding-inline:1.6em;
+    letter-spacing:0;
+    border-image-width:.57em 1.42em
+  }
+  .paintedMap .pin::after{
+    content:"";
+    position:absolute;
+    inset:-5px 0
+  }
+  .journeyState>span:first-child{gap:.4em}
+  .atlas .mapNav .btn.main{
+    padding-inline:1.6em;
+    border-image-width:.62em 1.42em
+  }
+}

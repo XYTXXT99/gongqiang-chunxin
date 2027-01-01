@@ -1,25 +1,27 @@
-import {places} from './outings.js?v=500'
-import {household,calendar,region,HOME,CITY,LAKE,HILL,calls,giftPrice,activityCost} from './life.js?v=500'
-import {greet,tiers,tier} from './exchanges.js?v=500'
-import {portraitOf} from './palace.js?v=500'
-import {highlight} from './journal.js?v=500'
+import {COURT} from './lantern.js?v=600'
+import {courtView} from './night-view.js?v=600'
+import {places} from './outings.js?v=600'
+import {household,calendar,region,HOME,CITY,LAKE,HILL,calls,giftPrice,activityCost} from './life.js?v=600'
+import {greet,tiers,tier} from './exchanges.js?v=600'
+import {portraitOf} from './palace.js?v=600'
+import {highlight} from './journal.js?v=600'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const b=(key,label,cls='link',n=0,extra='')=>`<button data-do="${key}" data-v="${n}" class="${cls}" ${extra}>${label}</button>`
 const scene=(id,t)=>'assets/scenes/S'+String(id).padStart(2,'0')+'/'+t.season+'-'+t.time+'.png'
 const landscapes={
   [CITY]:{name:'宫城',map:'M01',pins:[
-    [LAKE,17,20],[7,49,16],[HILL,82,19],[8,18,51],[13,50,45],[11,83,49],[12,21,79],[HOME,50,78],[10,81,78]]},
+    [LAKE,17,19],[7,50,12],[HILL,83,19],[8,17,49],[COURT,50,37],[11,83,49],[12,17,79],[13,50,62],[HOME,50,87],[10,83,79]]},
   [LAKE]:{name:'水苑',map:'M02',pins:[[5,24,21],[4,77,24],[0,60,49],[1,21,72],[CITY,80,77]]},
   [HILL]:{name:'西山',map:'M03',pins:[[2,29,27],[9,75,23],[3,70,61],[CITY,37,78]]}
 }
-const nameOf=i=>i===HOME?'寝宫':i===13?'诸宫':i===LAKE?'江南水苑':i===HILL?'西山离宫':landscapes[i]?.name||places[i].name
-const status=(d,t,s)=>`<div class="journeyState"><span>${t.stamp}　${t.phase}</span><span>行动 <b>${d.ap}</b></span><span>精力 ${s.energy}</span><span>银两 ${s.silver}</span></div>`
+const nameOf=i=>i===COURT?'宣政殿':i===HOME?'寝宫':i===13?'诸宫':i===LAKE?'江南水苑':i===HILL?'西山离宫':landscapes[i]?.name||places[i].name
+const status=(d,t,s)=>`<div class="journeyState"><span>${t.stamp}<i>${t.phase}</i></span><span>行动 <b>${d.ap}</b></span><span>精力 ${s.energy}</span><span>银两 ${s.silver}</span></div>`
 export function parentOf(at){return at===6?11:at===CITY?HOME:region(at)}
 function atlas(d,t,s){
   const area=landscapes[d.at],url='assets/maps/'+area.map+'/'+t.season+'-'+t.time+'.png'
   const nav=[CITY,LAKE,HILL].map(v=>b('go',landscapes[v].name,'mapTab'+(d.at===v?' shown':''),v,'aria-pressed="'+(d.at===v)+'"')).join('')
-  const mark=([v,x,y])=>b('go',nameOf(v)+(v<HOME?' ›':''),'pin'+(v<0?' routePin':''),v,`style="left:${x}%;top:${y}%"`)
+  const mark=([v,x,y])=>b('go',nameOf(v),'pin'+(v<0?' routePin':''),v,`style="left:${x}%;top:${y}%"`)
   const links=area.pins.filter(([v])=>v>=0).map(([v])=>b('go',nameOf(v),'gazetteItem',v)).join('')
   const html=`<section class="atlas">
     <div class="mapPaper">${status(d,t,s)}</div>
@@ -100,5 +102,6 @@ function visit(c,h,t){
 export function renderTravel(c){
   const h=household(c),d=c.life,t=calendar(d.turn,d.ap)
   if(d.trip)return visit(c,h,t)
+  if(d.at===COURT)return courtView(c,h,t)
   return (d.at<=CITY?atlas:premises)(d,t,d.people[h.me])
 }

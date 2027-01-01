@@ -1,7 +1,7 @@
-import {bows, performances, mine, courtOf, artMark, results} from './selection.js?v=500'
-import {family, picture, attributes} from './character.js?v=500'
-import {encounters} from './exchanges.js?v=500'
-import {effectsOf,fineOf} from './traits.js?v=500'
+import {bows, performances, mine, courtOf, artMark, results} from './selection.js?v=600'
+import {family, picture, attributes} from './character.js?v=600'
+import {encounters} from './exchanges.js?v=600'
+import {effectsOf,fineOf} from './traits.js?v=600'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const art=(type,n)=>'assets/portraits/'+type+'/'+String(n).padStart(3,'0')+'.png'
@@ -35,7 +35,7 @@ function options(xs,grid=false,action='answer'){
 function stageLayout(s,who,src,lead,title,line,controls,custom=false) {
   return `<div class="cast">
     <div class="onstage${custom?' imported':''}"><img src="${esc(src)}" alt="${esc(who)}" fetchpriority="high"></div>
-    ${s.step>=4?button("profile",esc(who)+"　›","speaker"):`<span class="speaker">${esc(who)}</span>`}</div>
+    ${s.step>=4?button("profile",esc(who),"speaker"):`<span class="speaker">${esc(who)}</span>`}</div>
     <section class="script paper" aria-label="${title}">
       <div class="actTitle"><span>${courtOf(s).era}元年</span><b>${title}</b></div>
       <div class="scriptText"><p class="narration">${lead}</p>${line}</div>
