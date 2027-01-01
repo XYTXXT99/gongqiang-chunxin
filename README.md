@@ -2,6 +2,21 @@
 
 架空宫廷养成游戏的原创美术库。当前为静态画稿阶段，尚未开放试玩。
 
+<p align="center">
+<img src="assets/portraits/consorts/001.png" width="23%" alt="妃嫔 001">
+<img src="assets/portraits/consorts/002.png" width="23%" alt="妃嫔 002">
+<img src="assets/portraits/consorts/003.png" width="23%" alt="妃嫔 003">
+<img src="assets/portraits/consorts/004.png" width="23%" alt="妃嫔 004">
+</p>
+
+## 人物立绘
+
+100 张妃嫔立绘中可挑选 10 张作为主控候选，不另绘主控。立绘与性格独立，号码只标识外貌。
+
+| 身份 | 张数 | 预期用途 |
+| :--- | ---: | :--- |
+| [妃嫔](assets/portraits/consorts/) | 100 | 选秀、同宫往来和日常相遇，主控也从这组里选 |
+
 ## 界面与按钮
 
 - [玉兰朱砂](assets/ui/01_玉兰朱砂/00_总览.svg)　朱砂红与暖象牙白，玉兰花枝收在两端。
