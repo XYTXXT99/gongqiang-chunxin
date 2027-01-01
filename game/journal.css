@@ -65,8 +65,22 @@
 
 .journalEntry[data-category="3"] .journalKind{color:var(--accent)}
 .journalEntry[data-category="3"]>div{white-space:pre-line}
-@media(max-width:400px){.journal nav button{letter-spacing:0;text-indent:0}}
 .journalEntry[data-category="4"] .journalKind{color:var(--journalUp)}
 .journalEntry[data-category="4"]>div{white-space:pre-line}
 .journal nav button[aria-pressed="true"]:after{max-width:100%}
-@media(max-width:440px){.journal nav button{font-size:.9em;letter-spacing:0;text-indent:0;padding:0}}
+.journal nav .recentNotice{font-weight:700;color:var(--accent)}
+.journal nav .recentNotice:before{
+  content:"";position:absolute;top:.22em;width:.32em;height:.32em;border-radius:50%;
+  background:var(--accent)
+}
+.journalEntry[data-category="6"]{
+  border-inline-start:2px solid var(--gold);padding-inline:.65em;
+  background:linear-gradient(90deg,var(--tint),transparent);white-space:pre-line
+}
+.journalEntry[data-category="6"] .journalKind{
+  color:var(--accent);font-weight:700;letter-spacing:.08em
+}
+@media(max-width:540px){
+  .journal nav button{font-size:clamp(12px,3.55vw,1em);letter-spacing:0;text-indent:0;padding:0}
+  .journalEntry[data-category="6"]{padding-inline:.45em}
+}

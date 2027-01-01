@@ -1,6 +1,7 @@
-import {fineOf,pregnancyChance} from './traits.js?v=900'
-import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered} from './lantern-lines.js?v=900'
-import {tierOf,moveHeart} from './heart.js?v=900'
+import {standing,prestige,grant} from './rank.js?v=1000'
+import {fineOf,pregnancyChance} from './traits.js?v=1000'
+import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered} from './lantern-lines.js?v=1000'
+import {tierOf,moveHeart} from './heart.js?v=1000'
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v))
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b
@@ -67,10 +68,10 @@ function preference(h,d,r,mood){
     mood>0?[0,.21,.12,.04,.26][r.nature]:0
   const elapsed=s.lastVisit<0?20:dateOf(d)-s.lastVisit
   const interval=elapsed<=1?.62:elapsed<=2?.86:elapsed>=8?1.14:1
-  const standing=1+s.honor*.026+r.level*.13
+  const weight=1+standing(s)*.026+r.level*.13
   const affection=.82+s.affection*(s.affection<0?.005:.0017)
   const attachment=d.beloved===r.i?1.4:1
-  return standing*affection*attachment*Math.exp(taste+fit+s.impression*.023)*interval*(state.pregnant?.54:1)
+  return weight*affection*attachment*Math.exp(taste+fit+s.impression*.023)*interval*(state.pregnant?.54:1)
 }
 function weighted(weights,unit){
   const sum=weights.reduce((a,b)=>a+b,0)
@@ -99,7 +100,7 @@ function choose(h,d){
       const will=[.42,1,.8,.25,1.18][r.nature]
       const wit=fineOf(r.p,p.gains)[4]
       const nerve=clamp(.64+wit/1400+r.e.response*.12+(r.e.rumorLossRate-1)*.9,.25,1.8)
-      const rivalFavor=d.people[first].honor-p.honor
+      const rivalFavor=standing(d.people[first])-standing(p)
       return will*nerve*clamp((30-bond)/34,.02,2.8)*clamp(1+rivalFavor/100,.35,1.75)
     })
     const risk=Math.min(.39,.05*candidates.reduce((a,b)=>a+b,0)/Math.sqrt(h.rows.length))
@@ -150,12 +151,12 @@ function settle(h,d,record){
   const chat=behavior(h,d,r,n.welcome,n.answer)
   const act=perform(h,d,r,n.art)
   const score=chat*.84+act*(n.art===4?.74:.86)+audience(h,d).mood*.19+(draw(h,d,12)-.5)*.4
-  const old=p.honor
-  p.honor=clamp(p.honor+clamp(Math.round(score*1.8),-5,5),0,100)
+  const companion=!!condition(d,p).pregnant
+  n.delta=prestige(d,r.i,clamp(Math.round(1.5+score*2.3),-5,5),companion?'灯下相伴':'御前伴驾')
   p.impression=clamp(p.impression+Math.round(score*1.5),-25,25)
   p.lastVisit=dateOf(d)
-  n.delta=p.honor-old;n.tone=grade(score);n.show=grade(act)
-  n.companion=!!condition(d,p).pregnant
+  n.tone=grade(score);n.show=grade(act)
+  n.companion=companion
   if(!n.companion){
     p.visits++;p.visitsMonth++
     if(conceives(h,d,r))p.confirmed=dateOf(d)
@@ -163,16 +164,18 @@ function settle(h,d,record){
   const pregnant=p.confirmed===dateOf(d)
   const change=clamp(Math.round(5+score*10+chat*1.8+(pregnant?5:0)),-14,32)
   n.heartDelta=moveHeart(h,d,r.i,change,'night')
+  if(score>1.05&&draw(h,d,29)<.36)grant(h,d,r,'御前应对得宜')
   if(self){
     n.stage='result'
     const q=questionOf(h,d),choice=q.options[n.answer]
     const reply=nightReply(h,d,grade(chat))
     const title=(n.companion?'灯下相伴':'今夜侍寝')+' · '+arts[n.art]
-    record(d,title+'，荣宠 '+signed(n.delta)+'，皇帝好感 '+signed(n.heartDelta)+'。\n皇帝「'+q.ask+
+    record(d,title+'，威望 '+signed(n.delta)+'，皇帝好感 '+signed(n.heartDelta)+'。\n皇帝「'+q.ask+
       '」\n你「'+choice.text+'」\n皇帝「'+reply+'」',4)
-    if(pregnant)record(d,'太医诊出喜脉。皇帝「'+gladTidings[h.emperorId][tierOf(d,r.i)]+'」',4)
+
   }else{
     n.stage='away'
+    if(pregnant)prestige(d,r.i,14,'诊得喜脉')
     record(d,'亥时，圣驾去了'+r.place.split(' · ')[0]+'，由'+r.rank+r.name+'伴驾。',2)
   }
 }
@@ -203,7 +206,7 @@ export function beginNight(h,d,record){
     d.links[n.first][n.rival]=d.links[n.rival][n.first]=Math.max(-100,bond-(win?10:4))
     if(!win){
       const rival=d.people[n.rival]
-      rival.honor=Math.max(0,rival.honor-1)
+      prestige(d,n.rival,-1,'截驾失仪')
       rival.impression=Math.max(-25,rival.impression-2)
     }
     if(n.first===h.me){
@@ -227,6 +230,8 @@ export function continueNight(h,d,action,v,record){
     n.art=v;settle(h,d,record)
   }else if(n.stage==='result'&&action==='pulse'&&d.people[h.me].confirmed===dateOf(d)){
     n.stage='pulse'
+    const delta=prestige(d,h.me,14,'诊得喜脉')
+    record(d,'太医诊出喜脉。皇帝「'+gladTidings[h.emperorId][tierOf(d,h.me)]+'」'+(delta?'　威望 +'+delta:''),4)
   }else throw Error('请按眼前的情形作答。')
 }
 export function canRise(h,d){
@@ -235,8 +240,8 @@ export function canRise(h,d){
     (n.stage==='result'&&d.people[h.me].confirmed!==dateOf(d))
 }
 
-export function restoreFavor(p,turn){
-  if(!int(p.honor,0,100)||!int(p.impression,-25,25)||!int(p.visits,0,turn+1)||
+export function restoreFavor(p,turn,v=6){
+  if(!int(p.honor,v>=7?-12:0,v>=7?420:100)||!int(p.impression,-25,25)||!int(p.visits,0,turn+1)||
     !int(p.visitsMonth,0,Math.min(p.visits,turn%3+1))||!int(p.lastVisit,-1,turn)||!int(p.confirmed,-1,turn))
     throw Error('妃嫔起居记录不完整。')
   return {honor:p.honor,impression:p.impression,visits:p.visits,

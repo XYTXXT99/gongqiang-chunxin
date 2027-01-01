@@ -1,7 +1,8 @@
-import {stages,tierOf,royalScene,mailBlock} from './heart.js?v=900'
-import {childTitle} from './private-scenes.js?v=900'
-import {places} from './outings.js?v=900'
-import {highlight} from './journal.js?v=900'
+import {progress} from './rank-view.js?v=1000'
+import {stages,tierOf,royalScene,mailBlock} from './heart.js?v=1000'
+import {childTitle} from './private-scenes.js?v=1000'
+import {places} from './outings.js?v=1000'
+import {highlight} from './journal.js?v=1000'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const button=(action,label,cls,n=0)=>'<button class="'+cls+'" data-do="'+action+'" data-v="'+n+'">'+esc(label)+'</button>'
@@ -26,7 +27,7 @@ function letters(d,i,scene){
   const p=d.people[i],reason=mailBlock(d,i)
   const memory=p.declined?'画已归还。':p.keepsake?
     (p.keepsake===1?'画中孤灯':'柳窗双雀')+' · '+['','他添过一笔','那夜的私语','两个人的落款'][p.milestone]:''
-  return '<div class="royalStats">'+royalInfo(d,i)+'<span>荣宠 <b>'+p.honor+'</b></span></div>'+
+  return '<div class="royalStats">'+royalInfo(d,i)+progress(p)+'</div>'+
     (memory?'<p class="royalToken">'+esc(memory)+'</p>':'')+
     (reason?'<p class="narration">'+reason+'</p>':para(scene.text)+'<p class="narration">每月一封，落笔用 1 点行动、4 点精力。</p>')+
     childrenBook(d,i)

@@ -1,9 +1,9 @@
-import {portraitOf} from './palace.js?v=900'
-import {fineOf} from './traits.js?v=900'
-import {highlight} from './journal.js?v=900'
-import {evenings,waiting,waitingWords,partingNotes,gladTidings,besideYou} from './lantern-lines.js?v=900'
-import {greetingOf,arts,condition,dateOf,audience,questionOf,nightReply} from './lantern.js?v=900'
-import {tierOf} from './heart.js?v=900'
+import {portraitOf} from './palace.js?v=1000'
+import {fineOf} from './traits.js?v=1000'
+import {highlight} from './journal.js?v=1000'
+import {evenings,waiting,waitingWords,partingNotes,gladTidings,besideYou} from './lantern-lines.js?v=1000'
+import {greetingOf,arts,condition,dateOf,audience,questionOf,nightReply} from './lantern.js?v=1000'
+import {tierOf} from './heart.js?v=1000'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const three=n=>String(n).padStart(3,'0')
@@ -121,8 +121,10 @@ export function nightView(c,h,t){
     const leave=n.tone===0?'帘外来人问时辰，他看了一眼更漏。':partingNotes[level]
     const end=level===7&&n.tone>0?besideYou[h.emperorId]:words.parting[n.tone]
     text+=narration(leave)+speech(end)+
-      `<div class="nightScore"><span>${highlight('荣宠 '+mark(n.delta))} · ${p.honor}</span>
+      `<div class="nightScore"><span>${highlight('威望 '+mark(n.delta))} · ${p.honor}</span>
       <span>${highlight('皇帝好感 '+mark(n.heartDelta))} · ${p.affection}</span></div>`
+    const gift=d.log.find(e=>e.turn===d.turn&&e.kind===4&&e.text.startsWith('御前应对得宜，御赐'))
+    if(gift)text+=narration(highlight(gift.text))
     controls=bar(btn(p.confirmed===dateOf(d)?'pulse':'rise',n.companion?'送驾':'继续'))
   }else if(n.stage==='pulse'){
     act='太医请脉'

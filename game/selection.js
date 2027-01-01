@@ -1,14 +1,14 @@
-import {roll, makeCandidate, drawCourt, validate, validName} from './character.js?v=900'
-import {encounters,natures} from './exchanges.js?v=900'
-import {effectsOf,fineOf} from './traits.js?v=900'
-import {kings,mothers,questions} from './audience.js?v=900'
+import {roll, makeCandidate, drawCourt, validate, validName} from './character.js?v=1000'
+import {encounters,natures} from './exchanges.js?v=1000'
+import {effectsOf,fineOf} from './traits.js?v=1000'
+import {kings,mothers,questions} from './audience.js?v=1000'
 
 // The only random draws happen when the court is created, before any decision.
 // Replay uses the same court, the same turns of luck and the same order of presentation.
 const reigns='景和 昭宁 承熙 显庆 延祐 瑞安 永熹 庆元 元嘉 启平'.split(' ')
 const princes='萧珩 沈琰 姜承颐 裴琅 赵景昀 李衡 周行简 谢桓 楚廷之 宋昶 顾怀瑾 许晏之'.split(' ')
 const elders='陆 裴 姜 温 崔 许 杜 沈 韦 卢 柳 卫 阮 徐 秦 谢'.split(' ')
-export const ranks=['答应','常在','贵人','美人','婕妤']
+export const ranks=['答应','常在','贵人','美人','婕妤','嫔','妃','贵妃','皇贵妃','皇后']
 export const halls='绮春宫 含章宫 昭华宫 棠华宫 栖云宫 望舒宫 琼芳宫 明瑟宫 兰台宫 延和宫 清晖宫 采薇宫 玉照宫 承恩宫 芷阳宫 景初宫 宜安宫 霁华宫'.split(' ')
 const wings=['正殿','东偏殿','西偏殿','后殿']
 export const bows=[
@@ -182,7 +182,7 @@ export function labelOf(c){
   if(s.step<=3)return ['行礼','献艺','应答','候旨'][s.step]
   const {accepted,self}=results(c)
   const p=c.life?.people[accepted.indexOf(self)]
-  return p?.dead?'旧影':p?ranks[self.level-(p.demotions??0)]:self.rank||'归家'
+  return p?.dead?'旧影':p?ranks[p.office??(self.level-(p.demotions??0))]:self.rank||'归家'
 }
 
 // Only store stable inputs, never accept derived ranks or UI strings from a backup.

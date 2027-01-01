@@ -10,7 +10,7 @@ const reload=c=>restoreGame(JSON.parse(JSON.stringify(c)))
 
 let seed=6578
 Math.random=()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
-function court(){
+function court(minimum=2){
   for(let i=0;i<100;i++){
     const c=fresh()
     allocate(c)
@@ -19,7 +19,7 @@ function court(){
     c.selection.king.id=0
     c.selection.gate=null
     for(let j=0;j<5;j++)c.selection=advance(c,1)
-    if(c.selection.step!==5||household(c).rows.length<2)continue
+    if(c.selection.step!==5||household(c).rows.length<minimum)continue
     c.life=begin(c)
     return c
   }
@@ -110,13 +110,17 @@ console.log('PASS personality, feud thresholds, scene, protection')
 
 // The same undeniable charge can end in a pardon or punishment.
 // If summoned while away, confinement must bring the player home.
+const {prestige}=await mod('rank')
 const rng=Math.random
 for(const favored of [true,false]){
   const c=reload(base)
   act(c,'go',8)
   const a=c.life.people[me],b=c.life.people[target]
-  a.honor=favored?100:0
-  b.honor=100-a.honor
+  for(const [i,liked] of [[me,favored],[target,!favored]]){
+    const p=c.life.people[i]
+    prestige(c.life,i,liked?500:-p.honor,'御前评议')
+    p.affection=liked?920:0
+  }
   a.impression=favored?25:-25
   b.impression=-a.impression
   c.life.affair={stage:'defend',title:'御前问话',text:'旧案',kind:'poison',actor:me,target,
@@ -193,3 +197,56 @@ for(const [key,drug] of [['minor',0],['major',1]]){
   Math.random=rng
 }
 console.log('PASS hidden information, v4 queue, monthly caps and unobserved attempts')
+
+// A third party suffers the estrangement, but only the instigator is sentenced.
+// The same incident must remain anonymous when there was no public charge.
+const quartet=h.rows.length>=4?base:court(4)
+const palace=household(quartet)
+const [actor,victim,listener]=palace.rows.map(r=>r.i).filter(i=>i!==palace.me)
+Object.assign(palace.rows[actor],{name:'虞昭华',nature:1})
+palace.rows[victim].name='柳灵犀'
+palace.rows[listener].name='阮昭华'
+palace.emperorId=1
+function news(success,seen,move=.5,recipient=listener,pardon=false){
+  const d=structuredClone(quartet.life),a=d.people[actor]
+  d.turn=12
+  d.schemeMonth=initialMonth(palace,d.turn)
+  d.planner=[actor]
+  d.people.forEach((p,i)=>{
+    if(![actor,victim,listener,palace.me].includes(i))p.dead=true
+    if(i!==actor)d.links[i][actor]=d.links[actor][i]=i===victim?-90:25
+  })
+  a.silver=0
+  a.gains[4]=999
+  if(move===0)a.stock[0]=1
+  a.affection=pardon?1000:-100
+  d.people[victim].affection=pardon?-100:1000
+  const recipients=[listener,palace.me].sort((a,b)=>a-b)
+  if(move!==.5)recipients.unshift(-2,-1)
+  const rolls=[.5,.99,move,(recipients.indexOf(recipient)+.5)/recipients.length,0,.999,
+    success ? .001 : .999,seen ? .001 : .999]
+  const entries=[]
+  try{
+    Math.random=()=>rolls.shift()??.001
+    duskPlot(palace,d,(life,text,kind)=>entries.push({turn:life.turn,text,kind}))
+  }finally{Math.random=rng}
+  assert.equal(entries.length,success||seen?1:0)
+  if(pardon)assert.equal(a.offenses,1)
+  if(entries.length){
+    assert.equal(entries[0].kind,3)
+    assert.equal(entries[0].turn,12)
+    return entries[0].text
+  }
+}
+assert.match(news(true,true),/虞昭华假传口信，挑拨阮昭华与柳灵犀的交情。阮昭华近来见了柳灵犀，总要绕道走。为此，虞昭华受罚/)
+assert.match(news(false,true),/挑拨阮昭华与柳灵犀的交情，未能得逞。为此，虞昭华受罚/)
+assert.doesNotMatch(news(true,false),/虞昭华|查明|受罚/)
+assert.doesNotMatch(news(true,true,.5,listener,true),/虞昭华|查明|受罚|免罚/)
+assert.equal(news(false,false),undefined)
+assert.match(news(true,true,.25,-2),/虞昭华在皇帝面前中伤柳灵犀/)
+assert.match(news(true,true,.25,-1),/虞昭华在太后面前中伤柳灵犀/)
+assert.match(news(true,true,.25),/虞昭华在阮昭华面前中伤柳灵犀/)
+assert.match(news(true,true,.01),/虞昭华散布了诋毁柳灵犀的流言/)
+assert.match(news(true,true,.9),/虞昭华诬告柳灵犀逾制失仪/)
+assert.match(news(true,true,0),/虞昭华向柳灵犀下毒/)
+console.log('PASS public charges link the right people in one dated entry without exposing unseen plots')

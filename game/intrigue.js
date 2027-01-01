@@ -1,13 +1,14 @@
-import {moveHeart} from './heart.js?v=900'
-import {roll} from './character.js?v=900'
-import {fineOf} from './traits.js?v=900'
-import {condition} from './lantern.js?v=900'
-import {defenses,judge} from './judgment.js?v=900'
+import {prestige,standing} from './rank.js?v=1000'
+import {moveHeart} from './heart.js?v=1000'
+import {roll} from './character.js?v=1000'
+import {fineOf} from './traits.js?v=1000'
+import {condition} from './lantern.js?v=1000'
+import {defenses,judge} from './judgment.js?v=1000'
 
 // IDs and inventory slots are persistent. Only append new entries.
 export const plots=[
   {id:'rumor',label:'散播流言',desc:'坏她名声，疏远几位妃嫔，折损御前印象。',base:67,risk:23,weight:1},
-  {id:'slander',label:'当面进谗',desc:'向一人说她的坏话，损她荣宠、太后好感或情谊。',base:60,risk:30,weight:2},
+  {id:'slander',label:'当面进谗',desc:'向一人说她的坏话，损她威望、太后好感或情谊。',base:60,risk:30,weight:2},
   {id:'divide',label:'挑拨离间',desc:'借一句传错的话，重创两人的情谊。',base:55,risk:31,weight:2},
   {id:'frame',label:'栽赃失仪',desc:'谎报她在礼册上僭越位分，令她罚银、失宠。',base:45,risk:43,weight:3},
   {id:'poison',label:'下毒',desc:'须先采买。出手即消耗一份，失手也可能被查出。',base:52,risk:42,weight:3}
@@ -95,7 +96,7 @@ export function preview(h,d,s,i=h.me,estimate=false){
   const rank=r.level-v.level
   let trust=0
   if(listener&&!estimate){
-    if(l===-2)trust=(a.honor+a.impression-b.honor-b.impression)*.21+
+    if(l===-2)trust=(standing(a)+a.impression-standing(b)-b.impression)*.21+
       (a.affection-b.affection)*.024+[4,-7,1,0,-3,-5][h.emperorId]
     else if(l===-1)trust=(r.regard-v.regard)*.37
     else trust=(d.links[l][i]-d.links[l][j])*.24
@@ -146,19 +147,21 @@ function consequence(h,d,s,i){
       if(mine||k===h.me)heard.push(h.rows[mine?k:j].name+' '+delta)
     }
     alter(b,'impression',loss(4),-25,25)
+    prestige(d,j,loss(3),'流言所累')
     return (mine?'你走进廊下，方才还在说笑的人都住了口。':name+'近日出门，总有人在身后指指点点。')+
       (heard.length?'你的情谊变动，'+heard.join('、')+'。':'')
   }
   if(s.kind==='slander'&&l===-2){
-    const honor=alter(b,'honor',loss(8))
+    const honor=signed(prestige(d,j,loss(8),'御前受谗'))
     const affection=signed(moveHeart(h,d,j,loss(18),'intrigue'))
     alter(b,'impression',loss(3),-25,25)
-    return mine?'内侍匆匆送回你抄的诗，连封套都没有拆。荣宠 '+honor+'，皇帝好感 '+affection+'。':
+    return mine?'内侍匆匆送回你抄的诗，连封套都没有拆。威望 '+honor+'，皇帝好感 '+affection+'。':
       '内侍把'+name+'送去的诗笺原样退了回来。'
   }
   if(s.kind==='slander'&&l===-1){
     const base=v.initialRegard
     const delta=alter(b,'elder',loss(10),-base,100-base)
+    prestige(d,j,loss(5),'失欢于太后')
     return mine?'太后让你明日不必来请安。太后好感 '+delta+'。':'太后单免了'+name+'明日的请安。'
   }
   if(s.kind==='divide'||s.kind==='slander'){
@@ -168,8 +171,8 @@ function consequence(h,d,s,i){
     return h.rows[l].name+'近来见了'+name+'，总要绕道走。'
   }
   if(s.kind==='frame'){
-    const cost=alter(b,'silver',-10,0,20000000),honor=alter(b,'honor',-7)
-    return mine?'你被责失仪。银两 '+cost+'，荣宠 '+honor+'。':name+'被责失仪，罚了例银。'
+    const cost=alter(b,'silver',-10,0,20000000),honor=signed(prestige(d,j,-7,'礼册失仪'))
+    return mine?'你被责失仪。银两 '+cost+'，威望 '+honor+'。':name+'被责失仪，罚了例银。'
   }
   if(s.drug===0){
     const delta=alter(b,'energy',-38)
@@ -190,13 +193,28 @@ function consequence(h,d,s,i){
   if(mine)d.at=-1
   return name+'的宫灯一盏盏灭了。她已离世。'
 }
+// The sentence names the culprit, but the visible consequences may concern
+// two entirely different people. Link them only when the charge is public.
+function publicCharge(h,{actor,target,listener,kind}){
+  const who=h.rows[actor].name,against=h.rows[target].name
+  const heardBy=listener===-2?'皇帝':listener===-1?'太后':listener===h.me?'你':h.rows[listener]?.name
+  switch(kind){
+    case 'rumor':return who+'散布了诋毁'+against+'的流言'
+    case 'slander':return who+'在'+heardBy+'面前中伤'+against
+    case 'divide':return who+'假传口信，挑拨'+heardBy+'与'+against+'的交情'
+    case 'frame':return who+'诬告'+against+'逾制失仪'
+    case 'poison':return who+'向'+against+'下毒'
+  }
+}
 function settle(h,d,k,record,choice){
   const out=judge(h,d,k,choice)
   // Neither participant is the player. Only a public sentence makes the
   // perpetrator known. A private pardon and a lack of proof look alike.
   if(k.actor!==h.me&&k.target!==h.me){
-    if(out.verdict==='punish')record(d,'听说，'+(k.success?k.text:'')+out.result,3)
-    else if(k.success)record(d,'听说，'+k.text+'这桩事后来没了下文。',3)
+    if(out.verdict==='punish'){
+      const effect=k.success?'。'+k.text:'，未能得逞。'
+      record(d,'内廷查明，'+publicCharge(h,k)+effect+'为此，'+out.result,3)
+    }else if(k.success)record(d,'听说，'+k.text+'这桩事后来没了下文。',3)
     return null
   }
   const text=k.text+'\n'+out.text
@@ -223,7 +241,7 @@ function execute(h,d,i,s,record){
   const k={actor:i,target:j,prior:d.links[i][j],kind,success,severity,evidence,text,stage:'result',title:success?'风波已起':'未能得手'}
   if(seen){
     const delta=bond(d,i,j,-7-severity*4)
-    if(!self&&!victim)return settle(h,d,k,record)
+    if(!self&&!victim)return settle(h,d,{...k,listener:s.listener},record)
     k.text+='\n'+location.trace+' 矛头指向'+h.rows[i].name+'。双方情谊 '+delta+'。'
     if(!self)k.text+='\n'+h.rows[i].name+'「'+tempers[h.rows[i].nature].reply+'」'
     if(self||!d.people[j].dead){
@@ -356,7 +374,7 @@ function prospects(h,d,r,t,minds){
   for(const j of liveOthers(d,i)){
     const b=d.people[j],grudge=-d.links[i][j]
     if(grudge<=-20)continue
-    const envy=clamp((b.honor-a.honor)*.42+(b.affection-a.affection)*.028,-8,20)+
+    const envy=clamp((standing(b)-standing(a))*.42+(b.affection-a.affection)*.028,-8,20)+
       (b.lastVisit===d.turn-1?8:0)+(condition(d,b).pregnant?4:0)
     const danger=clamp((minds[j]-wit)/55,-9,9)+(b.wardUntil>d.turn?12:0)+
       2*(h.rows[j].level-r.level)+Math.min(12,a.offenses*3)

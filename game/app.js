@@ -1,15 +1,17 @@
-import './skins.js?v=900'
-import { listSaves, readSave, writeSave, resumeManual, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=900'
+import {rankBook} from './rank-view.js?v=1000'
+import {awaiting} from './rank.js?v=1000'
+import './skins.js?v=1000'
+import { listSaves, readSave, writeSave, resumeManual, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=1000'
 import { portraits, attributes, townOf, story, drawFamily, cost, base, two, picture, family,
-  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=900'
-import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=900'
-import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=900'
-import { restoreGame, begin, act, HOME, sceneDate, household } from './life.js?v=900'
-import { drugs,plots,scenes } from './intrigue.js?v=900'
-import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=900'
-import { renderPalace, registerOf, visitor } from './palace.js?v=900'
-import { parentOf } from './travel.js?v=900'
-import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=900'
+  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=1000'
+import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=1000'
+import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=1000'
+import { restoreGame, begin, act, HOME, sceneDate, household } from './life.js?v=1000'
+import { drugs,plots,scenes } from './intrigue.js?v=1000'
+import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=1000'
+import { renderPalace, registerOf, visitor } from './palace.js?v=1000'
+import { parentOf } from './travel.js?v=1000'
+import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=1000'
 
 const $ = s => document.querySelector(s)
 const root = document.documentElement, overlay=$('#overlay'), confirmBox=$('#confirm')
@@ -52,7 +54,7 @@ function note(message,error=false){
   el.hidden=false
   el.classList.toggle('error',error)
   clearTimeout(toastTimer)
-  toastTimer=setTimeout(()=>el.hidden=true,error?5000:2100)
+  toastTimer=setTimeout(()=>el.hidden=true,error?5000:Math.min(5800,Math.max(2100,message.length*100)))
 }
 function failure(e) { note(e?.message||'操作失败，请重试。',true) }
 function ask(title,message,ok='确认'){
@@ -90,7 +92,7 @@ const nightLabels={welcome:'接驾',talk:'夜谈',art:'献艺',result:'伴驾',p
 function summary(data){
   const d=data.life
   const now=d&&sceneDate(d)
-  const where=d?.nursery?'皇嗣':d?.royal?({garden:'偶遇',birth:'皇嗣',vow:'私语',letter:'御前'})[d.royal.kind]:d?.affair?(d.affair.stage==='result'?'风波':'问话'):d?.scheme?'宫斗':nightLabels[d?.night?.stage]
+  const where=d&&awaiting(d)?'听旨':d?.nursery?'皇嗣':d?.royal?({garden:'偶遇',birth:'皇嗣',vow:'私语',letter:'御前'})[d.royal.kind]:d?.affair?(d.affair.stage==='result'?'风波':'问话'):d?.scheme?'宫斗':nightLabels[d?.night?.stage]
   const moment=d?now.stamp+' '+(where||now.phase):''
   return {moment,label:labelOf(data),name:nameOf(data),family:family(data),face:data.face,custom:!!data.custom,stage:data.stage,age:data.age}
 }
@@ -558,7 +560,7 @@ function neighbor(i){
   modal('neighbor',v.title,v.body,v.foot)
 }
 async function turn(action,n){
-  if(action==='heirSeason'&&!await ask('静度一季','放下手中事务，最多度过九旬。日常照料照旧，轮到你伴驾、抉择或听到暗市警讯时停下。每旬未用的行动不会保留。','静养'))return
+  if(action==='heirSeason'&&!await ask('静度一季','放下手中事务，最多度过九旬。日常照料照旧，轮到你伴驾、抉择、听到暗市警讯或遇到宫中大事时停下。每旬未用的行动不会保留。','静养'))return
   if(action==='heirMove'){
     const d=c.life,h=household(c),k=d.children[d.nursery.index],target=h.rows[n]
     const fee=k.offer>=0&&n===h.me?'':'用 1 点行动、4 点精力。'
@@ -584,7 +586,7 @@ async function turn(action,n){
   if(overlay.open)closeModal()
   changed(false)
   if(pos&&c.life.scheme&&action!=='schemeTab'&&$('.plotBody'))$('.plotBody').scrollTop=pos
-  if(!c.life.event&&!c.life.affair&&!c.life.royal&&(!c.life.nursery||action==='heirSeason')&&info.message)note(info.message)
+  if(!c.life.event&&!c.life.affair&&!c.life.royal&&!awaiting(c.life)&&(!c.life.nursery||action==='heirSeason')&&info.message)note(info.message)
   await flush()
 }
 function chooseFace(n){c.face=n;c.custom=null;changed()}
@@ -600,6 +602,8 @@ const actions={
   ...Object.fromEntries(['Open','Back','Home','Tab','Select','Study','Plan','Care','Notes','Foster','Move',
     'Decline','Answer','Season'].map(v=>['heir'+v,n=>turn('heir'+v,n)])),
   heirJournal:()=>profile(4,6),
+  rankBook:()=>modal('rank','位分与宫务',rankBook(household(c),c.life)),
+  rankDuty:n=>turn('rankDuty',n),rankAccept:()=>turn('rankAccept'),queenReply:n=>turn('queenReply',n),
   royalOpen:()=>turn('royalOpen'),royalReply:n=>turn('royalReply',n),royalClose:()=>turn('royalClose'),
   visits:()=>modal('roster','择人下帖',roster(c,true)),
   activity:n=>turn('do',n),go:n=>turn('go',n),explore:n=>turn('explore',n),story:n=>turn('story',n),

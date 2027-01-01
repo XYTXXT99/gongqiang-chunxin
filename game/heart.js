@@ -1,8 +1,9 @@
-import {newChild,restoreChild} from './heirs.js?v=900'
-import {roll} from './character.js?v=900'
-import {fineOf} from './traits.js?v=900'
-import {gardenScene,gardenChoice} from './garden.js?v=900'
-import {letterScene,vowScene,birthScene,childTitle} from './private-scenes.js?v=900'
+import {prestige} from './rank.js?v=1000'
+import {newChild,restoreChild} from './heirs.js?v=1000'
+import {roll} from './character.js?v=1000'
+import {fineOf} from './traits.js?v=1000'
+import {gardenScene,gardenChoice} from './garden.js?v=1000'
+import {letterScene,vowScene,birthScene,childTitle} from './private-scenes.js?v=1000'
 
 export const stages=['厌弃','生疏','留意','亲近','眷恋','情深','倾心','真爱']
 const cutoffs=[0,100,300,500,700,900]
@@ -80,9 +81,12 @@ function resolve(h,d,i,e,answer,record){
   }
   e.delta=moveHeart(h,d,i,o.delta,e.kind)
   e.answer=answer
+  const reward=e.kind==='birth'?0:e.kind==='garden'?e.delta>=12?3:e.delta<0?-3:1:
+    e.kind==='letter'?e.delta>=8?2:e.delta<0?-2:0:e.delta>0?4:-2
+  const prestigeDelta=prestige(d,i,reward,({letter:'御前递笺',vow:'御前私语',garden:'园中应答'})[e.kind])
   if(i!==h.me)return
   const birth=e.kind==='birth'?'诞下'+childTitle(d.children[e.child])+'，乳名「'+o.name+'」。':''
-  const line=[scene.title+' · '+birth,scene.text,o.label+'。',o.reply,'皇帝好感 '+signed(e.delta)].join('\n')
+  const line=[scene.title+' · '+birth,scene.text,o.label+'。',o.reply,'皇帝好感 '+signed(e.delta)+(prestigeDelta?'　威望 '+signed(prestigeDelta):'')].join('\n')
   record(d,line.slice(0,600),4)
 }
 
@@ -162,11 +166,13 @@ export function royalMorning(h,d,record){
     if(p.dead||p.confirmed<0||d.turn-p.confirmed!==27)continue
     const entry=newChild(h,{mother:i,born:d.turn,boy:roll(2)===0,name:''})
     const child=d.children.push(entry)-1
+    const delta=prestige(d,i,22,'皇嗣降生')
+    record(d,'报喜 · '+r.rank+r.name+'平安诞下一位'+childTitle(entry)+'。'+(i===h.me&&delta?'威望 +'+delta:''),6)
     const e=event(d,i,'birth',{child})
     if(i===h.me)d.royal=e
     else{
       resolve(h,d,i,e,roll(3),record)
-      record(d,'宫中报喜，'+r.rank+r.name+'平安诞下一位'+childTitle(entry)+'。',2)
+
     }
   }
   if(d.children.at(-1)?.born!==d.turn)privateInvitation(h,d,record)

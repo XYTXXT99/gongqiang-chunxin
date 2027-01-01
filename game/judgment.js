@@ -1,6 +1,6 @@
-import {moveHeart} from './heart.js?v=900'
-import {fineOf} from './traits.js?v=900'
-import {ranks} from './selection.js?v=900'
+import {moveHeart} from './heart.js?v=1000'
+import {fineOf} from './traits.js?v=1000'
+import {prestige,standing,lower} from './rank.js?v=1000'
 
 // 按 audience.js 中的皇帝次序。看不看得出、看出来后肯不肯护短、
 // 真要问罪时罚得多重，分开判断。口谕分别对应存疑、偏护、问罪。
@@ -86,9 +86,9 @@ function speaker(list,defense,evidence){
 function npcDefense(h,d,k,list,stats){
   const r=h.rows[k.actor],s=d.people[k.actor]
   const confess=k.evidence>=85 || k.evidence>=62&&r.nature===2
-  if(confess)return s.honor>=50&&[3,4].includes(r.nature)?2:3
+  if(confess)return standing(s)>=50&&[3,4].includes(r.nature)?2:3
   if(list.some(v=>v.ally)&&(r.nature===0||r.nature===3||list[0].will>=60))return 1
-  if(r.nature===4||s.honor>45&&stats[3]>stats[4])return 2
+  if(r.nature===4||standing(s)>45&&stats[3]>stats[4])return 2
   return k.evidence>69?3:0
 }
 // 受害人可以选择追究或原谅。NPC 记的是事发前的情分，避免重复计算本案的损失。
@@ -106,8 +106,7 @@ function punish(h,d,r,weight){
   const grade=[25,41,57,74].filter(t=>weight>=t).length
   const loss=Math.min(r.level,[0,0,0,1,2][grade])
   if(loss){
-    p.demotions=(p.demotions||0)+loss
-    notes.push('降为'+ranks[r.level-loss])
+    notes.push('降为'+lower(h,d,r.i,loss,'涉案获罪，有失宫仪'))
   }
   if(grade>=2){
     p.banUntil=Math.max(p.banUntil||0,d.turn+grade+1)
@@ -122,7 +121,10 @@ function punish(h,d,r,weight){
     if(player&&before>p[key])notes.push(label+' −'+(before-p[key]))
   }
   deduct('silver',[0,6,10,16,24][grade],0,'银两')
-  deduct('honor',[3,6,10,16,24][grade],0,'荣宠')
+  if(!loss){
+    const delta=prestige(d,r.i,-[3,6,10,16,24][grade],'宫斗获罪')
+    if(player&&delta)notes.push('威望 −'+(-delta))
+  }
   deduct('impression',2+grade*2,-25,'皇帝印象')
   deduct('elder',1+grade*2,-r.initialRegard,'太后好感')
   const lossOfHeart=moveHeart(h,d,r.i,-[5,12,24,45,75][grade],'intrigue')
@@ -143,7 +145,7 @@ export function judge(h,d,k,choice){
   let help=0
   if(witness){
     const {r:w,ally}=witness,s=d.people[w.i]
-    const influence=7+w.level+s.honor*.08+w.e.response*2
+    const influence=7+w.level+standing(s)*.08+w.e.response*2
     help=ally?influence:-influence
     const value=clamp(d.links[actor][w.i]+(ally?3:-3),-100,100)
     d.links[actor][w.i]=d.links[w.i][actor]=value
@@ -155,12 +157,12 @@ export function judge(h,d,k,choice){
   else if(target===h.me&&!b.dead)lines.push(t.name+'只把知道的事说了一遍。')
   const king=emperors[h.emperorId]
   const love=d.beloved===actor?1:d.beloved===target?-1:0
-  const favor=.72*(a.honor-b.honor)+.55*(a.impression-b.impression)+
+  const favor=.72*(standing(a)-standing(b))+.55*(a.impression-b.impression)+
     .065*(a.affection-b.affection)+love*22
   const elder=(r.initialRegard+a.elder)-(t.initialRegard+b.elder)
   const repeat=Math.min(a.offenses||0,4)
   const skill=(stats[4]-500)/40+r.e.response*4
-  const charm=(stats[3]-500)/60+a.honor/6
+  const charm=(stats[3]-500)/60+standing(a)/6
   const style=h.world.king.style[[1,0,3,2][defense]]
   const argument=[skill+25-evidence*.38,help>0?9:-7,charm*.6,0][defense]+style*3
   const burden=20+evidence*.86+king.strict+petition*9+repeat*5-
@@ -172,11 +174,11 @@ export function judge(h,d,k,choice){
   if(defense!==3&&evidence<85&&!chance(clamp(burden,5,97)))
     return finish('clear',king.doubt,'证据不足，暂不追究。')
 
-  // 偏袒不会抹去前过。两方的感情和荣宠都按裁决前的值计算。
+  // 偏袒不会抹去前过。两方的感情和威望都按裁决前的值计算。
   a.offenses=Math.min(999,(a.offenses||0)+1)
   const gravity=severity*11+(k.success?5:0)
   const mitigation=[evidence>=70?-9:0,0,charm*.6,10][defense]
-  const mercy=.33*a.honor+.025*a.affection+.54*favor+.09*elder+king.mercy+help*.7+
+  const mercy=.33*standing(a)+.025*a.affection+.54*favor+.09*elder+king.mercy+help*.7+
     mitigation-petition*10-gravity*.68-repeat*13-12
   if(chance(clamp(mercy,0,98)))
     return finish('pardon',king.spare,'罪已坐实，皇帝免了'+r.name+'的处罚。')

@@ -1,14 +1,17 @@
-import {nurseryAct,promptChild,nurseryMorning,npcParent,restoreBook,mendHousehold,offerOpen} from './heirs.js?v=900'
-import {roll,attributes} from './character.js?v=900'
-import {fineOf,effectsOf} from './traits.js?v=900'
-import {results,courtOf,restoreCharacter,ranks} from './selection.js?v=900'
-import {encounters,response} from './exchanges.js?v=900'
+import {startRank,restoreRank,restoreWrits,residence,payScale,prestige,reviewRanks,atDesk,awaiting,accept,npcTask,task} from './rank.js?v=1000'
+import {record} from './records.js?v=1000'
+import {pregnancyNews} from './bulletins.js?v=1000'
+import {nurseryAct,promptChild,nurseryMorning,npcParent,restoreBook,mendHousehold,offerOpen} from './heirs.js?v=1000'
+import {roll,attributes} from './character.js?v=1000'
+import {fineOf,effectsOf} from './traits.js?v=1000'
+import {results,courtOf,restoreCharacter,ranks} from './selection.js?v=1000'
+import {encounters,response} from './exchanges.js?v=1000'
 
-import {initialFavor,beginNight,continueNight,canRise,restoreNight,restoreFavor,COURT,audience} from './lantern.js?v=900'
-import {places} from './outings.js?v=900'
+import {initialFavor,beginNight,continueNight,canRise,restoreNight,restoreFavor,COURT,audience} from './lantern.js?v=1000'
+import {places} from './outings.js?v=1000'
 
-import {initialHeart,restoreHeart,restoreRoyal,royalMorning,npcMail,tryGarden,royalAct} from './heart.js?v=900'
-import {initialMonth,restoreMonth,initialPlots,confined,schemeAction,duskActor,duskPlot,restorePlots,restoreScheme} from './intrigue.js?v=900'
+import {initialHeart,restoreHeart,restoreRoyal,royalMorning,npcMail,tryGarden,royalAct} from './heart.js?v=1000'
+import {initialMonth,restoreMonth,initialPlots,confined,schemeAction,duskActor,duskPlot,restorePlots,restoreScheme} from './intrigue.js?v=1000'
 
 const pick=a=>a[roll(a.length)]
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi))
@@ -37,7 +40,7 @@ const strolls=[
   '园丁剪下几枝花，问你要不要带回去插瓶。'
 ]
 const eventFor=when=>pick(encounters.map((e,i)=>e.when===when?i:-1).filter(i=>i>=0))
-const stipend=r=>[12,16,22,30,40][r.level]
+const stipend=r=>payScale[r.level]
 export function calendar(turn,ap=points){
   const t=turn+6,month=Math.floor(t/3)%12+1,years=Math.floor(t/36)
   return {years,month,season:['spring','summer','autumn','winter'][Math.floor((month-1)/3)],
@@ -59,15 +62,10 @@ export function household(c){
     const nature=r.entry.slot<0?a.question.options[r.entry.moves[2]].style:r.entry.nature
     const resident=c.life?.people[i]
     const regard=clamp(r.regard+(resident?.elder??0),0,100)
-    const level=r.level-(resident?.demotions??0)
-    return {...r,level,rank:ranks[level],i,p,nature,regard,initialRegard:r.regard,honor:resident?.honor??r.honor,e:effectsOf(p)}
+    const level=resident?.office??(r.level-(resident?.demotions??0))
+    return {...r,...residence(resident,r),level,rank:ranks[level],i,p,nature,regard,initialRegard:r.regard,honor:resident?.honor??r.honor,e:effectsOf(p)}
   })
-  return {rows,me:accepted.indexOf(self),era:a.era,world:a,emperorId:c.selection.king.id,seed:Math.floor(c.selection.mood*4294967296)>>>0}
-}
-function record(d,text,kind=0){
-  d.log.unshift({turn:d.turn,text,kind})
-  // Keep a short live book, plus the entries marked at each lunar new year.
-  if(d.log.length>400)d.log.length=400
+  return {rows,order:c.selection.rooms,me:accepted.indexOf(self),era:a.era,world:a,emperorId:c.selection.king.id,seed:Math.floor(c.selection.mood*4294967296)>>>0}
 }
 function change(d,i,j,n){
   const old=d.links[i][j],v=clamp(old+n,-100,100)
@@ -83,10 +81,10 @@ function seedFriend(a,b){
 export function begin(c){
   const h=household(c),{rows,me}=h
   if(me===-1)throw Error('尚未留牌。')
-  const d={v:6,nursery:null,royal:null,beloved:-1,children:[],scheme:null,affair:null,planner:[],schemeMonth:initialMonth(h,0),night:null,at:HOME,trip:null,story:null,news:'',years:[],ids:rows.map(r=>r.index),turn:0,ap:points,
+  const d={v:7,important:[],writs:[],nursery:null,royal:null,beloved:-1,children:[],scheme:null,affair:null,planner:[],schemeMonth:initialMonth(h,0),night:null,at:HOME,trip:null,story:null,news:'',years:[],ids:rows.map(r=>r.index),turn:0,ap:points,
     people:rows.map(r=>{
       const favor=initialFavor(r)
-      return {...favor,...initialHeart(favor),...initialPlots(),energy:90,silver:stipend(r)+r.e.silver,gains:Array(10).fill(0),
+      return {...favor,...initialHeart(favor),...initialPlots(),...startRank(r,favor),energy:90,silver:stipend(r)+r.e.silver,gains:Array(10).fill(0),
         last:-1,elder:0,doctor:false,seen:[],at:HOME,practice:[0,0,0,0]}
     }),
     links:rows.map(()=>rows.map(()=>0)),log:[],event:null,met:false,rumor:false}
@@ -207,7 +205,11 @@ function socialize(d,from,to,n){
   if(n===3)delta=-2-roll(3)-(type===2?1:0)
   if(n===4)delta=Math.min(-old,1+roll(3))
   if(n===5)delta=old<0?1+roll(3):5+roll(5)
-  if(n===6)delta=-14-roll(10)-(type===2?2:0)
+  if(n===6){
+    delta=-14-roll(10)-(type===2?2:0)
+    const drop=prestige(d,i,-3,'当众失仪')
+    if(drop)side+='　威望 '+bruise(drop)
+  }
   if(delta>0)delta=Math.floor(delta*from.e.visitRate+Math.random())
   const actual=change(d,i,j,delta)
   const quote=n===5?teaLines[type]:n===6?reproach[type]:response(type,old,kinds[n])
@@ -236,7 +238,7 @@ const rumorLines=[
 function npcAction(h,d,r,busy){
   const {rows,me}=h,i=r.i,s=d.people[i],nature=r.nature
   if(s.energy<16 || s.energy<45&&roll(4)===0){pastime(d,r,4);return}
-  if(npcParent(h,d,r,record)||npcMail(h,d,r,record))return
+  if(npcParent(h,d,r,record)||npcMail(h,d,r,record)||npcTask(h,d,r))return
   if(roll(100)<[17,26,24,30,25][nature]){
     const peer=partner(h,d,i,busy)
     if(peer){
@@ -328,6 +330,7 @@ function nextTurn(h,d){
   if(grant)record(d,grant)
   royalMorning(h,d,record)
   nurseryMorning(h,d,record)
+  reviewRanks(h,d)
   return t.stamp+'　'+(grant||'辰时')
 }
 function applyEffect(h,d,r,fx={}){
@@ -350,6 +353,12 @@ function applyEffect(h,d,r,fx={}){
     const next=clamp((s.elder||0)+fx.elder,-r.initialRegard,100-r.initialRegard)
     if(next!==(s.elder||0))notes.push('太后好感 '+bruise(next-(s.elder||0)))
     s.elder=next
+    const delta=prestige(d,r.i,fx.elder*2,fx.elder>0?'侍奉太后':'失欢于太后')
+    if(delta)notes.push('威望 '+bruise(delta))
+  }
+  if(fx.prestige){
+    const delta=prestige(d,r.i,fx.prestige,fx.prestige>0?'宫中行善':'处置失当')
+    if(delta)notes.push('威望 '+bruise(delta))
   }
   return notes.length?'　'+notes.join('，'):''
 }
@@ -407,7 +416,13 @@ export function act(c,action,n){
   const d=JSON.parse(JSON.stringify(c.life))
   const info={}
   if(action==='heirSeason')return quietSeason(c)
-  if(d.nursery||action==='heirOpen'&&!d.royal&&!d.scheme&&!d.affair&&!d.night&&!d.trip&&!d.event&&!d.story){
+  if(awaiting(d)&&!d.people[me].dead){
+    accept(h,d,action,n)
+  }else if(action==='rankDuty'&&atDesk(d)&&!d.people[me].dead){
+    info.message=task(h,d,r,n)
+    step(h,d,false)
+    if(!d.ap)d.news=info.message
+  }else if(d.nursery||action==='heirOpen'&&!d.royal&&!d.scheme&&!d.affair&&!d.night&&!d.trip&&!d.event&&!d.story){
     if(nurseryAct(h,d,action,n,record))step(h,d,false)
   }else if(d.royal||action==='royalOpen'&&!d.scheme&&!d.affair&&!d.night&&!d.trip&&!d.event&&!d.story){
     if(royalAct(h,d,action,n,record))step(h,d,false)
@@ -489,6 +504,7 @@ export function act(c,action,n){
     info.message=''
   }
   if(d.children.length)mendHousehold(h,d,record)
+  if(d.night)pregnancyNews(h,d,record)
   c.life=d
   return info
 }
@@ -504,10 +520,10 @@ function quietSeason(c){
     const d=game.life
     if(!['alone','away'].includes(d.night?.stage)||d.news.includes('暗市'))break
     act(game,'rise')
-    if(game.life.royal||game.life.nursery||game.life.children.some(k=>offerOpen(game.life,k)))break
+    if(game.life.royal||game.life.nursery||game.life.writs.length||game.life.important[0]?.turn>=d.turn||game.life.children.some(k=>offerOpen(game.life,k)))break
   }
   c.life=game.life
-  if(!c.life.night&&!c.life.affair&&!c.life.nursery&&!c.life.royal&&c.life.ap)act(c,'heirOpen')
+  if(!c.life.night&&!c.life.affair&&!c.life.nursery&&!c.life.royal&&!c.life.writs.length&&c.life.ap)act(c,'heirOpen')
   return {message:'过了 '+(c.life.turn-start)+' 旬。'}
 }
 
@@ -523,7 +539,7 @@ export function restoreGame(raw){
   }
   if(!raw.life && raw.version<4){c.life=begin(c);return c}
   const h=household(c),{rows,me}=h,n=rows.length,d=raw.life
-  if(!d||![1,2,3,4,5,6].includes(d.v)||!int(d.turn,0,1000000)||!int(d.ap,0,points)||
+  if(!d||![1,2,3,4,5,6,7].includes(d.v)||!int(d.turn,0,1000000)||!int(d.ap,0,points)||
     !vector(d.ids,n)||!d.ids.every((id,i)=>id===rows[i].index)||
     !vector(d.links,n)||!vector(d.people,n)||!Array.isArray(d.log)||d.log.length>400||
     typeof d.rumor!=='boolean'||typeof d.met!=='boolean')invalid()
@@ -537,13 +553,14 @@ export function restoreGame(raw){
       !p.gains.every((g,k)=>int(g,k===1&&d.v>=4?-999:0,999))||!int(p.last,-1,7)||typeof p.doctor!=='boolean'||
       !Array.isArray(p.seen)||p.seen.length>points||!p.seen.every(x=>int(x,0,n-1)&&x!==i))invalid()
     if(!old&&(!int(p.at,HOME,VISITING)||!vector(p.practice,4)||!p.practice.every(x=>int(x,0,15))||!int(p.elder??0,-100,100)))invalid()
-    const favor=legacy?initialFavor(rows[i]):restoreFavor(p,d.turn)
-    return {...favor,...restoreHeart(p,favor,d),...restorePlots(p,d.turn,rows[i].level,d.v<4),energy:p.energy,silver:p.silver,gains:p.gains.slice(),last:p.last,doctor:p.doctor,seen:p.seen.slice(),
+    const favor=legacy?initialFavor(rows[i]):restoreFavor(p,d.turn,d.v)
+    const state={...favor,...restoreHeart(p,favor,d),...restorePlots(p,d.turn,rows[i].level,d.v<4),energy:p.energy,silver:p.silver,gains:p.gains.slice(),last:p.last,doctor:p.doctor,seen:p.seen.slice(),
       at:old?HOME:i!==me&&p.at===COURT?VISITING:p.at,practice:old?[0,0,0,0]:p.practice.slice(),elder:old?0:p.elder||0}
+    return {...state,...restoreRank(rows[i],p,d,state)}
   })
   const clean=l=>{
-    if(!l||!int(l.turn,0,d.turn)||!short(l.text)||!int(l.kind,0,5))invalid()
-    return {turn:l.turn,text:l.text,kind:l.kind}
+    if(!l||!int(l.turn,0,d.turn)||!short(l.text)||!int(l.kind,0,6))invalid()
+    return {turn:l.turn,text:d.v<7?l.text.replace(/荣宠(?=\s*[+−－-]?\d)/g,'威望'):l.text,kind:l.kind}
   }
   const e=d.event
   if(e!=null&&(!int(e.peer,0,n-1)||e.peer===me||!int(e.id,0,encounters.length-1)||encounters[e.id].when==='gate'))invalid()
@@ -554,11 +571,16 @@ export function restoreGame(raw){
     !short(t.result)||!int(t.spot,HOME,VISITING)||!['gate','out','no','met','done'].includes(t.phase)))invalid()
   if(!old&&(!short(d.news)||!Array.isArray(d.years)||d.years.length>100||
     !vector(d.base,4)||!d.base.every(g=>int(g,0,999))))invalid()
-  c.life={v:6,nursery:null,royal:null,beloved:-1,children:[],scheme:null,affair:null,planner:[],
+  c.life={v:7,important:[],writs:[],nursery:null,royal:null,beloved:-1,children:[],scheme:null,affair:null,planner:[],
     schemeMonth:restoreMonth(h,d,d.turn),turn:d.turn,ap:d.ap,ids:d.ids.slice(),rumor:d.rumor,met:d.met,people,links,log:d.log.map(clean),
     event:e?{peer:e.peer,id:e.id}:null,at,news:old?'':d.news,years:old?[]:d.years.map(clean),
     base:old?people[me].gains.slice(6):d.base.slice(),story:story?{id:story.id}:null,
     trip:t?{peer:t.peer,phase:t.phase,invite:t.invite,quote:t.quote,result:t.result,spot:t.spot===COURT?VISITING:t.spot}:null}
+  if(d.v>=7){
+    if(!Array.isArray(d.important)||d.important.length>100||d.important.some(x=>x?.kind!==6))invalid()
+    c.life.important=d.important.map(clean)
+  }
+  restoreWrits(h,c.life,d)
   if(d.v>=4){
     restoreScheme(c.life,d,me)
     if((t||e)&&people[(t||e).peer].dead)invalid()
@@ -575,6 +597,7 @@ export function restoreGame(raw){
   c.life.night=legacy?null:restoreNight(c.life,d.night,me)
   if(c.life.night&&[d.night.first,d.night.rival,d.night.target].some(i=>i>=0&&(people[i].dead||people[i].banUntil>d.turn)))invalid()
   if(!legacy&&!d.ap&&!t&&!story&&!e&&!d.night&&!c.life.affair&&!c.life.royal&&!c.life.nursery&&!people[me].dead)invalid()
+  if(d.v<7)pregnancyNews(household(c),c.life,record)
   if(legacy&&!d.ap&&!t&&!story&&!e)beginNight(household(c),c.life,record)
   return c
 }

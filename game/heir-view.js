@@ -1,9 +1,9 @@
-import {calendar} from './life.js?v=900'
-import {highlight} from './journal.js?v=900'
-import {ageLabel,identity,familyOf,offerOpen,moveBlock,careBlock,costsOfCare} from './heirs.js?v=900'
-import {statNames,natures,subjects,likeness} from './upbringing.js?v=900'
-import {childTale} from './heir-tales.js?v=900'
-import {heirPortrait} from './heir-art.js?v=900'
+import {calendar} from './life.js?v=1000'
+import {highlight} from './journal.js?v=1000'
+import {ageLabel,identity,familyOf,offerOpen,moveBlock,careBlock,costsOfCare} from './heirs.js?v=1000'
+import {statNames,natures,subjects,likeness} from './upbringing.js?v=1000'
+import {childTale} from './heir-tales.js?v=1000'
+import {heirPortrait} from './heir-art.js?v=1000'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const btn=(a,label,n=0,cls='hBtn',reason='')=>'<button class="'+cls+'" data-do="heir'+a+'" data-v="'+n+'"'+

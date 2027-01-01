@@ -9,6 +9,7 @@ const { fineOf, pregnancyChance, traitsOf, positives, hiddenTraits, assignConsor
 const { advance, startSelection } = await mod('selection')
 const { act, calendar, sceneDate, begin, household, restoreGame, HOME, giftPrice } =
   await mod('life')
+const { payScale,awaiting }=await mod('rank')
 const { condition, canRise } = await mod('lantern')
 const { places } = await mod('outings')
 const { encounters } = await mod('exchanges')
@@ -66,7 +67,7 @@ function run(king, length) {
       assert.equal(d.at, HOME)
       assert.equal(
         p().silver - silver,
-        d.turn % 3 === 0 ? [12, 16, 22, 30, 40][h.rows[me].level] : 0,
+        d.turn % 3 === 0 ? payScale[old.people[me].office] : 0,
       )
       assert.equal(d.years.length, Math.min(100, Math.floor((d.turn + 6) / 36)))
       if (d.turn % 3 === 0) assert(d.people.every((v) => v.visitsMonth === 0))
@@ -104,10 +105,16 @@ function run(king, length) {
     const month = ((2 + Math.floor(t / 3)) % 12) + 1
     assert.equal(calendar(t).month, month)
     assert.equal(calendar(t).years, Math.floor((t + 6) / 36))
-    if (t % 14 === 0 && !c.life.royal && !c.life.nursery) go('next')
+    if (t % 14 === 0 && !c.life.royal && !c.life.nursery && !awaiting(c.life)) go('next')
     while (!c.life.night) {
       const d = c.life,
         s = p()
+      if (awaiting(d)&&!s.dead) {
+        bump(events, 'edict')
+        if (d.writs[0].kind==='ask') go('queenReply',0)
+        else go('rankAccept')
+        continue
+      }
       if (d.nursery) {
         if (d.nursery.page === 'story') {
           bump(events, 'childhood')

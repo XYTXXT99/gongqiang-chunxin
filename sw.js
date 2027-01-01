@@ -1,5 +1,5 @@
 // Offline resources are scoped to this game. Never touch saves or sibling sites.
-const BUILD = '900'
+const BUILD = '1000'
 importScripts('./game/skins.js?v='+BUILD)
 const ROOT = self.registration.scope
 const PREFIX = 'gongqiang-chunxin:' + new URL(ROOT).pathname + ':'
@@ -11,9 +11,9 @@ const asset = path => new URL(path, ROOT).href
 const HOME = asset('./?v=' + BUILD)
 const shell = [
   HOME, asset('manifest.webmanifest'), ...self.chunxinSkins.paths.map(asset),
-  ...['heirs.js','heir-tales.js','upbringing.js','heir-view.js','heir-art.js','heirs.css','heart.js','royal-view.js','private-scenes.js','garden.js','intrigue.js', 'intrigue-view.js', 'intrigue.css', 'judgment.js', 'skins.js', 'app.js', 'character.js', 'traits.js', 'lantern-lines.js', 'lantern.js', 'night-view.js', 'alignment.css', 'lamps.css', 'journal.js', 'journal.css', 'travel.js', 'travel.css', 'outings.js', 'exchanges.js', 'life.js', 'chamber.js', 'chamber.css', 'selection.js', 'audience.js', 'palace.js', 'palace.css', 'storage.js', 'update.js', 'style.css', 'song.woff']
+  ...['rank.js','rank-view.js','rank.css','records.js','bulletins.js','heirs.js','heir-tales.js','upbringing.js','heir-view.js','heir-art.js','heirs.css','heart.js','royal-view.js','private-scenes.js','garden.js','intrigue.js', 'intrigue-view.js', 'intrigue.css', 'judgment.js', 'skins.js', 'app.js', 'character.js', 'traits.js', 'lantern-lines.js', 'lantern.js', 'night-view.js', 'alignment.css', 'lamps.css', 'journal.js', 'journal.css', 'travel.js', 'travel.css', 'outings.js', 'exchanges.js', 'life.js', 'chamber.js', 'chamber.css', 'selection.js', 'audience.js', 'palace.js', 'palace.css', 'storage.js', 'update.js', 'style.css', 'song.woff']
     .map(name => asset('game/' + name + '?v=' + BUILD)),
-  ...['heirs-girls.webp','heirs-boys.webp','cover.webp','cover-tall.webp','brand.webp','room.webp','city.webp','garden.webp','app-180.png','app-192.png','app-512.png',
+  ...['lake-hd.webp','hill-hd.webp','heirs-girls.webp','heirs-boys.webp','cover.webp','cover-tall.webp','brand.webp','room.webp','city.webp','garden.webp','app-180.png','app-192.png','app-512.png',
     ...Array.from({length:10},(_,i)=>String(i+1).padStart(2,'0')).flatMap(n=>['P'+n+'.webp','t'+n+'.webp'])]
     .map(name => asset('game/art/' + name))
 ]
@@ -107,7 +107,7 @@ async function staticFile(request) {
   try { response = await fetch(request) }
   catch {
     if(request.url.startsWith(asset('assets/maps/'))){
-      const fallback=request.url.startsWith(asset('assets/maps/M01/'))?'city':'garden'
+      const fallback=request.url.startsWith(asset('assets/maps/M01/'))?'city':request.url.startsWith(asset('assets/maps/M02/'))?'lake-hd':'hill-hd'
       return await (await caches.open(CACHE)).match(asset('game/art/'+fallback+'.webp')) || Response.error()
     }
     return Response.error()

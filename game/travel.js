@@ -1,32 +1,50 @@
-import {COURT} from './lantern.js?v=900'
-import {courtView} from './night-view.js?v=900'
-import {places} from './outings.js?v=900'
-import {household,sceneDate,region,HOME,CITY,LAKE,HILL,calls,giftPrice,activityCost} from './life.js?v=900'
-import {greet,tiers,tier} from './exchanges.js?v=900'
-import {portraitOf} from './palace.js?v=900'
-import {highlight} from './journal.js?v=900'
+import {COURT} from './lantern.js?v=1000'
+import {courtView} from './night-view.js?v=1000'
+import {places} from './outings.js?v=1000'
+import {household,sceneDate,region,HOME,CITY,LAKE,HILL,points,calls,giftPrice,activityCost} from './life.js?v=1000'
+import {greet,tiers,tier} from './exchanges.js?v=1000'
+import {portraitOf} from './palace.js?v=1000'
+import {highlight} from './journal.js?v=1000'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const b=(key,label,cls='link',n=0,extra='')=>`<button data-do="${key}" data-v="${n}" class="${cls}" ${extra}>${label}</button>`
 const scene=(id,t)=>'assets/scenes/S'+String(id).padStart(2,'0')+'/'+t.season+'-'+t.time+'.png'
 const landscapes={
-  [CITY]:{name:'宫城',map:'M01',pins:[
+  [CITY]:{name:'宫城',map:'M01',art:'city',pins:[
     [LAKE,17,19],[7,50,12],[HILL,83,19],[8,17,49],[COURT,50,37],[11,83,49],[12,17,79],[13,50,62],[HOME,50,87],[10,83,79]]},
-  [LAKE]:{name:'水苑',map:'M02',pins:[[5,24,21],[4,77,24],[0,60,49],[1,21,72],[CITY,80,77]]},
-  [HILL]:{name:'西山',map:'M03',pins:[[2,29,27],[9,75,23],[3,70,61],[CITY,37,78]]}
+  [LAKE]:{name:'水苑',map:'M02',art:'lake-hd',pins:[[5,24,20],[4,80,22],[0,62,45],[1,17,72],[CITY,80,77]]},
+  [HILL]:{name:'西山',map:'M03',art:'hill-hd',pins:[[2,32,28],[9,82,17],[3,74,65],[CITY,42,83]]}
 }
 const nameOf=i=>i===COURT?'宣政殿':i===HOME?'寝宫':i===13?'诸宫':i===LAKE?'江南水苑':i===HILL?'西山离宫':landscapes[i]?.name||places[i].name
 const status=(d,t,s)=>`<div class="journeyState"><span>${t.stamp}<i>${t.phase}</i></span><span>行动 <b>${d.ap}</b></span><span>精力 ${s.energy}</span><span>银两 ${s.silver}</span></div>`
 export function parentOf(at){return at===6?11:at===CITY?HOME:region(at)}
 function atlas(d,t,s){
-  const area=landscapes[d.at],url='assets/maps/'+area.map+'/'+t.season+'-'+t.time+'.png'
+  const area=landscapes[d.at],url='game/art/'+area.art+'.webp'
+  const original='assets/maps/'+area.map+'/'+t.season+'-'+t.time+'.png'
   const nav=[CITY,LAKE,HILL].map(v=>b('go',landscapes[v].name,'mapTab'+(d.at===v?' shown':''),v,'aria-pressed="'+(d.at===v)+'"')).join('')
   const mark=([v,x,y])=>b('go',nameOf(v),'pin'+(v<0?' routePin':''),v,`style="left:${x}%;top:${y}%"`)
-  const links=area.pins.filter(([v])=>v>=0).map(([v])=>b('go',nameOf(v),'gazetteItem',v)).join('')
+  const links=area.pins.filter(([v])=>v>=0).map(([v])=>{
+    const activity=v===COURT?(d.ap===points?'廊下听朝':'朝会已散'):v===13?'登门拜访':v===8?'药匣采买':
+      v===11?'往绣春堂':places[v].actions[0].label
+    return b('go',nameOf(v)+'<small>'+activity+'</small>','gazetteItem',v)
+  }).join('')
+  // Both controls affect only the current illustration. They never consume an
+  // action or touch the saved location. The pins share the painting's canvas.
   const html=`<section class="atlas">
-    <div class="mapPaper">${status(d,t,s)}</div>
-    <div class="paintedMap" style="background-image:url('${url}')" aria-label="${area.name}地图">
-      ${area.pins.map(mark).join('')}
+    <input type="checkbox" id="atlasSeason" class="atlasToggle" aria-label="查看原版时令图">
+    <input type="checkbox" id="atlasZoom" class="atlasToggle" aria-label="放大地图，可滑动查看">
+    <div class="mapPaper">${status(d,t,s)}
+      <div class="mapTools">
+        <label for="atlasSeason"><span>时令图</span><span>高清图</span></label>
+        <label for="atlasZoom"><span>放大</span><span>全图</span></label>
+      </div>
+    </div>
+    <div class="mapFrame" tabindex="0" role="region" aria-label="${area.name}地图">
+      <div class="paintedMap ${t.time} ${t.season}">
+        <div class="atlasInk" style="background-image:url('${url}')" aria-hidden="true"></div>
+        <div class="atlasOriginal" style="background-image:url('${original}')" aria-hidden="true"></div>
+        ${area.pins.map(mark).join('')}
+      </div>
     </div>
     <div class="gazette paper"><strong>可去之处</strong><div>${links}</div></div>
     <nav class="mapNav">${nav}${b('go','回寝宫','btn main',HOME)}</nav>
