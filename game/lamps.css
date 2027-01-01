@@ -40,3 +40,14 @@
   .paintedMap .pin{--pin-height:29px;min-height:0;font-size:12px}
 }
 
+
+.lamplight .duskNote{
+  display:flex;gap:.7em;align-items:baseline;padding:.42em .6em;margin:0 0 .64em;
+  color:var(--muted);font-size:.9em;line-height:1.54;
+  border-left:2px solid var(--gold);background:var(--tint)
+}
+.duskNote>b{white-space:nowrap;color:var(--accent);letter-spacing:.12em}
+.duskNote>div{white-space:pre-line;overflow-wrap:anywhere}
+@media(orientation:landscape) and (max-height:420px){
+  .lamplight .duskNote{margin-bottom:.42em;padding:.18em .56em;font-size:.93em}
+}

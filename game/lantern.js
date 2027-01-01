@@ -1,5 +1,5 @@
-import {fineOf,pregnancyChance} from './traits.js?v=600'
-import {council,evenings} from './lantern-lines.js?v=600'
+import {fineOf,pregnancyChance} from './traits.js?v=601'
+import {council,evenings} from './lantern-lines.js?v=601'
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v))
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b
@@ -65,7 +65,11 @@ function weighted(weights,unit){
 function choose(h,d){
   const mood=audience(h,d).mood
   const weights=h.rows.map(r=>preference(h,d,r,mood))
-  const quiet=[.07,.29,.14,.13,.11,.19][h.emperorId]-mood*.055
+  const rest=[.07,.29,.14,.13,.11,.19][h.emperorId]-mood*.055
+  // A lone candidate has no rival to weigh her against. Compare her odds
+  // to an ordinary night at court, using the same draw as a full palace.
+  const eligible=weights.filter(w=>w>0)
+  const quiet=eligible.length===1?rest/(rest+(1-rest)*eligible[0]/2):rest
   const first=draw(h,d,3)<quiet?-1:weighted(weights,draw(h,d,4))
   let rival=-1,target=first
   // Only one potential interruption per night, however many residents there are.
@@ -150,7 +154,7 @@ function npcChoices(h,d,r){
 }
 export function beginNight(h,d,record){
   if(d.night||d.ap||d.trip||d.event||d.story)return
-  d.at=-1;d.people[h.me].at=-1;d.news=''
+  d.at=-1;d.people[h.me].at=-1
   const n=d.night={...choose(h,d),stage:'welcome',welcome:-1,answer:-1,art:-1,
     delta:0,show:1,tone:1,companion:false}
   if(n.first<0){

@@ -143,3 +143,9 @@
     border-image-width:.62em 1.42em
   }
 }
+
+@media(orientation:portrait){
+  #selection .cast .speaker{left:50%;transform:translateX(-50%)}
+  #selection .cast button.speaker:active{transform:translateX(-50%) scale(.98)}
+  .atlas .mapPaper .journeyState{justify-content:space-around}
+}

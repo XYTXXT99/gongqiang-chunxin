@@ -1,7 +1,7 @@
-import {bows, performances, mine, courtOf, artMark, results} from './selection.js?v=600'
-import {family, picture, attributes} from './character.js?v=600'
-import {encounters} from './exchanges.js?v=600'
-import {effectsOf,fineOf} from './traits.js?v=600'
+import {bows, performances, mine, courtOf, artMark, results} from './selection.js?v=601'
+import {family, picture, attributes} from './character.js?v=601'
+import {encounters} from './exchanges.js?v=601'
+import {effectsOf,fineOf} from './traits.js?v=601'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const art=(type,n)=>'assets/portraits/'+type+'/'+String(n).padStart(3,'0')+'.png'

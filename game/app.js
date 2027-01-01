@@ -1,13 +1,13 @@
-import { listSaves, readSave, writeSave, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=600'
+import { listSaves, readSave, writeSave, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=601'
 import { portraits, attributes, townOf, story, drawFamily, cost, base, two, picture, family,
-  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=600'
-import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=600'
-import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=600'
-import { restoreGame, begin, act, HOME } from './life.js?v=600'
-import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=600'
-import { renderPalace, registerOf, visitor } from './palace.js?v=600'
-import { parentOf } from './travel.js?v=600'
-import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=600'
+  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=601'
+import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=601'
+import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=601'
+import { restoreGame, begin, act, HOME, calendar } from './life.js?v=601'
+import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=601'
+import { renderPalace, registerOf, visitor } from './palace.js?v=601'
+import { parentOf } from './travel.js?v=601'
+import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=601'
 
 const $ = s => document.querySelector(s)
 const root = document.documentElement, overlay=$('#overlay'), confirmBox=$('#confirm')
@@ -88,8 +88,12 @@ function time(ms) {
   const d=new Date(ms)
   return `${d.getFullYear()}.${two(d.getMonth()+1)}.${two(d.getDate())}　${two(d.getHours())}:${two(d.getMinutes())}`
 }
+const nightLabels={welcome:'接驾',talk:'夜谈',art:'献艺',result:'伴驾',pulse:'请脉',alone:'亥时',away:'亥时'}
 function summary(data){
-  return {label:labelOf(data),name:nameOf(data),family:family(data),face:data.face,custom:!!data.custom,stage:data.stage,age:data.age}
+  const d=data.life
+  const now=d&&calendar(d.turn,d.ap)
+  const moment=d?now.stamp+' '+(nightLabels[d.night?.stage]||now.phase):''
+  return {moment,label:labelOf(data),name:nameOf(data),family:family(data),face:data.face,custom:!!data.custom,stage:data.stage,age:data.age}
 }
 function schedule(){
   dirty=true
@@ -319,8 +323,10 @@ function saveGrid(reset=false){
     const slot=20*(page-1)+i+1
     const entry=listed.find(e=>e.slot===slot)
     const s=entry?.summary
+    const who=s?.moment?s.label+' '+s.name:s?.name
+    const detail=s?.moment||((s?.label||(s?.stage==='done'?'待选':'创建中'))+' · '+(s?.family||''))
     const text=entry?`<i class="avatar${s.custom?' userPic':''}">${s.custom?'绘':`<img src="${picture(s,true)}" alt="">`}</i>
-      <span class="slotInfo"><b>${escape(s.name)}</b><small>${escape(s.label || (s.stage==='done'?'待选':'创建中'))} · ${escape(s.family)}</small>
+      <span class="slotInfo"><b>${escape(who)}</b><small>${escape(detail)}</small>
       <time><span>${time(entry.updatedAt).slice(0,5)}</span>${time(entry.updatedAt).slice(5)}</time></span>`:'<span class="empty">空档</span>'
     return button('slot',`<em>${pad(slot)}</em>${text}`,'slot'+(entry?' occupied':''),slot,
       (entry?'':(mode==='load'||deleting?'disabled':'')))
@@ -486,6 +492,8 @@ async function turn(action,n){
   if(action==='next'&&c.life.ap>0&&!await ask('入夜','本旬还剩 '+c.life.ap+' 点行动。直接进入亥时，余下的行动将不再保留。','入夜'))return
   if(action==='talk'&&n===6&&!await ask('当众责难','当着旁人的面揭她的短，恐怕要结下深怨。仍要开口吗？','开口'))return
   const info=act(c,action,n)
+  const notice=$('#notice')
+  if(!notice.classList.contains('error'))notice.hidden=true
   if(overlay.open)closeModal()
   changed(false)
   if(!c.life.event&&info.message)note(info.message)

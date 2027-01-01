@@ -1,4 +1,4 @@
-import {calendar} from './life.js?v=600'
+import {calendar} from './life.js?v=601'
 
 const labels=['全部','日常','往来','耳闻','岁记']
 const empty=['还没有记下什么。','这段日子尚无日常记录。','近来还没人走动。','这几日倒没听到什么新鲜事。','新年到来时，会记下过去一年的进益与故交。']

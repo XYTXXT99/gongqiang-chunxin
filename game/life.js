@@ -1,10 +1,10 @@
-import {roll,attributes} from './character.js?v=600'
-import {fineOf,effectsOf} from './traits.js?v=600'
-import {results,courtOf,restoreCharacter} from './selection.js?v=600'
-import {encounters,response} from './exchanges.js?v=600'
+import {roll,attributes} from './character.js?v=601'
+import {fineOf,effectsOf} from './traits.js?v=601'
+import {results,courtOf,restoreCharacter} from './selection.js?v=601'
+import {encounters,response} from './exchanges.js?v=601'
 
-import {initialFavor,beginNight,continueNight,canRise,restoreNight,restoreFavor,COURT,audience} from './lantern.js?v=600'
-import {places} from './outings.js?v=600'
+import {initialFavor,beginNight,continueNight,canRise,restoreNight,restoreFavor,COURT,audience} from './lantern.js?v=601'
+import {places} from './outings.js?v=601'
 
 const pick=a=>a[roll(a.length)]
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi))
@@ -360,6 +360,10 @@ function exchange(h,d,r,n){
   tr.phase='done'
   record(d,tr.result+'。「'+tr.quote+'」',1)
 }
+// A fifth action can also trigger a second choice before nightfall.
+function report(d,text){
+  d.news=!d.ap&&d.news?(d.news+'\n'+text).slice(-600):text
+}
 // Travel between scenes is free. Only an activity or a call advances the clock.
 export function act(c,action,n){
   const h=household(c),{rows,me}=h,r=rows[me]
@@ -374,13 +378,14 @@ export function act(c,action,n){
     if(!choice)throw Error('请重新选择。')
     const delta=change(d,me,peer,ordinaryImpact(choice.delta))
     info.message=choice.after+'　与'+rows[peer].name+'情谊 '+bruise(delta)
-    record(d,info.message,1);d.event=null;d.news=info.message
+    record(d,info.message,1);d.event=null;report(d,info.message)
   }else if(d.story){
     if(action!=='story')throw Error('先把眼前的事办完吧。')
     const place=places[d.at],choice=place.events[d.story.id].options[n]
     if(!choice)throw Error('请重新选择。')
-    d.news=choice.line+applyEffect(h,d,r,choice.effect)
-    record(d,place.name+' · '+choice.label+'　'+d.news)
+    const line=choice.line+applyEffect(h,d,r,choice.effect)
+    report(d,line)
+    record(d,place.name+' · '+choice.label+'　'+line)
     d.story=null
   }else if(d.trip){
     const tr=d.trip
@@ -402,11 +407,12 @@ export function act(c,action,n){
     if(!rows[j]||j===me)throw Error('此人不在宫中。')
     d.trip={peer:j,invite:!!n.invite,phase:'gate',spot:HOME,quote:'',result:''}
   }else if(action==='observe'){
-    if(d.at!==COURT||d.ap!==points)throw Error('宣政殿已散朝，下旬辰时再来吧。')
+    if(d.at!==COURT||d.ap!==points)throw Error('宣政殿已散朝，下一旬辰时再来吧。')
     d.news=audience(h,d).text
     record(d,'宣政殿 · '+d.news,2)
     step(h,d,false)
   }else if(action==='next'){
+    d.news=''
     while(d.ap>0)step(h,d,false)
   }else{
     if(d.ap<=0)throw Error('本旬的行动已用完，请入夜。')
@@ -415,6 +421,7 @@ export function act(c,action,n){
       info.message=pastime(d,r,n)
       record(d,info.message)
       step(h,d)
+      d.news=d.ap?'':info.message
     }else throw Error('请到相应的地方再行动。')
   }
   if(!d.ap&&!d.trip&&!d.story&&!d.event&&!d.night){

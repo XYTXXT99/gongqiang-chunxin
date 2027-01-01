@@ -1,8 +1,8 @@
-import {portraitOf} from './palace.js?v=600'
-import {fineOf} from './traits.js?v=600'
-import {highlight} from './journal.js?v=600'
-import {evenings} from './lantern-lines.js?v=600'
-import {welcomes,arts,dateOf,audience,questionOf,replyGrade} from './lantern.js?v=600'
+import {portraitOf} from './palace.js?v=601'
+import {fineOf} from './traits.js?v=601'
+import {highlight} from './journal.js?v=601'
+import {evenings} from './lantern-lines.js?v=601'
+import {welcomes,arts,dateOf,audience,questionOf,replyGrade} from './lantern.js?v=601'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const three=n=>String(n).padStart(3,'0')
@@ -24,7 +24,7 @@ export function courtView(c,h,t){
   const listened=!!c.life.news
   const words=listened?narration('你在殿外听罢，朝臣已陆续下阶。')+`<p>${today.text}</p>`:
     open?narration('晨钟方歇，文武百官按班入殿。你停在丹陛下，远远听见内侍唱名。')+speech('陛下正临朝，您若想听，且在这廊下站一会儿。'):
-    narration('殿前的宫门落了闩。值守的侍卫躬身行礼。')+speech('本旬的朝会已散，下旬辰时才开门。')
+    narration('殿前的宫门落了闩。值守的侍卫躬身行礼。')+speech('本旬的朝会已散，下一旬辰时才开门。')
   const cast=open?figure('皇帝 · '+h.world.kingName,art('emperors',c.selection.king.face)):
     figure(listened?'引班内侍':'当值侍卫',art(listened?'eunuchs':'guards',c.selection.king.face))
   const controls=(open?btn('observe','廊下听朝　·　行动 1',0,'answer listen'):'')+
@@ -104,6 +104,9 @@ export function nightView(c,h,t){
     text=narration('太医在腕下垫了脉枕。换过一只手，又细细诊了片刻，方才起身作揖。')+
       speech('恭喜，确是喜脉。')+'<p class="pregnantMark">身怀有孕</p>'
     controls=next
+  }
+  if(d.news&&['alone','away','welcome'].includes(n.stage)){
+    text='<div class="duskNote"><b>酉时</b><div>'+highlight(d.news)+'</div></div>'+text
   }
   return {title,bg,layout:'lantern',html:figure(who,src,custom)+panel(n.stage==='pulse'?'天色将明':stamp,act,text,controls)}
 }

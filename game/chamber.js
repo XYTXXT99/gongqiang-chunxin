@@ -1,13 +1,13 @@
-import {attributes,family,picture,grades,townOf} from './character.js?v=600'
-import {fineOf,traitsOf} from './traits.js?v=600'
-import {halls,results} from './selection.js?v=600'
-import {head,portraitOf} from './palace.js?v=600'
-import {condition} from './lantern.js?v=600'
-import {nightView} from './night-view.js?v=600'
-import {journal,highlight} from './journal.js?v=600'
-import {renderTravel} from './travel.js?v=600'
-import {household,calendar,acts,costs,points,HOME,CITY} from './life.js?v=600'
-import {natures,tiers,tier,encounters} from './exchanges.js?v=600'
+import {attributes,family,picture,grades,townOf} from './character.js?v=601'
+import {fineOf,traitsOf} from './traits.js?v=601'
+import {halls,results} from './selection.js?v=601'
+import {head,portraitOf} from './palace.js?v=601'
+import {condition} from './lantern.js?v=601'
+import {nightView} from './night-view.js?v=601'
+import {journal,highlight} from './journal.js?v=601'
+import {renderTravel} from './travel.js?v=601'
+import {household,calendar,acts,costs,points,HOME,CITY} from './life.js?v=601'
+import {natures,tiers,tier,encounters} from './exchanges.js?v=601'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const b=(doIt,label,cls,v=0,more='')=>`<button data-do="${doIt}" class="${cls}" data-v="${v}" ${more}>${label}</button>`

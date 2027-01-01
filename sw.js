@@ -1,5 +1,5 @@
 // Offline resources are scoped to this game. Never touch saves or sibling sites.
-const BUILD = '600'
+const BUILD = '601'
 const ROOT = self.registration.scope
 const PREFIX = 'gongqiang-chunxin:' + new URL(ROOT).pathname + ':'
 const CACHE = PREFIX + BUILD
