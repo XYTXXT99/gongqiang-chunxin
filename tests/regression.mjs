@@ -86,7 +86,7 @@ function run(king, length) {
       assert.equal(sceneDate(d).phase, '亥时')
     }
     if (d.event || d.story) assert.equal(sceneDate(d).phase, calendar(d.turn, d.ap + 1).phase)
-    if (d.ap === 0) assert(d.trip || d.night || d.story || d.event || d.affair || d.royal || p().dead)
+    if (d.ap === 0) assert(d.trip || d.night || d.story || d.event || d.affair || d.royal || d.nursery || p().dead)
     if (d.turn < 3 || steps % 19 === 0) {
       const json = JSON.stringify(c)
       const restored = restoreGame(JSON.parse(json))
@@ -104,10 +104,17 @@ function run(king, length) {
     const month = ((2 + Math.floor(t / 3)) % 12) + 1
     assert.equal(calendar(t).month, month)
     assert.equal(calendar(t).years, Math.floor((t + 6) / 36))
-    if (t % 14 === 0 && !c.life.royal) go('next')
+    if (t % 14 === 0 && !c.life.royal && !c.life.nursery) go('next')
     while (!c.life.night) {
       const d = c.life,
         s = p()
+      if (d.nursery) {
+        if (d.nursery.page === 'story') {
+          bump(events, 'childhood')
+          go('heirAnswer', 0)
+        } else go('heirBack')
+        continue
+      }
       if (d.royal) {
         if (d.royal.answer < 0) {
           bump(events, d.royal.kind)

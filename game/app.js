@@ -1,15 +1,15 @@
-import './skins.js?v=800'
-import { listSaves, readSave, writeSave, resumeManual, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=800'
+import './skins.js?v=900'
+import { listSaves, readSave, writeSave, resumeManual, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=900'
 import { portraits, attributes, townOf, story, drawFamily, cost, base, two, picture, family,
-  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=800'
-import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=800'
-import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=800'
-import { restoreGame, begin, act, HOME, sceneDate, household } from './life.js?v=800'
-import { drugs,plots,scenes } from './intrigue.js?v=800'
-import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=800'
-import { renderPalace, registerOf, visitor } from './palace.js?v=800'
-import { parentOf } from './travel.js?v=800'
-import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=800'
+  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=900'
+import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=900'
+import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=900'
+import { restoreGame, begin, act, HOME, sceneDate, household } from './life.js?v=900'
+import { drugs,plots,scenes } from './intrigue.js?v=900'
+import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=900'
+import { renderPalace, registerOf, visitor } from './palace.js?v=900'
+import { parentOf } from './travel.js?v=900'
+import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=900'
 
 const $ = s => document.querySelector(s)
 const root = document.documentElement, overlay=$('#overlay'), confirmBox=$('#confirm')
@@ -90,7 +90,7 @@ const nightLabels={welcome:'接驾',talk:'夜谈',art:'献艺',result:'伴驾',p
 function summary(data){
   const d=data.life
   const now=d&&sceneDate(d)
-  const where=d?.royal?({garden:'偶遇',birth:'皇嗣',vow:'私语',letter:'御前'})[d.royal.kind]:d?.affair?(d.affair.stage==='result'?'风波':'问话'):d?.scheme?'宫斗':nightLabels[d?.night?.stage]
+  const where=d?.nursery?'皇嗣':d?.royal?({garden:'偶遇',birth:'皇嗣',vow:'私语',letter:'御前'})[d.royal.kind]:d?.affair?(d.affair.stage==='result'?'风波':'问话'):d?.scheme?'宫斗':nightLabels[d?.night?.stage]
   const moment=d?now.stamp+' '+(where||now.phase):''
   return {moment,label:labelOf(data),name:nameOf(data),family:family(data),face:data.face,custom:!!data.custom,stage:data.stage,age:data.age}
 }
@@ -170,7 +170,7 @@ function showEditor(keepScroll=false){
   const active=!!c.selection
   const back=$('.head .back')
   const royal=c.life?.royal
-  const nested=royal?royal.kind==='letter'||royal.answer>=0:!!(c.life&&!c.life.affair&&!c.life.night&&(c.life.scheme||c.life.trip||c.life.at!==HOME)&&!c.life.story&&!c.life.event)
+  const nested=c.life?.nursery?c.life.nursery.page!=='story':royal?royal.kind==='letter'||royal.answer>=0:!!(c.life&&!c.life.affair&&!c.life.night&&(c.life.scheme||c.life.trip||c.life.at!==HOME)&&!c.life.story&&!c.life.event)
   back.dataset.do=nested?'backScene':'home'
   back.title=nested?'返回':'返回首页'
   back.setAttribute('aria-label',back.title)
@@ -400,7 +400,7 @@ async function loadSlot(slot,rev){
   pending=Promise.resolve(true)
   dirty=false
   present(data)
-  if(!slot&&(entry.data.version<4 || entry.data.life?.v<5)) schedule()
+  if(!slot&&(entry.data.version<4 || entry.data.life?.v<6)) schedule()
   note(slot?'已读取'+entryName(slot):'已续上回')
 }
 const device=window.frameElement?.id==='installed-game'?window.frameElement:null
@@ -558,6 +558,13 @@ function neighbor(i){
   modal('neighbor',v.title,v.body,v.foot)
 }
 async function turn(action,n){
+  if(action==='heirSeason'&&!await ask('静度一季','放下手中事务，最多度过九旬。日常照料照旧，轮到你伴驾、抉择或听到暗市警讯时停下。每旬未用的行动不会保留。','静养'))return
+  if(action==='heirMove'){
+    const d=c.life,h=household(c),k=d.children[d.nursery.index],target=h.rows[n]
+    const fee=k.offer>=0&&n===h.me?'':'用 1 点行动、4 点精力。'
+    const line='让'+k.name+'随'+(n===h.me?'你':target.rank+target.name)+'生活，三旬后可重新安排。'+fee
+    if(!await ask('更换抚养人',line,'确定'))return
+  }
   if(action==='next'&&c.life.ap>0&&!await ask('入夜','本旬还剩 '+c.life.ap+' 点行动。直接进入亥时，余下的行动将不再保留。','入夜'))return
   if(action==='talk'&&n===6&&!await ask('当众责难','当着旁人的面揭她的短，恐怕要结下深怨。仍要开口吗？','开口'))return
   if(action==='royalReply'&&c.life.royal?.kind==='vow'&&c.life.royal.step===2&&n===2&&
@@ -577,7 +584,7 @@ async function turn(action,n){
   if(overlay.open)closeModal()
   changed(false)
   if(pos&&c.life.scheme&&action!=='schemeTab'&&$('.plotBody'))$('.plotBody').scrollTop=pos
-  if(!c.life.event&&!c.life.affair&&!c.life.royal&&info.message)note(info.message)
+  if(!c.life.event&&!c.life.affair&&!c.life.royal&&(!c.life.nursery||action==='heirSeason')&&info.message)note(info.message)
   await flush()
 }
 function chooseFace(n){c.face=n;c.custom=null;changed()}
@@ -590,6 +597,9 @@ const actions={
   export:exportFile,import:()=>$('#backup').click(),
   enter:finish,answer:playMove,proclaim:()=>playMove(),settle:()=>playMove(),retry,
   profile,neighbor,journal:n=>profile(4,n),royalJournal:()=>profile(4,5),
+  ...Object.fromEntries(['Open','Back','Home','Tab','Select','Study','Plan','Care','Notes','Foster','Move',
+    'Decline','Answer','Season'].map(v=>['heir'+v,n=>turn('heir'+v,n)])),
+  heirJournal:()=>profile(4,6),
   royalOpen:()=>turn('royalOpen'),royalReply:n=>turn('royalReply',n),royalClose:()=>turn('royalClose'),
   visits:()=>modal('roster','择人下帖',roster(c,true)),
   activity:n=>turn('do',n),go:n=>turn('go',n),explore:n=>turn('explore',n),story:n=>turn('story',n),
@@ -597,7 +607,7 @@ const actions={
   knock:()=>turn('knock'),talk:n=>turn('talk',n),dismiss:()=>turn('dismiss'),
   ...Object.fromEntries(['Open','Shop','Tab','Kind','Target','Listener','Scene','Drug','Buy','Maid','Guard',
     'Commit','Defend','Plead','Finish','Close'].map(v=>['scheme'+v,n=>turn('scheme'+v,n)])),
-  backScene:()=>c.life.royal?turn('royalClose'):c.life.scheme?turn('schemeClose'):c.life.trip?turn('dismiss'):turn('go',parentOf(c.life.at)),
+  backScene:()=>c.life.nursery?turn('heirBack'):c.life.royal?turn('royalClose'):c.life.scheme?turn('schemeClose'):c.life.trip?turn('dismiss'):turn('go',parentOf(c.life.at)),
   resolve:n=>turn('resolve',n),nextTurn:()=>turn('next'),
   observe:()=>turn('observe'),welcome:n=>turn('welcome',n),talkNight:n=>turn('talkNight',n),
   showArt:n=>turn('showArt',n),pulse:()=>turn('pulse'),rise:()=>turn('rise'),

@@ -1,17 +1,18 @@
-import {attributes,family,picture,grades,townOf} from './character.js?v=800'
-import {fineOf,traitsOf} from './traits.js?v=800'
-import {halls,results} from './selection.js?v=800'
-import {head,portraitOf} from './palace.js?v=800'
-import {condition} from './lantern.js?v=800'
-import {nightView} from './night-view.js?v=800'
-import {journal,highlight} from './journal.js?v=800'
-import {renderTravel} from './travel.js?v=800'
-import {household,calendar,sceneDate,acts,costs,points,HOME,CITY} from './life.js?v=800'
-import {natures,tiers,tier,encounters} from './exchanges.js?v=800'
+import {nurseryView} from './heir-view.js?v=900'
+import {attributes,family,picture,grades,townOf} from './character.js?v=900'
+import {fineOf,traitsOf} from './traits.js?v=900'
+import {halls,results} from './selection.js?v=900'
+import {head,portraitOf} from './palace.js?v=900'
+import {condition} from './lantern.js?v=900'
+import {nightView} from './night-view.js?v=900'
+import {journal,highlight} from './journal.js?v=900'
+import {renderTravel} from './travel.js?v=900'
+import {household,calendar,sceneDate,acts,costs,points,HOME,CITY} from './life.js?v=900'
+import {natures,tiers,tier,encounters} from './exchanges.js?v=900'
 
-import {intrigueView} from './intrigue-view.js?v=800'
-import {royalView,royalInfo,childrenBook} from './royal-view.js?v=800'
-import {confined} from './intrigue.js?v=800'
+import {intrigueView} from './intrigue-view.js?v=900'
+import {royalView,royalInfo,childrenBook} from './royal-view.js?v=900'
+import {confined} from './intrigue.js?v=900'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const b=(doIt,label,cls,v=0,more='')=>`<button data-do="${doIt}" class="${cls}" data-v="${v}" ${more}>${label}</button>`
@@ -43,6 +44,7 @@ export function renderChamber(c){
   const h=household(c),{rows,me,era}=h,d=c.life,self=rows[me],p=d.people[me]
   const t=sceneDate(d)
   if(d.scheme||d.affair||p.dead)return intrigueView(c,h,t)
+  if(d.nursery)return nurseryView(h,d,t)
   if(d.royal)return royalView(c,h,t)
   if(d.night)return nightView(c,h,t)
   if(d.event)return eventScreen(c,rows,t)
@@ -63,7 +65,7 @@ export function renderChamber(c){
     <div class="roomDate"><strong>${era}${t.stamp}</strong><span>${t.phase}</span>
       <div class="seals" aria-label="剩余行动 ${d.ap} 点"><small>行动 ${d.ap}</small>${stamps}</div>
     </div>
-    <div class="roomNumbers"><span>精力 <b>${p.energy}</b></span><span>银两 <b>${p.silver}</b></span><span>荣宠 <b>${self.honor}</b></span>${b('royalOpen','御前 ›','toRoyal')}</div>
+    <div class="roomNumbers"><span>精力 <b>${p.energy}</b></span><span>银两 <b>${p.silver}</b></span><span>荣宠 <b>${self.honor}</b></span><div class="roomBooks">${b('royalOpen','御前','toRoyal')}${b('heirOpen','皇嗣','toRoyal'+(d.children.some(k=>k.offer>=0)?' offered':''))}</div></div>
     <div class="routines">${tools}</div>
     ${b('profile','<span>近事</span><em>'+highlight(last)+'</em> ›','snippet',4)}
     <div class="roomFoot">

@@ -1,6 +1,6 @@
-import {fineOf,pregnancyChance} from './traits.js?v=800'
-import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered} from './lantern-lines.js?v=800'
-import {tierOf,moveHeart} from './heart.js?v=800'
+import {fineOf,pregnancyChance} from './traits.js?v=900'
+import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered} from './lantern-lines.js?v=900'
+import {tierOf,moveHeart} from './heart.js?v=900'
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v))
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b
@@ -185,7 +185,7 @@ function npcChoices(h,d,r){
   return {welcome:Math.floor(draw(h,d,25)*3),answer,art}
 }
 export function beginNight(h,d,record){
-  if(d.night||d.ap||d.trip||d.event||d.story||d.affair||d.royal||d.people[h.me].dead)return
+  if(d.night||d.ap||d.trip||d.event||d.story||d.affair||d.royal||d.nursery||d.people[h.me].dead)return
   d.at=-1;d.people[h.me].at=-1
   const n=d.night={...choose(h,d),stage:'welcome',welcome:-1,answer:-1,art:-1,
     delta:0,show:1,tone:1,companion:false,bond:-1,heartDelta:0}

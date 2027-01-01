@@ -1,7 +1,7 @@
-import {stages,tierOf,royalScene,mailBlock} from './heart.js?v=800'
-import {childTitle} from './private-scenes.js?v=800'
-import {places} from './outings.js?v=800'
-import {highlight} from './journal.js?v=800'
+import {stages,tierOf,royalScene,mailBlock} from './heart.js?v=900'
+import {childTitle} from './private-scenes.js?v=900'
+import {places} from './outings.js?v=900'
+import {highlight} from './journal.js?v=900'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const button=(action,label,cls,n=0)=>'<button class="'+cls+'" data-do="'+action+'" data-v="'+n+'">'+esc(label)+'</button>'
@@ -14,12 +14,12 @@ export function royalInfo(d,i){
   return '<span>皇帝好感 <b>'+p.affection+'</b> · '+stages[tier]+'</span>'
 }
 export function childrenBook(d,me){
-  const list=d.children.filter(k=>k.mother===me&&k.name)
+  const list=d.children.filter(k=>(k.mother===me||k.guardian===me)&&k.name)
   if(!list.length)return ''
   return '<details class="childrenBook"><summary>膝下皇嗣 · '+list.length+' 人</summary>'+
     list.map(k=>{
       const age=Math.floor((d.turn-k.born)/3)
-      return '<div>'+childTitle(k)+'　'+esc(k.name)+'　'+(age>=12?Math.floor(age/12)+' 岁':age?age+' 个月':'未满月')+'</div>'
+      return '<div>'+(k.mother===me?'':'寄养 · ')+childTitle(k)+'　'+esc(k.name)+'　'+(age>=12?Math.floor(age/12)+' 岁':age?age+' 个月':'未满月')+'</div>'
     }).join('')+'</details>'
 }
 function letters(d,i,scene){
@@ -53,7 +53,7 @@ export function royalView(c,h,t){
       <span class="speaker">皇帝 · ${esc(king.kingName)}</span></div>
     <section class="paper script royalLeaf">
       <div class="actTitle"><b>${esc(scene.title)}</b><span>${t.stamp} · ${t.phase}</span></div>
-      <div class="scriptText">${body}</div>
+      <div class="scriptText">${body}${answered&&e.kind==='birth'?'<p class="narration">回寝宫点「皇嗣」，可亲自教养或托付他人。</p>':''}</div>
       ${answers}${end}
     </section>`}
 }

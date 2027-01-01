@@ -1,8 +1,8 @@
-import {moveHeart} from './heart.js?v=800'
-import {roll} from './character.js?v=800'
-import {fineOf} from './traits.js?v=800'
-import {condition} from './lantern.js?v=800'
-import {defenses,judge} from './judgment.js?v=800'
+import {moveHeart} from './heart.js?v=900'
+import {roll} from './character.js?v=900'
+import {fineOf} from './traits.js?v=900'
+import {condition} from './lantern.js?v=900'
+import {defenses,judge} from './judgment.js?v=900'
 
 // IDs and inventory slots are persistent. Only append new entries.
 export const plots=[

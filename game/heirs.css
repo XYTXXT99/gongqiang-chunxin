@@ -1,0 +1,112 @@
+.roomBooks{display:flex;gap:.35em}
+.roomBooks .toRoyal{position:relative;letter-spacing:.03em;padding:.2em .44em}
+.toRoyal.offered:after{content:'';position:absolute;top:-.22em;right:-.18em;width:.55em;height:.55em;border-radius:50%;background:#bb3529;box-shadow:0 0 0 1px var(--light)}
+.journalEntry[data-category="5"]>div{white-space:pre-line}
+#selection[data-view=heirs]{
+  grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);justify-items:center;
+  padding:0 3% max(10px,2.6vh)
+}
+.heirBook{
+  width:min(100%,51em);min-height:0;max-height:100%;align-self:center;
+  display:flex;flex-direction:column;gap:.55em;padding:1.1em 1.6em;line-height:1.62
+}
+.heirBook[data-page=list]{height:min(100%,39em)}
+.heirBook header,.heirBook footer,.hTabs,.hSummary,.hRow{display:flex;align-items:center;gap:.6em}
+.heirBook header,.heirBook footer{justify-content:space-between;flex:none}
+.heirBook header{border-bottom:1px solid var(--line);padding-bottom:.35em}
+.heirBook header b{color:var(--accent);font-size:1.24em;letter-spacing:.13em}
+.heirBook header span,.heirBook footer small{font-size:.85em;color:var(--muted)}
+.heirBook footer{border-top:1px solid var(--line);padding-top:.35em}
+.heirBook footer .btn{margin:auto;min-height:38px}
+.heirBook footer .link{min-height:2.55em}
+.hScroll{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent;overflow-wrap:anywhere;padding:.3em;flex:1 1 auto}
+.hTabs{justify-content:center;gap:1.4em}
+.hTabs button{color:var(--muted);font-size:.95em;min-height:2.38em;border-bottom:2px solid transparent;padding:0 .3em}
+.hTabs button[aria-pressed=true]{color:var(--accent);border-color:var(--gold)}
+.hGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8em}
+.hCard{display:flex;align-items:center;gap:1em;line-height:1.55;padding:.75em;text-align:left;white-space:normal;background:linear-gradient(122deg,var(--tint),var(--light));border:1px solid var(--line);border-radius:4px}
+.hCard.red,.hCard:focus-visible{border-color:var(--accent)}
+.heirArt{display:block;flex:none;width:5.85em;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 2px var(--paper),0 0 0 3px var(--gold);background-color:var(--shade)}
+.hIntro{min-width:0;overflow-wrap:anywhere}
+.hIntro strong{font-size:1.3em;color:var(--accent);letter-spacing:.09em}
+.hIntro em{font-size:.78em;display:inline-block;vertical-align:.16em;margin-left:.75em;color:var(--accent);padding:0 .4em;border:1px solid var(--line);border-radius:3px;font-style:normal}
+.hIntro span,.hIntro small{display:block;font-size:.87em}
+.hIntro small{color:var(--muted)}
+.hSplit{display:grid;grid-template-columns:30% minmax(0,1fr);gap:1.6em;align-items:center;padding:.4em 0}
+.hPortrait{text-align:center;line-height:1.65}
+.hPortrait .heirArt{margin:.4em auto 1.1em;width:min(96%,12.8em);box-shadow:0 0 0 2px var(--light),0 0 0 3px var(--gold),0 0 0 6px var(--tint),0 0 0 7px var(--line)}
+.hPortrait .hIntro strong{font-size:1.6em}
+.hBody{min-width:0}
+.hBody article,.hProse,.hLatest,.hLetter{white-space:pre-line;line-height:1.78}
+.hBody article+article{border-top:1px solid var(--line);margin-top:.7em;padding-top:.7em}
+.hBody article h3{font-size:.94em}
+.hAlbum summary,.hDiary{font-size:1.05em;letter-spacing:.1em;color:var(--accent);margin-bottom:.65em}
+.hAlbum summary{cursor:pointer}
+.hAlbum article{display:flex;align-items:start;gap:1em;padding-left:.25em}
+.hAlbum article .heirArt{width:3.75em;margin-top:.4em}
+.hAlbum article div{flex:1;min-width:0}
+.hDiary{margin-top:1em;border-block:1px solid var(--line);padding:.4em 0}
+.hBody .answer small{white-space:normal;text-align:right}
+.hBody .answer b{flex:none}
+.hBody .answer.current{border-color:var(--gold);color:var(--accent);opacity:1}
+.hSummary{justify-content:space-between;font-size:.93em;flex-wrap:wrap}
+.hSummary b,.hMeasures b{color:var(--accent)}
+.hMeasures{display:grid;grid-template-columns:repeat(3,1fr);gap:.68em 1.25em;margin:.8em 0;border-block:1px solid var(--line);padding:.75em 0;font-size:.95em}
+.hMeasures b{float:right;font-variant-numeric:tabular-nums}
+.hMeasures i,.hMeasures u{display:block;height:.24em;border-radius:1em}
+.hMeasures i{margin-top:.15em;background:var(--line)}
+.hMeasures u{background:linear-gradient(90deg,var(--gold),var(--accent))}
+.hBtn{font-size:.93em;min-height:2.6em;background:var(--tint);color:var(--accent);border:1px solid var(--line);border-radius:4px;padding:.4em .8em}
+.hRow{margin-top:.9em;flex-wrap:wrap;justify-content:center;align-items:stretch}
+.hRow .hBtn{padding:.47em .22em;flex:1 0 auto}
+.hTools{margin-top:.5em}
+.hTools .hBtn{background:var(--light)}
+.hCare small{display:block;margin-top:.14em}
+.hHint,.hLatest{font-size:.86em;color:var(--muted);margin:.55em 0}
+.hLatest,.hLetter{border-left:2px solid var(--gold);padding:.2em .7em;background:var(--tint);margin:.95em 0 0}
+.hProse+.answers{margin-top:1em}
+@media(hover:hover){
+  .hBtn:hover:not(:disabled),.hCard:hover{border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--light),inset 0 0 0 3px var(--line)}
+}
+@media(max-width:730px){
+  .hGrid{grid-template-columns:1fr}
+  .heirBook{padding:1em;gap:.4em}
+}
+@media(orientation:portrait),(max-width:560px){
+  .hSplit{grid-template-columns:1fr;gap:.9em}
+  .hPortrait{display:flex;text-align:left;align-items:center;gap:1.2em;padding:0 .25em .8em .6em;border-bottom:1px solid var(--line);line-height:1.52}
+  .hPortrait .heirArt{margin:0;width:min(29vw,8em)}
+  .hPortrait .hIntro strong{font-size:1.38em}
+}
+@media(max-width:420px){
+  .atHome .roomNumbers{gap:.25em;font-size:clamp(12px,3.7vw,15px)}
+  .roomBooks .toRoyal{padding:.16em .26em;min-height:2.48em}
+  .hMeasures{gap:.62em .93em}
+  .hSummary{font-size:.88em;gap:.3em}
+  .hRow{gap:.38em}
+  .hCard{gap:.8em}
+  .hCard .heirArt{width:5.45em}
+  .journal nav button{letter-spacing:0;text-indent:0}
+  .journal nav button[aria-pressed=true]:after{width:90%}
+}
+@media(orientation:landscape) and (max-height:570px){
+  .heirBook{padding:.68em 1.2em;gap:.18em}
+  .heirBook header{padding:0 0 .2em}
+  .heirBook header b{font-size:1.09em}
+  .heirBook footer{padding:.12em 0 0}
+  .heirBook footer .link,.heirBook footer .hBtn,.hTabs button{min-height:2.2em}
+  .hSplit{padding-top:0;align-items:start;gap:1.2em;grid-template-columns:31% minmax(0,1fr)}
+  .hPortrait{position:sticky;top:.2em;line-height:1.38}
+  .hPortrait .heirArt{width:min(74%,25vh);margin:.2em auto .6em}
+  .hPortrait .hIntro strong{font-size:1.25em}
+  .hMeasures{padding:.4em 0;margin:.36em 0;gap:.4em 1em}
+  .hRow{margin-top:.45em}
+  .hCare small{display:inline;margin-left:.35em}
+  .hRow .hBtn{padding:.2em;min-height:2.2em}
+  .hBody .answer{min-height:2.2em;padding:.35em .7em}
+  .hBody .answers{gap:.38em}
+  .hHint{margin:.2em 0}
+  .hGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.48em}
+  .hCard{font-size:.94em;line-height:1.4}
+  .hCard .heirArt{width:5.4em}
+}

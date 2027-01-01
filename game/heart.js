@@ -1,7 +1,8 @@
-import {roll} from './character.js?v=800'
-import {fineOf} from './traits.js?v=800'
-import {gardenScene,gardenChoice} from './garden.js?v=800'
-import {letterScene,vowScene,birthScene,childTitle} from './private-scenes.js?v=800'
+import {newChild,restoreChild} from './heirs.js?v=900'
+import {roll} from './character.js?v=900'
+import {fineOf} from './traits.js?v=900'
+import {gardenScene,gardenChoice} from './garden.js?v=900'
+import {letterScene,vowScene,birthScene,childTitle} from './private-scenes.js?v=900'
 
 export const stages=['厌弃','生疏','留意','亲近','眷恋','情深','倾心','真爱']
 const cutoffs=[0,100,300,500,700,900]
@@ -159,7 +160,7 @@ export function royalMorning(h,d,record){
   for(const r of h.rows){
     const i=r.i,p=d.people[i]
     if(p.dead||p.confirmed<0||d.turn-p.confirmed!==27)continue
-    const entry={mother:i,born:d.turn,boy:roll(2)===0,name:''}
+    const entry=newChild(h,{mother:i,born:d.turn,boy:roll(2)===0,name:''})
     const child=d.children.push(entry)-1
     const e=event(d,i,'birth',{child})
     if(i===h.me)d.royal=e
@@ -181,7 +182,7 @@ export function restoreHeart(p,favor,raw){
     typeof acquainted!=='boolean'||(milestone>0)!==(keepsake>0)||declined&&milestone!==2)fail()
   return {affection,nights,walks,letters,resonance,lastMail,lastGarden,milestone,keepsake,since,declined,acquainted}
 }
-export function restoreRoyal(d,raw,me){
+export function restoreRoyal(d,raw,me,h){
   if(raw.v<5)return
   const {beloved,children,royal:e}=raw
   if(!int(beloved,-1,d.people.length-1)||!Array.isArray(children)||children.length>d.turn||
@@ -192,7 +193,7 @@ export function restoreRoyal(d,raw,me){
     if(!int(mother,0,d.people.length-1)||!int(born,27,d.turn)||born<=last||typeof boy!=='boolean'||
       typeof name!=='string'||name.length>12||!name&&!(e?.kind==='birth'&&e.child===index&&e.answer===-1))fail()
     last=born
-    return {mother,born,boy,name}
+    return restoreChild(h,d,{mother,born,boy,name},children[index],raw.v)
   })
   if(e===null)return
   if(!e||raw.night||d.event||d.story||d.trip||d.scheme||d.affair||d.people[me].dead||
