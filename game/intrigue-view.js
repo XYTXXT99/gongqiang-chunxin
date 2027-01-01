@@ -1,8 +1,10 @@
-import {portraitOf} from './palace.js?v=1000'
-import {condition} from './lantern.js?v=1000'
-import {highlight} from './journal.js?v=1000'
-import {plots,scenes,drugs,preview,quote,guardReason} from './intrigue.js?v=1000'
-import {defenses} from './judgment.js?v=1000'
+import {portraitOf} from './palace.js?v=1100'
+import {condition} from './lantern.js?v=1100'
+import {highlight} from './journal.js?v=1100'
+import {plots,scenes,drugs,preview,quote,guardReason,errand} from './intrigue.js?v=1100'
+import {defenses} from './judgment.js?v=1100'
+import {householdStaff,cold} from './retinue.js?v=1100'
+import {serviceList} from './service.js?v=1100'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const art=(group,n)=>'assets/portraits/'+group+'/'+String(n).padStart(3,'0')+'.png'
@@ -23,7 +25,7 @@ const leave=()=>b('schemeClose','返回','btn sub')
 const shortNames={rumor:'传谣',slander:'进谗',divide:'离间',frame:'栽赃',poison:'下毒'}
 function status(d,i){
   const state=d.people[i]
-  const marks=[condition(d,state).pregnant?'有孕':'',state.banUntil>d.turn?'禁足':''].filter(Boolean)
+  const marks=[condition(d,state).pregnant?'有孕':'',cold(d,i)?'冷宫':state.banUntil>d.turn?'禁足':''].filter(Boolean)
   return marks.length?' · '+marks.join('、'):''
 }
 
@@ -70,18 +72,21 @@ function market(h,d,p,nav){
     return `<div class="plotGoods"><div><b>${esc(drug.label)}</b><small>余 ${p.stock[i]} 份</small>
       <p>${esc(drug.desc)}</p></div><div class="plotBuy">${buy(false)}${buy(true)}</div></div>`
   }).join('')
-  const self=p.banUntil>d.turn?'禁足中，不便亲购':'亲购花 1 行动'
-  const maid=p.maid===d.turn?'本旬已托宫女代买':'宫女代买不耗行动，每旬一次'
-  return panel(nav,`<div class="plotShelf">${rows}</div>`,`<footer>${hint(self+'。'+maid+'。')}${bar(leave()+b('schemeTab','去谋划','btn main',0))}</footer>`)
+  const self=p.banUntil>d.turn?'禁足中，不便亲购。':'亲购花 1 行动。'
+  const maid=errand(h,d,h.me,3)||'代买占贴身本旬差事，不耗行动，已含跑腿费。'
+  const note=cold(d,h.me)?'冷宫门禁森严，不能采买。':self+maid
+  return panel(nav,`<div class="plotShelf">${rows}</div>`,`<footer>${hint(note)}${bar(leave()+b('schemeTab','去谋划','btn main',0))}</footer>`)
 }
 
 function protect(h,d,p,nav){
   const reason=guardReason(d,h.me)
   const left=p.wardUntil-d.turn
+  const [lead]=householdStaff(h,d,h.me)
+  const services=d.staff?serviceList(h,d,h.me).filter(x=>x.status).map(x=>x.name+' · '+x.status):[]
   const body=`<div class="plotGuard"><h3>${left>0?'防备中 · 余 '+left+' 旬':'加强防备'}</h3>
-    <p>你把贴身宫女叫到跟前，叮嘱她这几日多留心院里的动静。</p>
+    <p>你把${esc(lead?.name||'值夜的宫女')}叫到跟前，叮嘱她这几日多留心院里的动静。</p>
     ${hint('花 1 点行动，防备从本旬起持续三旬。禁足时也能安排。')}
-    ${hint('对手更难得手，也更容易败露。')}${left>0?'':warning(reason)}</div>`
+    ${hint('对手更难得手，也更容易败露。')}${services.map(hint).join('')}${left>0?'':warning(reason)}</div>`
   return panel(nav,body,bar(leave()+b('schemeGuard','吩咐下去','btn main',0,reason?'disabled':'')))
 }
 
@@ -134,8 +139,9 @@ export function intrigueView(c,h,t){
     src=art('emperors',c.selection.king.face)
     scene=2
   }else if(attendant){
-    name='贴身宫女'
-    src=art('maids',h.seed%30+1)
+    const [lead]=householdStaff(h,d,h.me)
+    name=lead?'贴身宫女 · '+lead.name:'当值宫女'
+    src=art('maids',lead?.face||h.seed%30+1)
   }else if(target){
     name+=status(d,target.i)
     scene=[scene,3,2][s.scene]

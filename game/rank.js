@@ -1,6 +1,7 @@
-import {halls,ranks} from './selection.js?v=1000'
-import {fineOf} from './traits.js?v=1000'
-import {record} from './records.js?v=1000'
+import {report} from './retinue.js?v=1100'
+import {halls,ranks} from './selection.js?v=1100'
+import {fineOf} from './traits.js?v=1100'
+import {record} from './records.js?v=1100'
 
 // Costs are local to the present office. Keep the audience's 0–100 scale
 // independent of the increasingly long progress bars at higher ranks.
@@ -86,6 +87,8 @@ function issue(h,d,i,to,reason){
     address+'，'+reason+'，着晋为'+ranks[to]+'。'
   const text=line+relocation+'自下月起，月例银'+payScale[to]+'两。'
   record(d,title+' · '+text,6)
+  if(i!==h.me&&from!==QUEEN&&to!==QUEEN)
+    report(d,address+(down?'奉旨降为':'奉旨晋为')+ranks[to]+'。'+relocation,'旨意')
   if(i===h.me||from===QUEEN||to===QUEEN)d.writs.push({kind:'edict',i,from,to,text,title})
 }
 export function lower(h,d,i,count,reason){

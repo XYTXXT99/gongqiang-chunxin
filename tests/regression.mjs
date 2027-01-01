@@ -1,3 +1,4 @@
+import {housed} from './housed.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 const dir = '../game/',
@@ -30,6 +31,7 @@ const newGame = (king) => {
     for (const n of [1, 1, 1, 1, 1]) c.selection = advance(c, n)
     if (c.selection.step !== 5) continue
     c.life = begin(c)
+    housed(c)
     return c
   }
   throw Error('未能生成游戏')
@@ -105,8 +107,10 @@ function run(king, length) {
     const month = ((2 + Math.floor(t / 3)) % 12) + 1
     assert.equal(calendar(t).month, month)
     assert.equal(calendar(t).years, Math.floor((t + 6) / 36))
+    housed(c)
     if (t % 14 === 0 && !c.life.royal && !c.life.nursery && !awaiting(c.life)) go('next')
     while (!c.life.night) {
+      housed(c)
       const d = c.life,
         s = p()
       if (awaiting(d)&&!s.dead) {

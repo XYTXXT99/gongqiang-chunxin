@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {housed} from './housed.mjs'
 
 const {build}=JSON.parse(readFileSync(new URL('../version.json',import.meta.url)))
 const mod=name=>import('../game/'+name+'.js?v='+build)
 const {fresh,allocate}=await mod('character')
 const {startSelection,advance}=await mod('selection')
 const {act,begin,household,restoreGame}=await mod('life')
+const {householdStaff}=await mod('retinue')
 const reload=c=>restoreGame(JSON.parse(JSON.stringify(c)))
 
 let seed=6578
@@ -21,6 +23,7 @@ function court(minimum=2){
     for(let j=0;j<5;j++)c.selection=advance(c,1)
     if(c.selection.step!==5||household(c).rows.length<minimum)continue
     c.life=begin(c)
+    housed(c)
     return c
   }
   throw Error('未能生成多人后宫')
@@ -33,9 +36,11 @@ for(const p of old.life.people){
   for(const key of ['stock','maid','wardUntil','recoverUntil','dead','banUntil','demotions','offenses'])delete p[key]
 }
 const base=reload(old)
+housed(base)
 assert.deepEqual(base.life.links,old.life.links)
 assert.deepEqual(base.life.people[me].stock,[0,0,0,0])
 base.life.people[me].silver=500
+householdStaff(household(base),base.life,me)[0].loyalty=60
 const rejected=(c,action,n)=>{
   const before=structuredClone(c.life)
   assert.throws(()=>act(c,action,n))
@@ -85,7 +90,7 @@ assert(defended,'未覆盖暴露后的辩解')
 console.log('PASS v3 migration, stock and costs, pregnancy guard, injury, loss, death and saved defense')
 
 // Keep the same person, changing only her temperament.
-const {disposition,medicineWeights,preview}=await mod('intrigue')
+const {disposition,medicineWeights,preview,quote}=await mod('intrigue')
 const h=household(base)
 const as=nature=>({...h.rows[target],nature})
 assert(disposition(as(3)).urge<disposition(as(4)).urge)
@@ -139,10 +144,93 @@ for(const favored of [true,false]){
 }
 console.log('PASS deliberate pardon, outside summons and confinement')
 
+// Even a loyal witness cannot always avert exile. The six-xun sentence
+// and subsequent decision must both survive a save inside the hearing.
+{
+  let c=reload(base)
+  const m=householdStaff(h,c.life,me)[0]
+  m.loyalty=100;m.bond=100;m.stats[2]=90
+  Object.assign(c.life.people[me],{offenses:6,affection:-100,impression:-25})
+  Object.assign(c.life.people[target],{affection:1000,impression:25})
+  c.life.affair={stage:'defend',title:'御前问话',text:'旧案',kind:'poison',actor:me,target,
+    prior:-95,severity:5,evidence:98,success:true}
+  try{
+    Math.random=()=>.999
+    act(c,'schemeDefend',1)
+  }finally{Math.random=rng}
+  c=reload(c)
+  assert(c.life.affair.text.includes(m.name+'跪了下来'))
+  assert.match(c.life.affair.text,/移居冷宫 6 旬/)
+  assert.match(quote(h,c.life,me,0,true).reason,/冷宫/)
+  assert.equal(c.life.staff.reports.filter(e=>e.kind==='案情').length,1)
+  act(c,'schemeFinish')
+  while(c.life.writs.length)act(c,'rankAccept')
+  assert.equal(c.life.staff.coldScene,2)
+  act(c,'retinueAnswer',1)
+  assert.equal(reload(c).life.people[me].banUntil,c.life.turn+4)
+  assert.equal(c.life.staff.reports.filter(e=>e.kind==='案情').length,1)
+}
+console.log('PASS personal maid plea, cold palace scene and single briefing')
+
 // Neither an unseen guard nor another person's private standing is a tooltip.
 const {initialMonth,restoreMonth,duskActor,duskPlot,restoreScheme}=await mod('intrigue')
 const {intrigueView}=await mod('intrigue-view')
 const seenPlan=c=>intrigueView(c,household(c),{}).html
+const shop=reload(base)
+act(shop,'schemeOpen',target)
+act(shop,'schemeTab',1)
+const lead=householdStaff(h,shop.life,me)[0]
+lead.loyalty=29
+assert(seenPlan(shop).includes(lead.name))
+assert(seenPlan(shop).includes('maids/'+String(lead.face).padStart(3,'0')+'.png'))
+rejected(shop,'schemeMaid',0)
+lead.loyalty=40
+assert(!quote(h,shop.life,me,0,true).reason)
+rejected(shop,'schemeMaid',3)
+lead.loyalty=75
+lead.last=shop.life.turn
+rejected(shop,'schemeMaid',0)
+lead.last=-1
+const price=quote(h,shop.life,me,3,true).price
+act(shop,'schemeMaid',3)
+assert(shop.life.log[0].text.includes(lead.name))
+assert.equal(shop.life.people[me].silver,500-price)
+assert.equal(shop.life.ap,5)
+assert.equal(householdStaff(h,shop.life,me)[0].last,shop.life.turn)
+act(shop,'schemeClose')
+act(shop,'retinueOpen')
+rejected(shop,'retinueWork',0)
+console.log('PASS chosen maid portrait, refusal and displayed price')
+
+// Use matching stats so the caps cannot hide a difference in staff.
+const even={...h,rows:h.rows.map(({i})=>({...h.rows[me],i}))}
+const test=structuredClone(base.life)
+for(const i of [me,target]){
+  for(const m of householdStaff(even,test,i))Object.assign(m,{skill:0,loyalty:50})
+  test.people[i].stock.fill(1)
+}
+for(const [job,kind] of [['check','poison'],['watch','frame'],['whisper','slander']]){
+  const plan={...opts,kind,drug:1}
+  const initial=preview(even,test,plan),estimate=preview(even,test,plan,me,true)
+  test.staff.homes[target][job]=test.turn+3
+  const shield=preview(even,test,plan)
+  assert(shield.chance<initial.chance&&shield.exposure>initial.exposure)
+  assert.deepEqual(preview(even,test,plan,me,true),estimate)
+  test.staff.homes[target][job]=test.turn
+  assert.deepEqual(preview(even,test,plan),initial)
+}
+const own=householdStaff(h,test,me)[0],enemy=householdStaff(h,test,target)[0]
+const unassisted=preview(even,test,opts)
+own.skill=2
+assert(preview(even,test,opts).chance>unassisted.chance)
+own.skill=5
+assert(preview(even,test,opts).exposure<unassisted.exposure)
+own.skill=0
+enemy.skill=3
+assert(preview(even,test,opts).chance<unassisted.chance)
+assert.deepEqual(preview(even,test,opts,me,true).hint,unassisted.hint)
+console.log('PASS staffed protections, rare talents and private estimates')
+
 const plain=reload(base),hidden=reload(guarded)
 act(plain,'schemeOpen',target)
 act(hidden,'schemeOpen',target)
@@ -231,6 +319,17 @@ function news(success,seen,move=.5,recipient=listener,pardon=false){
     duskPlot(palace,d,(life,text,kind)=>entries.push({turn:life.turn,text,kind}))
   }finally{Math.random=rng}
   assert.equal(entries.length,success||seen?1:0)
+  if(move===0){
+    const messages=d.staff.reports.filter(e=>e.kind==='案情')
+    const known=seen&&!pardon
+    assert.equal(messages.length,success||known?1:0)
+    if(messages.length){
+      assert.equal(messages[0].name,householdStaff(palace,d,palace.me)[0].name)
+      assert.equal(messages[0].text.includes('虞昭华'),known)
+      assert(messages[0].text.includes('柳灵犀'))
+      if(!known)assert.doesNotMatch(messages[0].text,/下毒|免罚|案犯/)
+    }
+  }
   if(pardon)assert.equal(a.offenses,1)
   if(entries.length){
     assert.equal(entries[0].kind,3)
@@ -249,4 +348,8 @@ assert.match(news(true,true,.25),/虞昭华在阮昭华面前中伤柳灵犀/)
 assert.match(news(true,true,.01),/虞昭华散布了诋毁柳灵犀的流言/)
 assert.match(news(true,true,.9),/虞昭华诬告柳灵犀逾制失仪/)
 assert.match(news(true,true,0),/虞昭华向柳灵犀下毒/)
+assert.match(news(false,true,0),/虞昭华向柳灵犀下毒，未能得逞/)
+assert.doesNotMatch(news(true,false,0),/虞昭华|下毒/)
+assert.doesNotMatch(news(true,true,0,listener,true),/虞昭华|下毒/)
+assert.equal(news(false,false,0),undefined)
 console.log('PASS public charges link the right people in one dated entry without exposing unseen plots')

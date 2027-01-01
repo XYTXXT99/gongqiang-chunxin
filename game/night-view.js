@@ -1,9 +1,10 @@
-import {portraitOf} from './palace.js?v=1000'
-import {fineOf} from './traits.js?v=1000'
-import {highlight} from './journal.js?v=1000'
-import {evenings,waiting,waitingWords,partingNotes,gladTidings,besideYou} from './lantern-lines.js?v=1000'
-import {greetingOf,arts,condition,dateOf,audience,questionOf,nightReply} from './lantern.js?v=1000'
-import {tierOf} from './heart.js?v=1000'
+import {serviceList} from './service.js?v=1100'
+import {portraitOf} from './palace.js?v=1100'
+import {fineOf} from './traits.js?v=1100'
+import {highlight} from './journal.js?v=1100'
+import {evenings,waiting,waitingWords,partingNotes,gladTidings,besideYou} from './lantern-lines.js?v=1100'
+import {greetingOf,arts,condition,dateOf,audience,questionOf,nightReply} from './lantern.js?v=1100'
+import {tierOf} from './heart.js?v=1100'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const three=n=>String(n).padStart(3,'0')
@@ -26,8 +27,9 @@ export function courtView(c,h,t){
   const words=listened?narration('你在殿外听罢，朝臣已陆续下阶。')+`<p>${today.text}</p>`:
     open?narration('晨钟方歇，文武百官按班入殿。你停在丹陛下，远远听见内侍唱名。')+speech('陛下正临朝，您若想听，且在这廊下站一会儿。'):
     narration('殿前的宫门落了闩。值守的侍卫躬身行礼。')+speech('本旬的朝会已散，下一旬辰时才开门。')
+  const contact=serviceList(h,c.life,h.me)[listened?1:0]
   const cast=open?figure('皇帝 · '+h.world.kingName,art('emperors',c.selection.king.face)):
-    figure(listened?'引班内侍':'当值侍卫',art(listened?'eunuchs':'guards',c.selection.king.face))
+    figure((listened?'引班内侍':'当值侍卫')+' · '+contact.name,art(listened?'eunuchs':'guards',contact.face))
   const controls=(open?btn('observe','廊下听朝　·　行动 1',0,'answer listen'):'')+
     bar(btn('go','回宫城图',-2,'btn sub')+btn('go','回寝宫',-1))
   return {title:'宣政殿',layout:'court',bg:scene(open?2:20,t.season,t.time==='day'),
@@ -76,7 +78,8 @@ export function nightView(c,h,t){
   let who='皇帝 · '+h.world.kingName,src=art('emperors',c.selection.king.face),custom=false
   const caught=n.first===h.me&&n.rival>=0,stamp=t.stamp+' · 亥时'
   const level=n.bond<0?tierOf(d,h.me):n.bond
-  const messenger=()=>{who='敬事房内侍';src=art('eunuchs',c.selection.king.face)}
+  const contacts=serviceList(h,d,h.me)
+  const messenger=()=>{who='内侍 · '+contacts[1].name;src=art('eunuchs',contacts[1].face)}
   const next=bar(btn('rise',['转入中旬','转入下旬','下月上旬'][d.turn%3]))
   if(n.stage==='alone'||n.stage==='away'){
     title='敬事房'
@@ -128,6 +131,7 @@ export function nightView(c,h,t){
     controls=bar(btn(p.confirmed===dateOf(d)?'pulse':'rise',n.companion?'送驾':'继续'))
   }else if(n.stage==='pulse'){
     act='太医请脉'
+    who='太医 · '+contacts[2].name;src='game/art/physician.webp'
     bg=scene(7,t.season,true)
     const stage=tierOf(d,h.me)
     text=narration('过了些日子，太医来请平安脉。他换过一只手，又细细诊了片刻，起身向你道喜。')+

@@ -1,3 +1,4 @@
+import {housed} from './housed.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 const {build}=JSON.parse(readFileSync(new URL('../version.json',import.meta.url)))
@@ -15,7 +16,7 @@ allocate(base)
 base.stage='done';base.selection=startSelection(base)
 base.selection.king.id=0;base.selection.gate=null
 for(let j=0;j<5;j++)base.selection=advance(base,1)
-base.life=begin(base)
+base.life=begin(base);housed(base)
 const h=household(base),me=h.me
 assert(h.rows.length>=9&&h.rows[me].level>0)
 function clock(c,t){
@@ -45,7 +46,7 @@ for(const p of old.life.people){
 }
 Object.assign(person(old),{demotions:1,honor:14})
 const migrated=reload(old)
-assert.equal(migrated.life.v,7)
+assert.equal(migrated.life.v,8)
 assert.equal(person(reload(migrated)).office,h.rows[me].level-1)
 assert.equal(person(migrated).honor,14)
 

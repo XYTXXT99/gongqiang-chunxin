@@ -1,3 +1,4 @@
+import {housed} from './housed.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 const build=JSON.parse(fs.readFileSync(new URL('../version.json',import.meta.url))).build
@@ -21,7 +22,7 @@ function court(){
     c.selection.king.id=0;c.selection.gate=null
     for(let j=0;j<5;j++)c.selection=advance(c,1)
     if(c.selection.step!==5||household(c).rows.length<3)continue
-    c.life=begin(c)
+    c.life=begin(c);housed(c)
     return c
   }
   throw Error('未能生成多人后宫')
@@ -30,7 +31,7 @@ const base=court(),h=household(base),me=h.me,peer=me?0:1
 const old=structuredClone(base)
 old.life.v=4;old.life.planner=-1
 old.life.people[me].gains[1]=-160
-const c=reload(old)
+const c=housed(reload(old))
 assert.equal(c.life.people[me].gains[1],-160)
 assert.deepEqual(c.life.links,old.life.links)
 assert.doesNotMatch(neighborView(c,peer).body,/好争|避争|慎争|好胜|皇帝好感/)

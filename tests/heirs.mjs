@@ -1,3 +1,4 @@
+import {housed} from './housed.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 const build=JSON.parse(fs.readFileSync(new URL('../version.json',import.meta.url))).build
@@ -19,7 +20,7 @@ function court(){
     c.selection.king.id=0;c.selection.gate=null
     for(let j=0;j<5;j++)c.selection=advance(c,1)
     if(c.selection.step!==5||household(c).rows.length<3)continue
-    c.life=begin(c)
+    c.life=begin(c);housed(c)
     return c
   }
   throw Error('未能生成多人后宫')

@@ -1,9 +1,11 @@
-import {prestige,standing} from './rank.js?v=1000'
-import {moveHeart} from './heart.js?v=1000'
-import {roll} from './character.js?v=1000'
-import {fineOf} from './traits.js?v=1000'
-import {condition} from './lantern.js?v=1000'
-import {defenses,judge} from './judgment.js?v=1000'
+import {prestige,standing} from './rank.js?v=1100'
+import {moveHeart} from './heart.js?v=1100'
+import {roll} from './character.js?v=1100'
+import {fineOf} from './traits.js?v=1100'
+import {condition} from './lantern.js?v=1100'
+import {defenses,judge} from './judgment.js?v=1100'
+import {householdStaff,report,cold} from './retinue.js?v=1100'
+import {serviceList} from './service.js?v=1100'
 
 // IDs and inventory slots are persistent. Only append new entries.
 export const plots=[
@@ -47,13 +49,22 @@ function bond(d,i,j,delta){
 export const initialPlots=()=>({
   stock:drugs.map(()=>0),maid:-1,dead:false,demotions:0,offenses:0,wardUntil:0,banUntil:0,recoverUntil:0
 })
+export function errand(h,d,i,drug){
+  if(cold(d,i))return '冷宫门禁森严，不能代买。'
+  if(d.people[i].maid===d.turn)return '本旬已差过宫女。'
+  const lead=householdStaff(h,d,i)[0]
+  if(!lead)return '尚未选定贴身宫女。'
+  if(lead.last===d.turn)return lead.name+'本旬已当过差。'
+  if(lead.loyalty<30)return lead.name+'推说有事，没肯接下差事。'
+  if(lead.loyalty<45&&drug>=2)return lead.name+'不肯代买落花辞和长夜尽。'
+  return ''
+}
 export function quote(h,d,i,drug,byMaid){
   if(!active(d,i)||!int(drug,0,drugs.length-1))return {price:0,reason:'没有这份药。'}
   const p=d.people[i],e=h.rows[i].e
   const price=Math.round(drugs[drug].price*e.purchaseRate)+(byMaid?Math.max(1,4-Math.floor(e.attendantLoyalty/2)):0)
-  const reason=byMaid&&p.maid===d.turn?'本旬已差过宫女。':
-    !byMaid&&confined(d,i)?'禁足时只能托宫女去。':
-    p.stock[drug]>=9?'此药已存满九份。':p.silver<price?'银两不足。':''
+  const reason=(byMaid?errand(h,d,i,drug):cold(d,i)?'冷宫中不得外出。':confined(d,i)?'禁足时不能亲购。':'')||
+    (p.stock[drug]>=9?'此药已存满九份。':p.silver<price?'银两不足。':'')
   return {price,reason}
 }
 function purchase(h,d,i,drug,maid){
@@ -62,17 +73,68 @@ function purchase(h,d,i,drug,maid){
   const p=d.people[i]
   p.silver-=price
   p.stock[drug]++
-  if(maid)p.maid=d.turn
-  return (maid?'宫女抱回一只小匣。':'你从暗市带回一只小匣。')+drugs[drug].label+' +1，银两 −'+price+'。'
+  const lead=maid&&householdStaff(h,d,i)[0]
+  if(lead)lead.last=p.maid=d.turn
+  const scene=lead?lead.name+(lead.loyalty>=75?'掩好门，才将小匣递给你。':'抱回一只小匣。'):'你从暗市带回一只小匣。'
+  return scene+drugs[drug].label+' +1，银两 −'+price+'。'
 }
 export const guardReason=(d,i)=>d.people[i].wardUntil>d.turn?'本宫已有防备。':''
-function guard(d,i){
+function guard(h,d,i){
   const reason=guardReason(d,i)
   if(reason)throw Error(reason)
   d.people[i].wardUntil=d.turn+3
-  return '你换了值守的人。三旬内对手更难得手，也更容易露出马脚。'
+  const lead=householdStaff(h,d,i)[0]
+  return (lead?lead.name+'重新排了值夜的班次。':'你换了值守的人。')+'三旬内对手更难得手，也更容易露出马脚。'
 }
 
+// Read only the named household. An estimate uses the attacker's own staff
+// and never asks about the other palace's people, patrol or prescriptions.
+function attendants(h,d,i,kind){
+  const staff=householdStaff(h,d,i),[lead,senior,junior,porter]=staff
+  const physical=kind==='poison'||kind==='frame'
+  const effort=(maid,stat)=>maid?(maid.loyalty-50)*(1+maid.stats[stat]/100)/16:0
+  // A speciality need not belong to the personal maid. An assistant can
+  // contribute at reduced strength; duplicate talents never stack.
+  const talent=id=>{
+    const n=staff.findIndex(m=>m.skill===id&&m.loyalty>=45)
+    return n<0?0:n===0?8:5
+  }
+  const ward=kind==='poison'?talent(1):kind==='frame'?talent(4):talent(3)
+  const aid=kind==='poison'?0:talent(physical?4:2)
+  const discreet=talent(5)
+  const plan=effort(lead,physical?3:1)+aid
+  const cover=effort(lead,2)+discreet
+  const care=effort(physical?senior:junior,physical?0:1)+effort(lead,0)*.4+ward
+  const spot=effort(porter,2)+ward*.6
+  const tip=[lead?.loyalty<30?lead.name+'心不在焉':lead?.loyalty>=75?lead.name+'尽心相助':'',
+    aid?(physical?'识笔相助':'巧舌相助'):'',discreet?'守口如瓶':''].filter(Boolean).join('、')
+  return {plan,cover,care,spot,tip}
+}
+function protection(h,d,j,kind){
+  const lane=d.staff?.homes?.[j],guarded=d.people[j].wardUntil>d.turn
+  const {care,spot}=attendants(h,d,j,kind)
+  const physical=kind==='poison'||kind==='frame'
+  const watch=physical&&lane?.watch>d.turn,whisper=!physical&&lane?.whisper>d.turn
+  const check=kind==='poison'&&lane?.check>d.turn
+  return {
+    block:Math.min(52,care+(guarded?27:0)+(watch?14:0)+(whisper?15:0)+(check?19:0)),
+    expose:Math.min(39,spot+(guarded?21:0)+(watch?10:0)+(whisper?8:0)+(check?9:0)),
+    contact:check?2:watch?0:whisper?1:-1
+  }
+}
+function witnessTrace(h,d,kind,fallback){
+  const j=h.me,{contact}=protection(h,d,j,kind)
+  if(contact>=0){
+    const officer=serviceList(h,d,j)[contact]
+    return officer.role+officer.name+['交出了巡夜时的出入簿。','问出了这句闲话的来路。','复验药膳时发现了异样。'][contact]
+  }
+  const physical=kind==='poison'||kind==='frame'
+  const skill=physical?(kind==='poison'?1:4):3
+  const maid=householdStaff(h,d,j).find(m=>m.skill===skill&&m.loyalty>=45)
+  if(!maid)return fallback
+  return maid.name+(kind==='poison'?'闻出香气不对，留下了送膳时的签条。':
+    kind==='frame'?'拿来旧礼册，指出两处字迹不同。':'认出了当日传话的人。')
+}
 // Only the actual roll sees the other palace's guard, private feelings and skills.
 // The planning screen can estimate the risk from public information alone.
 export function preview(h,d,s,i=h.me,estimate=false){
@@ -91,7 +153,8 @@ export function preview(h,d,s,i=h.me,estimate=false){
     poison&&drug===2&&!condition(d,b).pregnant?'对方没有身孕。':
     poison&&drug===1&&!fineOf(v.p,b.gains)[1]?'她容貌已重伤，无法再用此药。':''
   const wit=mind(h,d,i)-(estimate?500:mind(h,d,j))
-  const sheltered=!estimate&&b.wardUntil>d.turn
+  const aid=attendants(h,d,i,kind)
+  const shield=estimate?{block:0,expose:0}:protection(h,d,j,kind)
   const familiar=scene===0&&r.palace===v.palace
   const rank=r.level-v.level
   let trust=0
@@ -103,10 +166,10 @@ export function preview(h,d,s,i=h.me,estimate=false){
   }
   const resilience=poison&&!estimate?(fineOf(v.p,b.gains)[0]-500)/35:0
   const chance=pct(spec.base+venue.bonus[idx]+wit/19+rank*2+clamp(trust,-30,30)+
-    (familiar?6:0)+(poison?med.adjust-resilience:0)-(sheltered?27:0)+(!estimate&&b.energy<20?4:0))
+    (familiar?6:0)+(poison?med.adjust-resilience:0)+aid.plan-shield.block+(!estimate&&b.energy<20?4:0))
   const exposure=pct(spec.risk+venue.risk-wit/27-rank*1.5+Math.min(15,a.offenses*4)+
-    (poison?(med.weight-3)*6:0)+(sheltered?21:0))
-  const hint=[familiar?'同宫便利':'',a.offenses?'有旧案在身':''].filter(Boolean)
+    (poison?(med.weight-3)*6:0)+shield.expose-aid.cover)
+  const hint=[familiar?'同宫便利':'',a.offenses?'有旧案在身':'',aid.tip].filter(Boolean)
   return {chance,exposure,reason,hint:hint.join(' · ')}
 }
 
@@ -206,14 +269,31 @@ function publicCharge(h,{actor,target,listener,kind}){
     case 'poison':return who+'向'+against+'下毒'
   }
 }
+// Publish once, after the player has answered if the case reached court.
+// A visible injury alone does not establish the cause or name a suspect.
+function poisonNews(h,d,k,out){
+  if(k.kind!=='poison'||d.people[h.me].dead)return
+  const who=k.target===h.me?'您':h.rows[k.target].name
+  const symptoms=['近日恹恹的，连晚膳也没动。','脸上落了疤。','没能保住这一胎。','已经离世了。']
+  const effect=k.success?who+(symptoms[k.severity-2]||'身子不适。'):'未能得逞。'
+  if(out?.verdict==='punish'){
+    const culprit=k.actor===h.me?'您':h.rows[k.actor].name
+    report(d,'内廷已查明，'+culprit+'向'+who+'下毒。'+effect+'御前已降旨责罚。','案情')
+  }else if(k.success){
+    report(d,effect+'内廷尚未公布缘由。','案情')
+  }
+}
 function settle(h,d,k,record,choice){
   const out=judge(h,d,k,choice)
+  poisonNews(h,d,k,out)
   // Neither participant is the player. Only a public sentence makes the
   // perpetrator known. A private pardon and a lack of proof look alike.
   if(k.actor!==h.me&&k.target!==h.me){
     if(out.verdict==='punish'){
       const effect=k.success?'。'+k.text:'，未能得逞。'
-      record(d,'内廷查明，'+publicCharge(h,k)+effect+'为此，'+out.result,3)
+      const finding='内廷查明，'+publicCharge(h,k)
+      record(d,finding+effect+'为此，'+out.result,3)
+      if(k.kind==='frame')report(d,finding+'。'+out.result,'案情')
     }else if(k.success)record(d,'听说，'+k.text+'这桩事后来没了下文。',3)
     return null
   }
@@ -242,7 +322,8 @@ function execute(h,d,i,s,record){
   if(seen){
     const delta=bond(d,i,j,-7-severity*4)
     if(!self&&!victim)return settle(h,d,{...k,listener:s.listener},record)
-    k.text+='\n'+location.trace+' 矛头指向'+h.rows[i].name+'。双方情谊 '+delta+'。'
+    const trace=victim?witnessTrace(h,d,kind,location.trace):location.trace
+    k.text+='\n'+trace+' 矛头指向'+h.rows[i].name+'。双方情谊 '+delta+'。'
     if(!self)k.text+='\n'+h.rows[i].name+'「'+tempers[h.rows[i].nature].reply+'」'
     if(self||!d.people[j].dead){
       k.stage=self?'defend':'plead'
@@ -251,6 +332,7 @@ function execute(h,d,i,s,record){
     }
     return settle(h,d,k,record)
   }
+  poisonNews(h,d,k)
   if(self||victim){
     k.text+=self?'\n暂时没人追到你这里。':'\n来路无从查起。'
     if(!self)k.actor=-1
@@ -295,7 +377,7 @@ export function schemeAction(h,d,action,n,record){
     return {message,paid:!maid}
   }
   if(s.page===2&&action==='schemeGuard'){
-    const message=guard(d,me)
+    const message=guard(h,d,me)
     record(d,message,3)
     d.scheme=null
     if(d.ap===1)d.news=message
@@ -415,7 +497,7 @@ export function duskPlot(h,d,record){
   const {j}=options[weighted(options.map(o=>Math.round(2+o.score**1.5)))]
   const b=d.people[j],grudge=-d.links[i][j]
   if(roll(100)<Math.max(2,t.caution-Math.floor(grudge/3))){
-    if(!guardReason(d,i))guard(d,i)
+    if(!guardReason(d,i))guard(h,d,i)
     return
   }
   const weights=medicineWeights(r,grudge,condition(d,b).pregnant)
@@ -436,28 +518,29 @@ export function duskPlot(h,d,record){
     if(!quote(h,d,i,drug,maid).reason){
       purchase(h,d,i,drug,maid)
       if((j===h.me||drug===3)&&!d.news.includes('暗市')){
-        const warning='宫女低声道：「近日暗市出了一只药匣。明早要不要添人值守？」'
+        const lead=householdStaff(h,d,h.me)[0]
+        const warning=(lead?.name||'宫女')+'低声道：「近日暗市出了一只药匣。明早要不要添人值守？」'
         record(d,warning,3)
         d.news=[d.news,warning].filter(Boolean).join('\n').slice(-600)
       }
       if(!maid)return
     }
     // Even a maid's errand leaves a full opportunity to set a guard.
-    if(!guardReason(d,i))guard(d,i)
+    if(!guardReason(d,i))guard(h,d,i)
     return
   }
   const s={kind,target:j,drug,listener:kind==='divide'?pick(listener):pick([-2,-1,...listener]),scene:roll(scenes.length)}
   if(mind(h,d,i)>roll(1000)){
     const merit=scene=>{
-      const o=preview(h,d,{...s,scene},i)
+      const o=preview(h,d,{...s,scene},i,true)
       return o.chance-o.exposure*(.32+t.caution/36)
     }
     s.scene=scenes.map((_,k)=>k).sort((a,b)=>merit(b)-merit(a))[0]
   }
-  const odds=preview(h,d,s,i)
+  const odds=preview(h,d,s,i,true)
   if(odds.reason)return
   if(odds.exposure>odds.chance+20&&roll(100)<t.caution+18){
-    if(!guardReason(d,i))guard(d,i)
+    if(!guardReason(d,i))guard(h,d,i)
     return
   }
   // Count an attempt once, whether or not it succeeds, is discovered or
@@ -473,7 +556,7 @@ export function restorePlots(p,turn,level,legacy){
   const {stock,dead,demotions,offenses,wardUntil,banUntil,recoverUntil,maid}=p
   if(!Array.isArray(stock)||stock.length!==drugs.length||!stock.every(n=>int(n,0,9))||
     typeof dead!=='boolean'||!int(demotions,0,level)||!int(offenses,0,999)||!int(maid,-1,turn)||
-    !int(wardUntil,0,turn+3)||!int(banUntil,0,turn+5)||!int(recoverUntil,0,turn+3)||
+    !int(wardUntil,0,turn+3)||!int(banUntil,0,turn+6)||!int(recoverUntil,0,turn+3)||
     ((dead||recoverUntil>turn)&&p.confirmed!==-1))throw Error('宫中名册不完整。')
   return {stock:stock.slice(),dead,demotions,offenses,wardUntil,banUntil,recoverUntil,maid}
 }

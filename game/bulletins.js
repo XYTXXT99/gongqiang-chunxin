@@ -1,3 +1,4 @@
+import {report} from './retinue.js?v=1100'
 // A pregnancy is public when the physician reports it. For the player this
 // follows the night dialogue. Other households finish that scene offstage.
 const tidings='有孕 · '
@@ -13,7 +14,10 @@ export function pregnancyNews(h,d,record){
     const known=e=>e.kind===6&&e.turn===turn&&e.text.startsWith(who)
     if(d.important.some(known)||d.log.some(known))continue
     const text=who+r.rank+'）经太医诊得喜脉。'
-    if(turn===d.turn)record(d,text,6)
+    if(turn===d.turn){
+      record(d,text,6)
+      if(r.i!==h.me)report(d,r.rank+r.name+'诊出了喜脉。太医院已将脉案送进内廷。','喜脉')
+    }
     else{
       // Old saves knew the date of diagnosis but had no public notice. Insert
       // on that date, leaving today's events and the simulation clock intact.

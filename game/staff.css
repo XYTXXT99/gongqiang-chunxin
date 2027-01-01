@@ -1,0 +1,111 @@
+/* Staff share the game's paper, lacquer and seal palette. */
+.atHome .roomFoot{gap:.16em}
+.atHome .roomFoot .btn{width:23%;min-width:4.9em}
+.atHome .roomFoot .quick{white-space:nowrap;min-width:0}
+.staffLeaf{padding:1.16em 5%;line-height:1.58}
+.staffLeaf .actTitle{gap:.6em;letter-spacing:0}
+.staffLeaf .actTitle span{letter-spacing:.04em}
+.staffLeaf .actTitle b{font-size:1.14em;letter-spacing:.1em}
+.staffNav,.attendantStrip,.maidBio,.maidStats,.staffCost{display:flex;align-items:center;justify-content:space-between;gap:.42em}
+.staffNav{margin-bottom:.65em}
+.staffNav .tab{position:relative;font-size:.96em;letter-spacing:.08em;max-height:2.6em}
+.attendantStrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:.6em 0 .72em}
+.maidIcon{display:flex;position:relative;align-items:center;gap:.3em;text-align:left;border:1px solid var(--line);border-radius:3px;background:linear-gradient(145deg,var(--light),var(--tint));padding:.18em}
+.maidIcon[aria-pressed=true]{border-color:var(--accent);background:var(--tint);box-shadow:0 0 0 1px var(--accent)}
+.maidIcon .miniature{position:relative;background:radial-gradient(circle,var(--light),var(--shade));height:3.05em;width:43%;border-radius:2px;max-width:3.4em}
+.maidIcon img{position:absolute;left:50%;transform:translateX(-50%);height:155%;width:auto;max-width:none}
+.maidIcon b,.maidIcon small{display:block;white-space:nowrap;letter-spacing:.04em}
+.maidIcon b{font-size:.95em}
+.maidIcon small{font-size:.8em;color:var(--muted)}
+.maidIcon[aria-pressed=true] b,.maidIcon .hasTalent,.maidBio b,.maidStats b,.privateTalk b,.staffActions b{color:var(--accent)}
+.hasTale:after{content:"";position:absolute;width:.42em;height:.42em;background:var(--accent);border:1px solid var(--paper);border-radius:50%;right:0;top:0}
+.maidBio,.maidStats{font-size:.95em;padding:.3em .36em;gap:.25em}
+.maidStats{font-size:.88em;background:var(--tint);border-block:1px solid var(--line)}
+.maidSpeech{margin:.75em 0;line-height:1.68}
+.specialty,.attendantNote,.dutyActive{margin:.54em 0;font-size:.87em;color:var(--muted)}
+.specialty b,.staffSlip small{color:var(--journalNews)}
+.specialty b{padding:.08em .42em;border:1px solid var(--gold);margin-right:.6em}
+.chooseMaid .attendantNote{text-align:center}
+.chooseMaid .maidSpeech{min-height:3.4em}
+.chooseMaid .maidIcon .miniature{height:4em;width:50%}
+.chooseMaid .attendantStrip{margin:1em 0}
+.staffCost{font-size:.83em;color:var(--muted);border-top:1px solid var(--line);padding:.42em 0}
+.staffActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.44em}
+.staffActions .answer{padding:.38em .72em;gap:.7em;line-height:1.44}
+.staffActions small{display:block;color:var(--muted);white-space:normal;font-size:.84em;letter-spacing:0}
+.staffActions .answer:disabled{opacity:.6}
+.staffActions .answer:disabled b{color:var(--muted)}
+.privateTalk{width:100%;margin:.45em 0;min-height:2.4em;padding:.32em .85em;border-color:var(--gold)}
+.privateTalk span{font-size:.93em}
+.staffResult,.staffSlip{padding:.48em .72em;margin:.56em 0;line-height:1.62;background:var(--tint);border-left:2px solid var(--gold);white-space:pre-line;overflow-wrap:anywhere}
+.staffResult{font-size:.96em}
+.staffSlip small{display:block;font-size:.83em;margin-bottom:.24em;letter-spacing:.1em}
+.staffLeaf .storyBar{margin-top:.75em}
+.staffLeaf .storyBar .btn{width:min(60%,10em)}
+@media(orientation:portrait){
+  .atHome .roomFoot .quick{flex:1}
+  .atHome .roomFoot .btn{width:25%;letter-spacing:.1em}
+  #selection[data-view=retinue]{grid-template-rows:35% minmax(0,1fr)}
+  #selection[data-view=retinue]:has(.chooseMaid,.hearing){grid-template-rows:41% minmax(0,1fr)}
+  .staffLeaf{padding:.9em 4%;letter-spacing:.012em}
+  .staffLeaf .staffNav{gap:.23em}
+  .staffLeaf .actTitle b{letter-spacing:.06em}
+  .staffNav .tab{min-height:2.25em}
+  .attendantStrip{gap:.32em}
+  .maidIcon{gap:.14em;letter-spacing:0;padding:.12em}
+  .maidIcon b,.maidIcon small{letter-spacing:0}
+  .maidIcon b{font-size:.87em}
+  .maidIcon small{font-size:.75em}
+  .chooseMaid .maidIcon{flex-direction:column;gap:.12em;padding:.18em .08em}
+  .chooseMaid .maidIcon .miniature{width:100%;max-width:none;height:4em}
+  .chooseMaid .maidIcon b,.chooseMaid .maidIcon small{display:inline-block;margin:0 .14em}
+  .chooseMaid .attendantStrip{margin:.78em 0 .6em}
+  .maidStats,.maidBio{font-size:.88em;gap:.13em}
+  .staffLeaf .actTitle span{font-size:.82em}
+  .maidLeaf .attendantNote,.maidLeaf .maidSpeech{margin:.32em 0;font-size:.86em}
+  .maidLeaf .staffActions .answer{min-height:3.2em;padding:.28em .49em;gap:.49em}
+  .maidLeaf .staffActions .answer:before{display:none}
+  .staffActions .answer{padding:.5em .75em}
+  .staffLeaf .storyBar{margin-top:.6em}
+  .staffLeaf .storyBar .btn{min-height:2.22em}
+}
+@media(orientation:landscape) and (max-height:580px){
+  #selection[data-view=retinue]{grid-template-columns:34% minmax(0,1fr)}
+  .staffLeaf{padding:.65em 3%;line-height:1.44}
+  .staffNav .tab{min-height:2.16em}
+  .attendantStrip,.staffNav,.chooseMaid .attendantStrip{margin:.28em 0 .44em}
+  .maidIcon .miniature{height:2.6em}
+  .chooseMaid .maidIcon .miniature{height:3.3em}
+  .maidIcon b{font-size:.92em}
+  .maidBio,.maidStats{padding:.2em .33em}
+  .attendantNote,.specialty,.maidSpeech,.dutyActive,.staffResult{margin:.27em 0}
+  .chooseMaid .maidSpeech{min-height:auto;margin:.48em 0}
+  .maidLeaf .maidSpeech{font-size:.88em}
+  .staffCost{padding:.22em 0}
+  .staffLeaf .storyBar{margin-top:.38em}
+  .staffLeaf .storyBar .btn{min-height:2.35em}
+  .staffActions .answer{padding:.22em .7em}
+  .staffActions{gap:.32em}
+  .maidLeaf .staffActions{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .maidLeaf .staffActions .answer:before{display:none}
+  .atHome .roomFoot .quick{font-size:min(.88em,1.95vw);letter-spacing:.04em}
+}
+/* The header's back arrow returns to the chamber on compact screens. */
+@media(orientation:portrait),(max-height:580px){
+  .maidLeaf:has(.staffActions) .storyBar{display:none}
+  .maidLeaf .staffNav{margin:0 0 .38em}
+  .maidLeaf .attendantStrip{margin:.28em 0 .45em}
+  .maidLeaf .specialty{margin:.38em 0}
+}
+@media(orientation:portrait){
+  #selection[data-view=retinue]:has(.maidLeaf){grid-template-rows:32% minmax(0,1fr)}
+}
+@media(orientation:landscape) and (max-height:580px) and (min-width:740px){
+  .maidLeaf .maidVitals{display:grid;grid-template-columns:47fr 53fr;gap:.45em;border-block:1px solid var(--line)}
+  .maidLeaf .maidBio,.maidLeaf .maidStats{font-size:.87em;border:0}
+  .maidLeaf .specialty,.maidLeaf .attendantNote{display:inline-block;font-size:.84em;margin:.36em 0}
+  .maidLeaf .specialty+.attendantNote{padding-left:.75em;border-left:1px solid var(--line);margin-left:.75em}
+  .maidLeaf .privateTalk{min-height:2.18em;margin:.15em 0 .32em}
+  .maidLeaf .staffActions .answer{min-height:2.85em;line-height:1.35;padding:.2em .5em}
+  .maidLeaf .attendantStrip{margin-bottom:.3em}
+}

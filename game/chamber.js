@@ -1,21 +1,23 @@
-import {awaiting} from './rank.js?v=1000'
-import {progress,rankScene} from './rank-view.js?v=1000'
-import {latestImportant} from './bulletins.js?v=1000'
-import {nurseryView} from './heir-view.js?v=1000'
-import {attributes,family,picture,grades,townOf} from './character.js?v=1000'
-import {fineOf,traitsOf} from './traits.js?v=1000'
-import {results} from './selection.js?v=1000'
-import {head,portraitOf} from './palace.js?v=1000'
-import {condition} from './lantern.js?v=1000'
-import {nightView} from './night-view.js?v=1000'
-import {journal,highlight} from './journal.js?v=1000'
-import {renderTravel} from './travel.js?v=1000'
-import {household,calendar,sceneDate,acts,costs,points,HOME,CITY} from './life.js?v=1000'
-import {natures,tiers,tier,encounters} from './exchanges.js?v=1000'
+import {cold,staffStage} from './retinue.js?v=1100'
+import {renderStaff} from './staff-view.js?v=1100'
+import {awaiting} from './rank.js?v=1100'
+import {progress,rankScene} from './rank-view.js?v=1100'
+import {latestImportant} from './bulletins.js?v=1100'
+import {nurseryView} from './heir-view.js?v=1100'
+import {attributes,family,picture,grades,townOf} from './character.js?v=1100'
+import {fineOf,traitsOf} from './traits.js?v=1100'
+import {results} from './selection.js?v=1100'
+import {head,portraitOf} from './palace.js?v=1100'
+import {condition} from './lantern.js?v=1100'
+import {nightView} from './night-view.js?v=1100'
+import {journal,highlight} from './journal.js?v=1100'
+import {renderTravel} from './travel.js?v=1100'
+import {household,calendar,sceneDate,acts,costs,points,HOME,CITY} from './life.js?v=1100'
+import {natures,tiers,tier,encounters} from './exchanges.js?v=1100'
 
-import {intrigueView} from './intrigue-view.js?v=1000'
-import {royalView,royalInfo,childrenBook} from './royal-view.js?v=1000'
-import {confined} from './intrigue.js?v=1000'
+import {intrigueView} from './intrigue-view.js?v=1100'
+import {royalView,royalInfo,childrenBook} from './royal-view.js?v=1100'
+import {confined} from './intrigue.js?v=1100'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const b=(doIt,label,cls,v=0,more='')=>`<button data-do="${doIt}" class="${cls}" data-v="${v}" ${more}>${label}</button>`
@@ -48,6 +50,7 @@ export function renderChamber(c){
   const t=sceneDate(d)
   if(d.scheme||d.affair||p.dead)return intrigueView(c,h,t)
   if(awaiting(d))return rankScene(c,h,t)
+  if(staffStage(d))return renderStaff(h,d,t)
   if(d.nursery)return nurseryView(h,d,t)
   if(d.royal)return royalView(c,h,t)
   if(d.night)return nightView(c,h,t)
@@ -64,7 +67,7 @@ export function renderChamber(c){
       i>=6?'':(i!==7&&(d.ap===0||i===5&&p.doctor)?'disabled ':'')+`title="${label} · 行动 1${costs[i]?' · 精力 '+costs[i]:''}"`)
   }).join('')
   const short=(key,text,img,n=0)=>b(key,icon(img)+text,'quick',n)
-  const title=self.place.split(' · ')[0]+(confined(d,me)?' · 禁足余'+(p.banUntil-d.turn)+'旬':p.wardUntil>d.turn?' · 已设防':'')
+  const title=cold(d,me)?'冷宫 · 余'+(p.banUntil-d.turn)+'旬':self.place.split(' · ')[0]+(confined(d,me)?' · 禁足余'+(p.banUntil-d.turn)+'旬':p.wardUntil>d.turn?' · 已设防':'')
   const html=cast(picture(c),self.rank+' · '+c.name,true,!!c.custom)+
   `<section class="paper chamber">
     <div class="roomDate"><strong>${era}${t.stamp}</strong><span>${t.phase}</span>
@@ -74,7 +77,7 @@ export function renderChamber(c){
     <div class="routines">${tools}</div>
     ${b(urgent?'journal':'profile','<span>'+(urgent?'重要':'近事')+'</span><em>'+highlight(last)+'</em> ›',urgent?'snippet urgent':'snippet',urgent?8:4)}
     <div class="roomFoot">
-      ${short('profile','个人','person')+short('profile','人际','fan',1)+short('roster','诸宫','hall')+short('schemeOpen','宫斗','book',-1)}
+      ${short('profile','个人','person')+short('profile','人际','fan',1)+short('roster','诸宫','hall')+short('retinueOpen','宫人','flower')+short('schemeOpen','宫斗','book',-1)}
       ${b('nextTurn','入夜','btn main')}
     </div>
   </section>`
@@ -120,7 +123,7 @@ function rollCall(c,h,listOnly=false,invite=false){
   return `<div class="residents">${ordered.map(r=>{
     const self=r.i===me,f=d.links[me][r.i]
     const person=d.people[r.i]
-    const tag=person.dead?'已故':confined(d,r.i)?'禁足':self?'自己':listOnly?match(r,rows[me]):relation(f)
+    const tag=person.dead?'已故':cold(d,r.i)?'冷宫':confined(d,r.i)?'禁足':self?'自己':listOnly?match(r,rows[me]):relation(f)
     const sub=listOnly?address(r):[r.place.split(' · ')[0],match(r,rows[me])].filter(Boolean).join(' · ')
     return b(self?'profile':invite?'sendTo':'neighbor',
       `<span class="miniature">${head(c,r)}</span><span class="neighborInfo">
@@ -153,7 +156,7 @@ export function neighborView(c,i){
   const other=d.people[i]
   const also=condition(d,other)
   const status=[other.dead?'已故':also.pregnant?'有孕':also.recovering?'小产静养':also.postpartum?'产后调养':'',
-    other.gains[1]<0?'容貌受损':'',confined(d,i)?'禁足余 '+(other.banUntil-d.turn)+' 旬':''].filter(Boolean)
+    other.gains[1]<0?'容貌受损':'',confined(d,i)?(cold(d,i)?'冷宫余 ':'禁足余 ')+(other.banUntil-d.turn)+' 旬':''].filter(Boolean)
   const blocked=other.dead?'故人已逝。':confined(d,i)||confined(d,me)?'禁足期间不便走动。':''
   const canCall=!blocked&&d.ap>0&&!state.seen.includes(i)
   const caption=blocked?blocked:d.ap===0?'本旬行动已用尽。':state.seen.includes(i)?'本旬已递过话。':'登门或下帖之后，见了面才能交谈。'

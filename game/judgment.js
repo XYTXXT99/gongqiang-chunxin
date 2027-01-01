@@ -1,6 +1,7 @@
-import {moveHeart} from './heart.js?v=1000'
-import {fineOf} from './traits.js?v=1000'
-import {prestige,standing,lower} from './rank.js?v=1000'
+import {moveHeart} from './heart.js?v=1100'
+import {fineOf} from './traits.js?v=1100'
+import {prestige,standing,lower} from './rank.js?v=1100'
+import {householdStaff,exile} from './retinue.js?v=1100'
 
 // 按 audience.js 中的皇帝次序。看不看得出、看出来后肯不肯护短、
 // 真要问罪时罚得多重，分开判断。口谕分别对应存疑、偏护、问罪。
@@ -108,7 +109,11 @@ function punish(h,d,r,weight){
   if(loss){
     notes.push('降为'+lower(h,d,r.i,loss,'涉案获罪，有失宫仪'))
   }
-  if(grade>=2){
+  if(grade===4){
+    exile(h,d,r.i)
+    p.at=-1
+    notes.push('移居冷宫 '+(p.banUntil-d.turn)+' 旬（含本旬）')
+  }else if(grade>=2){
     p.banUntil=Math.max(p.banUntil||0,d.turn+grade+1)
     p.at=-1
     notes.push('禁足 '+(p.banUntil-d.turn)+' 旬（含本旬）')
@@ -151,7 +156,17 @@ export function judge(h,d,k,choice){
     d.links[actor][w.i]=d.links[w.i][actor]=value
     lines.push(w.name+(ally?'替她美言':'请旨严查')+'「'+(ally?intercede:insist)[w.nature]+'」')
   }
-  if(defense===1&&!witness?.ally)lines.push('殿里静了片刻，无人作保。')
+  // The attendant can vouch for her mistress, not invent an alibi. Her
+  // intervention never erases the evidence or rules out a severe sentence.
+  const maid=householdStaff(h,d,actor)[0]
+  const support=maid&&maid.loyalty>=75&&maid.stats[2]>=45
+  if(support){
+    help+=(witness?.ally?3:6)+maid.stats[1]/20
+    lines.push('贴身宫女'+maid.name+'跪了下来。「'+[
+      '求陛下许奴婢取来那日的值事簿，与证词一一核对。','奴婢跟了主子这些日子，愿以身作保。',
+      '主子急得话都说不全了，求陛下再听她说一句。','主子有错，奴婢也有失察之罪，求陛下开恩。'
+    ][defense]+'」')
+  }else if(defense===1&&!witness?.ally)lines.push('殿里静了片刻，无人作保。')
   const petition=petitionOf(h,d,k)
   if(petition)lines.push(t.name+(petition>0?'请求彻查。':'开口求情。'))
   else if(target===h.me&&!b.dead)lines.push(t.name+'只把知道的事说了一遍。')
@@ -164,7 +179,7 @@ export function judge(h,d,k,choice){
   const skill=(stats[4]-500)/40+r.e.response*4
   const charm=(stats[3]-500)/60+standing(a)/6
   const style=h.world.king.style[[1,0,3,2][defense]]
-  const argument=[skill+25-evidence*.38,help>0?9:-7,charm*.6,0][defense]+style*3
+  const argument=[skill+25-evidence*.38,witness?.ally||support?9:-7,charm*.6,0][defense]+style*3
   const burden=20+evidence*.86+king.strict+petition*9+repeat*5-
     argument-help-favor*.13-elder*.06
   const finish=(verdict,quote,result)=>{

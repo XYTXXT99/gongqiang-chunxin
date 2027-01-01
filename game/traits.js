@@ -20,7 +20,7 @@ export const positives = [
   gift('diligence','勤学不倦','才艺','练习才艺所得 +20%',{practiceRate:.2}),
   gift('radiance','明眸善睐','交际','入宫时受关注度 +6',{attentionBonus:6}),
   gift('courtesy','知书达礼','交际','初见太后时好感 +5',{dowagerFavor:5}),
-  gift('kindness','宽厚待下','交际','贴身宫女代买跑腿费少 3 两',{attendantLoyalty:6}),
+  gift('kindness','宽厚待下','交际','宫女初始忠诚 +6，代买跑腿费少 3 两',{attendantLoyalty:6}),
   gift('tact','善解人意','交际','探望他人所得好感 +20%',{visitRate:.2}),
   gift('thrift','精打细算','处世','日常采买开销 −15%',{purchaseRate:-.15}),
   gift('reserve','谨言慎行','处世','流言、进谗与离间造成的损失 −20%',{rumorLossRate:-.2}),
