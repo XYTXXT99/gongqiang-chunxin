@@ -1,5 +1,5 @@
 // Offline resources are scoped to this game. Never touch saves or sibling sites.
-const BUILD = '300'
+const BUILD = '400'
 const ROOT = self.registration.scope
 const PREFIX = 'gongqiang-chunxin:' + new URL(ROOT).pathname + ':'
 const CACHE = PREFIX + BUILD
@@ -7,7 +7,7 @@ const asset = path => new URL(path, ROOT).href
 const HOME = asset('./?v=' + BUILD)
 const shell = [
   HOME,
-  ...['app.js', 'character.js', 'traits.js', 'selection.js', 'audience.js', 'palace.js', 'palace.css', 'storage.js', 'update.js', 'style.css', 'song.woff']
+  ...['app.js', 'character.js', 'traits.js', 'exchanges.js', 'life.js', 'chamber.js', 'chamber.css', 'selection.js', 'audience.js', 'palace.js', 'palace.css', 'storage.js', 'update.js', 'style.css', 'song.woff']
     .map(name => asset('game/' + name + '?v=' + BUILD)),
   ...['cover.webp','cover-tall.webp','brand.webp','room.webp','city.webp','register.webp','P01.webp']
     .map(name => asset('game/art/' + name))

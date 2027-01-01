@@ -1,10 +1,11 @@
-import {bows, performances, mine, courtOf, artMark, results, halls} from './selection.js?v=300'
-import {family, picture, attributes} from './character.js?v=300'
-import {effectsOf,traitsOf} from './traits.js?v=300'
+import {bows, performances, mine, courtOf, artMark, results} from './selection.js?v=400'
+import {family, picture, attributes} from './character.js?v=400'
+import {encounters} from './exchanges.js?v=400'
+import {effectsOf,fineOf} from './traits.js?v=400'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const art=(type,n)=>'assets/portraits/'+type+'/'+String(n).padStart(3,'0')+'.png'
-const portraitOf=(c,row)=>row.entry.slot===-1?picture(c):art('consorts',row.entry.face)
+export const portraitOf=(c,row)=>row.entry.slot===-1?picture(c):art('consorts',row.entry.face)
 const scene=(n,time='day')=>'assets/scenes/S'+String(n).padStart(2,'0')+'/spring-'+time+'.png'
 const button=(id,text,style='btn main',v=0)=>`<button class="${style}" data-do="${id}" data-v="${v}">${text}</button>`
 const quote=t=>'「'+t+'」'
@@ -21,21 +22,15 @@ const waits=[
   ['把廊下的空位让了半个给你。','往里站些。日头晒到你脸上了。'],
   ['弯下腰，揉了揉脚踝。','赶明儿再叫我来，我可不穿这双鞋了。']
 ]
-const rooms=[
-  '窗边搁着两盆才发芽的兰草。领路的宫人取下腰间的钥匙，双手交到你跟前。',
-  '东窗正对一架藤萝。窗闩有些涩，宫人替你推了两回，才把窗支起来。',
-  '西窗底下堆着刚送来的箱笼，你一眼便认出了家里那只掉漆的小匣子。',
-  '绕过廊下的水缸，才见后殿的门。屋子不大，桌上那壶茶倒还温着。'
-]
 
 function lineOfTalent(c){
   const e=mine(c.selection), mark=artMark(c,e)
   return artLines[e.moves[1]][mark>=6.75?2:mark<3.95?0:1]
 }
 const impression=v=>v<4.35?0:v>=6.26?2:1
-function options(xs,grid=false){
+function options(xs,grid=false,action='answer'){
   return `<div class="answers${grid?' fours':''}">${xs.map((x,i)=>
-    button('answer',`<span>${x.text}</span>${x.hint?`<small>${x.hint}</small>`:''}`,'answer',i)).join('')}</div>`
+    button(action,`<span>${x.text}</span>${x.hint?`<small>${x.hint}</small>`:''}`,'answer',i)).join('')}</div>`
 }
 function stageLayout(s,who,src,lead,title,line,controls,custom=false) {
   return `<div class="cast">
@@ -53,7 +48,7 @@ const speech=text=>'<p class="lineSpoken">'+quote(text)+'</p>'
 export function renderPalace(c){
   const s=c.selection, world=courtOf(s), {king,mother,question}=world
   const emperor=art('emperors',s.king.face), elder=art('dowagers',s.mother.face)
-  const a=effectsOf(c).stats
+  const a=s.precise?fineOf(c):effectsOf(c).stats
   let html='', title='明衡殿', bg=scene(2)
   const intro=mine(s)
   if(s.step===0){
@@ -81,8 +76,15 @@ export function renderPalace(c){
       const last=question.speaker==='king'?'皇帝':'太后'
       const reply=last==='皇帝'?king.after[impression(self.royal)]:mother.after[impression(self.senior)]
       const lead=`退到廊下，耳边还响着${last}方才那句${quote(reply)}`
-      const line=`<p class="aside">${esc(neighbor.name)}${w[0]}</p>${speech(w[1])}`
-      html=stageLayout(s,neighbor.name,portraitOf(c,neighbor),lead,'廊下候旨',line,strip(button('proclaim','上前听旨')))
+      let line=`<p class="aside">${esc(neighbor.name)}${w[0]}</p>${speech(w[1])}`
+      let controls=strip(button('proclaim','上前听旨'))
+      if(s.gate){
+        const ev=encounters[s.gate.event],choice=ev.options[s.gate.choice]
+        line=choice?`<p class="lineSpoken">${esc(choice.after)}</p>`:
+          `<p class="lineSpoken">${esc(ev.text.replaceAll('{她}',neighbor.name))}</p>`
+        if(!choice)controls=options(ev.options,false,'gate')
+      }
+      html=stageLayout(s,neighbor.name,portraitOf(c,neighbor),lead,'廊下候旨',line,controls)
     }else if(s.step===4){
       bg=scene(admitted?2:19);title=admitted?'宣旨':'承晖门'
       const hint=admitted?(count===1?'长长的一卷名册，内侍只念了一个名字。':
@@ -92,15 +94,6 @@ export function renderPalace(c){
         `<p class="award">赐花归家</p><p>姑姑将绢花别在你襟前，替你把花瓣理了理。「回去吧，家里该等急了。」</p>`
       html=stageLayout(s,c.name,picture(c),hint,admitted?'留牌初封':'唱名已毕',edict,
         strip(announceBook()+(admitted?button('settle','随旨入宫'):button('retry','再试一局'))),!!c.custom)
-    }else{
-      bg=scene(self.scene);title=halls[self.palace]
-      const peers=accepted.filter(r=>r!==self&&r.palace===self.palace)
-      const pair=peers.length?`同宫还有${peers.map(r=>esc(r.name)).join('、')}。`:
-        self.alone?'整座宫只住你一位。':'其余几处还空着。'
-      const impressionLines=['太后那边只照例问了姓名，再没捎话来。','太后让人照例送来了两匹宫绸。','太后记着你，特地添了一柄白玉梳。']
-      html=stageLayout(s,c.name+' · '+self.rank,picture(c),rooms[self.wing]+' '+pair,'初入宫门',
-        `<p class="abode">${self.place}</p><p class="favor">初始荣宠 <b>${self.honor}</b></p><p class="narration">${impressionLines[impression(self.senior)]}</p>`,
-        strip(announceBook()+button('save','保存进度'))+`<small class="nextSeason">轻点名牌可看自己的名笺</small>`,!!c.custom)
     }
   }
   return {title,bg,html}
@@ -108,7 +101,7 @@ export function renderPalace(c){
 
 // Only publicly announced entries appear in the register. No disposition,
 // examiner score, hidden traits or evaluation of another entrant are displayed.
-function head(c,row){
+export function head(c,row){
   if(row.entry.slot===-1)return `<img src="${esc(picture(c,true))}" alt="">`
   const n=row.entry.face-1
   return `<i style="--col:${n%10};--row:${Math.floor(n/10)}"></i>`
@@ -124,15 +117,5 @@ export function visitor(c,n){
   const r=results(c).accepted.find(row=>row.index===n)
   if(!r) throw Error('名册上没有此人。')
   return {name:r.name,body:`<img class="visitor" src="${esc(portraitOf(c,r))}" alt="${esc(r.name)}"><p class="visitorLine">${r.rank}　·　${r.place}</p>`,
-    footer:strip(button('register','返回名册','btn sub')+(r.entry.slot===-1?button('profile','我的名笺') : ''))}
-}
-
-export function ownProfile(c){
-  const e=effectsOf(c), me=results(c).self
-  const gifts=traitsOf(c)
-  return `<div class="dossier">
-    <p>${esc(c.name)}　${c.age} 岁　·　${family(c)}</p>
-    <p>${me.rank?me.rank+'　'+me.place+'　荣宠 '+me.honor:'赐花归家'}</p>
-    <div class="summaryStats">${attributes.map((a,i)=>`<span>${a} <b>${e.stats[i]}</b></span>`).join('')}</div>
-    <h3>人物特质</h3>${gifts.map(g=>`<div class="giftRow"><b>${g.name}</b><small>${g.detail}</small></div>`).join('')||'<p>暂无特质</p>'}</div>`
+    footer:strip(button('register','返回名册','btn sub')+(r.entry.slot===-1?button('profile','个人资料') : ''))}
 }

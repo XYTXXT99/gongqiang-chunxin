@@ -1,6 +1,7 @@
-import {roll, makeCandidate, drawCourt, validate} from './character.js?v=300'
-import {effectsOf} from './traits.js?v=300'
-import {kings,mothers,questions} from './audience.js?v=300'
+import {roll, makeCandidate, drawCourt, validate} from './character.js?v=400'
+import {encounters} from './exchanges.js?v=400'
+import {effectsOf,fineOf} from './traits.js?v=400'
+import {kings,mothers,questions} from './audience.js?v=400'
 
 // The only random draws happen when the court is created, before any decision.
 // Replay uses the same court, the same turns of luck and the same order of presentation.
@@ -31,7 +32,7 @@ function shuffled(n){
   return a
 }
 function npcPick(list,p,style){
-  const stats=effectsOf(p).stats
+  const stats=fineOf(p).map(v=>v/100)
   const values=list.map(q=>stats[q.skill]*.75+(q.style===style?1.4:0)+Math.random()*2.5)
   return values.indexOf(Math.max(...values))
 }
@@ -55,7 +56,8 @@ export function startSelection(c,again=false){
   })
   entrants.splice(roll(entrants.length+1),0,{slot:-1,face:0,nature:-1,moves:[]})
   // No pre-existing consorts. The household opens on the first proclamation.
-  return {version:1,step:0,q,year:roll(reigns.length),mood:Math.random(),rooms:shuffled(halls.length),
+  const gate=Math.random()<.75?{event:choose(encounters.map((e,i)=>e.when==='gate'?i:-1).filter(i=>i>=0)),choice:-1}:null
+  return {version:1,precise:true,gate,step:0,q,year:roll(reigns.length),mood:Math.random(),rooms:shuffled(halls.length),
     king:{id:roll(kings.length),face:roll(20)+1,age:18+roll(9),who:roll(princes.length),health:3+roll(6)},
     mother:{id:roll(mothers.length),face:roll(20)+1,who:roll(elders.length)},
     entrants:entrants.map(p=>({...p,dice:seq(8).map(()=>Math.random())}))}
@@ -69,24 +71,35 @@ const idOf=s=>s.entrants.findIndex(e=>e.slot===-1)
 export const mine=s=>s.entrants[idOf(s)]
 export function advance(c,move){
   const s=c.selection, index=idOf(s)
-  if(s.step>=5) return s
+  if(s.step>=5 || s.step===3&&s.gate?.choice===-1) return s
   if(s.step===4 && !results(c).self.rank)return s
   if(s.step<3 && (!Number.isInteger(move)||move<0||move>=[3,4,3][s.step]))return s
   const entrants=s.entrants.map((e,i)=>i!==index||s.step>=3?e:{...e,moves:e.moves.concat(move)})
   return {...s,step:s.step+1,entrants}
 }
 
+// A chance encounter is saved before the player answers it. Its effects are
+// social only and never change admission, exam rolls, rank or housing.
+export function gateChoice(c,n){
+  const s=c.selection
+  if(s.step!==3||s.gate?.choice!==-1||!encounters[s.gate.event].options[n])return s
+  return {...s,gate:{...s.gate,choice:n}}
+}
+export function scores(p,session){
+  return session.precise?fineOf(p).map(v=>v/100):effectsOf(p).stats
+}
 function standing(p){
   if(p.job===2) return 2.2
   if(p.job===3) return 4.1
   if(p.job===4) return 5.4
   return 8.6-(p.rank-1)*.76-[0,.55,.35][p.birth]
 }
-export function artMark(p,entry){
+export function artMark(p,entry,session=p.selection){
   const e=effectsOf(p)
+  const a=scores(p,session)
   const slot=performances[entry.moves[1]].skill
   const stage=(entry.dice[1]-.5)*1.7
-  return clamp(.9*e.stats[slot]+.1*e.stats[2]+e.performance+stage)
+  return clamp(.9*a[slot]+.1*a[2]+e.performance+stage)
 }
 const weighted=(f,w)=>f.reduce((total,v,i)=>total+v*w[i],0)/w.reduce((a,b)=>a+b,0)
 const bond=n=>n<.08?-1.38:n>.92?1.44:(n-.5)*1.18
@@ -96,10 +109,10 @@ export function assess(p,entry,session){
   const {king,mother,question}=courtOf(session)
   const [walk,act,answer]=entry.moves
   const pose=bows[walk], dance=performances[act], reply=question.options[answer]
-  const e=effectsOf(p), a=e.stats, d=entry.dice
+  const e=effectsOf(p), a=scores(p,session), d=entry.dice
   const luck=(a[5]-5)*.085 + (d[0]-.5)*1.28
   const face=clamp(a[1]*.78+a[3]*.22)
-  const art=artMark(p,entry)
+  const art=artMark(p,entry,session)
   const house=standing(p)
   const etiquette=clamp(.52*a[2]+.36*a[pose.skill]+.12*a[0]+e.etiquette+(d[2]-.5)*1.35)
   const response=clamp(.53*a[reply.skill]+.27*a[4]+.20*a[3]+e.response+(d[3]-.5)*1.4)
@@ -149,7 +162,7 @@ export function results(c){
     const p=entry.slot===-1?c:{...c.court[entry.slot],name:entry.name}
     return {entry,index:i,name:p.name,age:p.age,nature:natures[entry.nature],...assess(p,entry,s)}
   })
-  const cutoff=5.07-king.many*.91+(s.mood-.5)*.88
+  const cutoff=(s.precise?5.51:5.07)-king.many*.91+(s.mood-.5)*.88
   const limit=king.many===-1 ? 1+Math.floor(s.mood*5) : king.many===1 ? 18 : 13+Math.floor((king.many+.5)*4)
   const byPreference=[...list].sort((a,b)=>b.preference-a.preference||b.entry.dice[6]-a.entry.dice[6])
   const accepted=byPreference.filter((r,i)=>i===0||i<limit && r.preference>=cutoff)
@@ -166,6 +179,7 @@ export function labelOf(c){
   const s=c.selection
   if(!s)return c.stage==='done'?'待选':'创建中'
   if(s.step<=3)return ['行礼','献艺','应答','候旨'][s.step]
+  if(c.life)return results(c).self.rank+' · '+(Math.floor((c.life.turn+6)%36/3)+1)+'月'+['上','中','下'][c.life.turn%3]+'旬'
   return results(c).self.rank||'归家'
 }
 
@@ -196,7 +210,10 @@ export function restoreCharacter(raw){
     return {slot:r.slot,name:own?undefined:r.name,face:own?0:r.face,nature:own?-1:r.nature,moves:r.moves,dice:r.dice}
   })
   if(!entrants.some(r=>r.slot===-1)||!unique(entrants.map(r=>r.slot))||!unique(entrants.map(r=>r.face)))invalid()
-  c.selection={version:1,step:s.step,q:s.q,year:s.year,mood:s.mood,rooms:s.rooms,
+  const g=s.gate
+  if(g!=null && (!inRange(g.event,encounters.length)||encounters[g.event].when!=='gate'||
+    !inRange(g.choice+1,4)||s.step<3&&g.choice!==-1||s.step>3&&g.choice===-1))invalid()
+  c.selection={version:1,precise:s.precise===true,gate:g?{event:g.event,choice:g.choice}:null,step:s.step,q:s.q,year:s.year,mood:s.mood,rooms:s.rooms,
     king:{id:k.id,age:k.age,who:k.who,face:k.face,health:k.health},mother:{id:m.id,who:m.who,face:m.face},entrants}
   if(s.step===5&&!results(c).self.rank)invalid()
   return c

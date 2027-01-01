@@ -1,4 +1,4 @@
-import { positives, hiddenTraits, rollHidden, assignConsortTraits, fitChoices, ordinaryCount, traitLimit, familyTrait } from './traits.js?v=300'
+import { positives, hiddenTraits, rollHidden, assignConsortTraits, fitChoices, ordinaryCount, traitLimit, familyTrait } from './traits.js?v=400'
 export const portraits = '海棠照水 金铃逐风 春山初见 霁月流光 紫藤晚照 丹阙惊鸿 杏雨初晴 沧海明珠 墨竹疏影 绛雪凝香'.split(' ')
 export const attributes = '体质 容貌 气质 魅力 心计 福缘 音律 舞艺 才学 刺绣'.split(' ')
 export const grades = [
@@ -22,6 +22,25 @@ export const randomName = () => pick('谢沈顾宋裴叶柳崔程周陆林萧阮
   pick('听澜 云舒 惜月 昭华 念卿 令仪 芷兰 如初 晚棠 清辞 怀瑾 亦柔 凝霜 明珠 疏影 青芜 予安 书音 玉笙 绾宁 婉清 锦书 知微 宜春 千雪 汀兰 舒窈 星晚 栖迟 清禾 玉容 清歌 寄秋 初晴 月白 照影 瑶光 灵犀 幼薇 昭宁 云岫 嘉言 采薇 芙蕖 芸 嫣 楹 照 绾 芷'.split(' '))
 
 const jobs = ['文官','武职','民女','富商之女','异国贡女']
+// Saves keep these indices. Append new towns without moving existing entries.
+export const towns=[
+  {name:'上京',region:'京城'}, {name:'清河',region:'近畿'}, {name:'怀安',region:'近畿'},
+  {name:'临川',region:'江南'}, {name:'吴兴',region:'江南'}, {name:'宣州',region:'江南'},
+  {name:'青州',region:'海东'}, {name:'汝阳',region:'中原'}, {name:'荆陵',region:'湖广'},
+  {name:'锦城',region:'西蜀'}, {name:'南宁',region:'岭南'}, {name:'雁门',region:'北境'},
+  {name:'云麓',region:'西陲'}, {name:'乌弋国',region:'西域'}, {name:'扶余国',region:'塞外'},
+  {name:'明珠国',region:'南海'}
+]
+export function townOf(p){return towns[p.town]}
+const domestic=[0,0,0,1,1,2,2,3,3,4,4,5,6,7,7,8,9,10,11,12]
+const homelands=[
+  [...domestic,0,1,2,7], [...domestic,11,11,12,12], domestic, [...domestic,3,4,6,8,9], [13,14,15]
+]
+function roots(job,draw=roll){
+  const pool=homelands[job]
+  return pool[draw(pool.length)]
+}
+const drawTails=(draw=roll)=>base.map(()=>draw(100))
 export const family = c => c.job<2 ? ranks[c.rank-1]+'品'+jobs[c.job]+births[c.birth]
   : c.job===2 && c.birth===2 ? '平民养女' : jobs[c.job]
 export const cost = 2
@@ -35,7 +54,7 @@ export function drawFamily(previous){
     next={job,rank:job<2?1+roll(9):0,birth:job<2?pick([0,0,0,1,1,2]):0}
   } while(previous && family(previous)===family(next))
   const [min,max]=range(next)
-  const result={...next,budget:min+roll(max-min+1)}
+  const result={...next,town:roots(next.job),budget:min+roll(max-min+1)}
   if(previous?.traits) result.traits=fitChoices({...previous,...next})
   return result
 }
@@ -45,7 +64,7 @@ export function story(c){
   if(c.job===4) return '使团明早便要回国。今夜，你又听见了驿馆里的故乡小调。'
   if(c.birth===2) return '养母替你理好衣襟，忽然说起接你进门那天，也是这样的春雨。'
   if(c.birth===1) return '正院备了整整两箱衣裳。你只把生母绣的那只香囊贴身收好。'
-  if(c.job===1) return c.rank<=3?'父亲领兵在外，送你进京的，是跟了他十年的老副将。':'从前听惯了校场的鼓声。进京第一夜，窗外只有檐铃在响。'
+  if(c.job===1) return c.rank<=3?'父亲领兵在外，送你来应选的，是跟了他十年的老副将。':'从前听惯了校场的鼓声。应选前一夜，窗外只有檐铃在响。'
   return c.rank<=3?'拜帖堆了半案。父亲一张也没拆，只叫你早些歇下。':'父亲校了半辈子的书，落笔写你名字时，偏偏洇了一滴墨。'
 }
 
@@ -61,7 +80,7 @@ export function allocate(c){
 }
 function rollPerson(familyData,old){
   const gifts=old ? {traits:[...old.traits],hidden:[...old.hidden]} : assignConsortTraits(familyData)
-  const p={name:randomName(),age:18+roll(9),...familyData,...gifts}
+  const p={name:randomName(),age:18+roll(9),...familyData,...gifts,tails:drawTails()}
   allocate(p)
   return p
 }
@@ -92,7 +111,7 @@ export function makeCandidate(c,index){
 }
 export function fresh(){
   const name=randomName()
-  return {version:3,name,age:18,...drawFamily(),face:1,custom:null,
+  return {version:4,name,age:18,...drawFamily(),tails:drawTails(),face:1,custom:null,
     locked:false,stats:[...base],traits:[],hidden:rollHidden(),court:drawCourt(name),stage:'edit',tab:0}
 }
 export function randomize(c){
@@ -115,12 +134,27 @@ function profile(p,isCandidate){
   if(!p || typeof p.name!=='string' || p.name.length>16 || (isCandidate && !validName(p.name)) ||
     !within(p.age,18,isCandidate?26:35) || !within(p.job,0,4) || !(p.job<2?within(p.rank,1,9):p.rank===0) ||
     !within(p.birth,0,2) || (p.job>=2 && p.birth!==0 && !(p.job===2&&p.birth===2)) ||
+    !homelands[p.job].includes(p.town) || !Array.isArray(p.tails) || p.tails.length!==base.length ||
+    !p.tails.every(n=>within(n,0,99)) ||
     !within(p.budget,...range(p)) || !validGifts(p) || !Array.isArray(p.stats) || p.stats.length!==base.length ||
     !p.stats.every((n,i)=>within(n,base[i],8)) || left(p)<0)invalid()
-  const {name,age,job,rank,birth,budget,stats,traits,hidden}=p
-  return {name,age,job,rank,birth,budget,stats:[...stats],traits:[...traits],hidden:[...hidden]}
+  const {name,age,job,rank,birth,town,budget,stats,tails,traits,hidden}=p
+  return {name,age,job,rank,birth,town,budget,stats:[...stats],tails:[...tails],traits:[...traits],hidden:[...hidden]}
 }
 export const validateCandidate=p=>profile(p,true)
+
+// Give old portraits a stable birthplace and ten remainders, even when loading
+// the same unmodified manual slot twice. Never reroll the original court or dice.
+function withDetails(p,index){
+  if(typeof p?.name!=='string'||p.name.length>16||!within(p.job,0,4))invalid()
+  let state=index+1
+  for(const char of p.name)state=(state*131+char.codePointAt(0))>>>0
+  const draw=n=>{
+    state=(Math.imul(state,1664525)+1013904223)>>>0
+    return Math.floor(state*n/4294967296)
+  }
+  return {...p,town:roots(p.job,draw),tails:drawTails(draw)}
+}
 
 // Older saves retain their family and hidden draw. If the new six-place limit
 // binds, refund the last selected traits by removing them from the point bill.
@@ -128,20 +162,24 @@ function migrate(c){
   if(c?.version===1){
     if(!within(c.job,0,2)||!within(c.rank,1,9)||!within(c.trait,-1,5))invalid()
     const [lo,hi]=range(c)
-    return {...c,version:3,rank:c.job===2?0:c.rank,budget:(lo+hi)/2,
+    return {...withDetails(c,100),version:4,rank:c.job===2?0:c.rank,budget:(lo+hi)/2,
       traits:c.trait<0?[]:[c.trait],hidden:[],court:drawCourt(c.name)}
   }
   if(c?.version===2){
     if(!validGifts(c,true) || !Array.isArray(c.court) || c.court.length!==100 ||
        !c.court.every(p=>validGifts(p,true) && p.traits.length<=2))invalid()
-    return {...c,version:3,traits:fitChoices(c),court:drawCourt(c.name,c.court)}
+    return {...withDetails(c,100),version:4,traits:fitChoices(c),court:drawCourt(c.name,c.court)}
+  }
+  if(c?.version===3){
+    if(!Array.isArray(c.court)||c.court.length!==100)invalid()
+    return {...withDetails(c,100),version:4,court:c.court.map(withDetails)}
   }
   return c
 }
 export function validate(raw){
   if(typeof raw?.name!=='string')invalid()
   const c=migrate(raw)
-  if(!c || c.version!==3 || !['edit','done'].includes(c.stage) || !within(c.tab,0,3) ||
+  if(!c || c.version!==4 || !['edit','done'].includes(c.stage) || !within(c.tab,0,3) ||
     (c.stage==='done' && !validName(c.name)) || !within(c.face,1,10) || typeof c.locked!=='boolean' ||
     !Array.isArray(c.court) || c.court.length!==100 ||
     (c.custom!==null && !(typeof c.custom==='string' && c.custom.length<=1600000 &&

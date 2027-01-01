@@ -1,0 +1,191 @@
+/* A silk panel in the sleeping chamber, using the player's chosen lacquer set. */
+.homeTown{display:flex;align-items:center;gap:1em;color:var(--muted);font-size:.9em;margin:.3em 0}
+.homeTown span{color:var(--accent);letter-spacing:.13em}
+.abilities>.homeTown{font-size:.8em;margin:0}
+.statName small{display:block;font-variant-numeric:tabular-nums;color:var(--muted)}
+.atHome .onstage{animation:none!important}
+.atHome .chamber{
+  min-height:0;align-self:center;max-height:100%;padding:clamp(18px,3.1vh,44px) clamp(21px,3.1vw,54px);
+  overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  background:linear-gradient(128deg,color-mix(in srgb,var(--paper) 97%,transparent),color-mix(in srgb,var(--paper) 91%,transparent) 67%,color-mix(in srgb,var(--shade) 95%,transparent))
+}
+.chamber:before{width:29%;opacity:.14}
+.roomDate,.roomNumbers,.seals,.quick,.roomFoot,.snippet,.biotop,.lineDetail,.skillRow>div:first-child,.traitValue{display:flex;align-items:center}
+.roomDate{gap:1em;letter-spacing:.045em;padding-bottom:.7em;border-bottom:1px solid var(--line)}
+.roomDate strong{font-size:1.1em;color:var(--accent)}
+.roomDate>span,.roomNumbers{color:var(--muted);font-size:.92em}
+.roomIcon{display:block;flex:none;width:1.7em;height:1.7em;background:var(--symbol) center/contain no-repeat}
+.seals{margin-left:auto;gap:.08em}
+.seals .roomIcon{width:1.08em;height:1.08em}
+.seals small{font-size:.82em;color:var(--accent);margin-right:.38em}
+.roomNumbers{justify-content:space-evenly;gap:1em;margin:1em 0;letter-spacing:.08em}
+.roomNumbers b{color:var(--ink);font-size:1.1em;margin-left:.26em}
+.roomNumbers span+span:before{content:'';display:inline-block;height:1em;width:1px;background:var(--line);vertical-align:middle;position:relative;left:-2.6vw}
+.routines{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.78em 2.15%}
+.routine{
+  min-height:4em;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:.6em .1em;gap:.17em;border:1px solid var(--line);border-radius:3px;
+  background:linear-gradient(172deg,var(--light) 15%,var(--tint));
+  box-shadow:inset 0 0 0 2px var(--paper),0 1px 2px #482b2213
+}
+.routine b{color:var(--accent);font-size:1.09em;letter-spacing:.18em;text-indent:.18em}
+.routine small{font-size:.76em}
+.routine:before,.routine:after{content:'';position:absolute;width:.44em;height:.44em;border:1px solid var(--gold);opacity:.68}
+.routine:before{left:3px;top:3px;border-bottom:none;border-right:none}
+.routine:after{right:3px;bottom:3px;border-top:none;border-left:none}
+.routine:disabled{opacity:.53}
+@media(hover:hover){.routine:enabled:hover,.visitChoices button:hover{background-color:var(--shade);border-color:var(--gold)}}
+.snippet{
+  font-size:.85em;gap:.65em;width:100%;color:var(--muted);letter-spacing:.02em;
+  margin:1.25em 0 .8em;padding:.87em .35em;border-block:1px solid var(--line);line-height:1.42
+}
+.snippet span{color:var(--accent);font-size:1.05em;letter-spacing:.1em}
+.snippet em{font-style:normal;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.roomFoot{justify-content:space-between;gap:.38em}
+.roomFoot .btn{width:31%;min-height:38px;font-size:1em}
+.quick{gap:.14em;letter-spacing:.06em;padding:.33em 0;min-height:40px;font-size:.9em;color:var(--accent)}
+/* The personal book has a persistent strip of tabs. Only its leaf scrolls. */
+#overlay:is([data-kind=profile],[data-kind=neighbor],[data-kind=roster]){width:min(93%,1100px)}
+#overlay:is([data-kind=profile],[data-kind=neighbor]) .window{
+  height:min(83vh,720px);padding:clamp(12px,2.5vh,28px) 3.4% clamp(10px,2.7vh,30px)
+}
+#overlay:is([data-kind=profile],[data-kind=neighbor]) #windowContent{flex:1;overflow:hidden;padding:.56em 0 0}
+#overlay:is([data-kind=profile],[data-kind=neighbor]) .windowHead h2{font-size:1.24em;letter-spacing:.08em}
+.folio,.visitPage{height:100%;display:grid;grid-template-columns:minmax(0,64fr) minmax(0,36fr);grid-template-rows:auto minmax(0,1fr);column-gap:1.5%}
+.chapters{display:flex;gap:.44em;grid-column:1/-1;margin-bottom:.8em}
+.chapters .tab{font-size:1em;min-height:36px;max-height:52px}
+.leaf{padding:.08em .65em .5em .35em}
+.wideFolio .leaf{grid-column:1/-1}
+.silhouette{isolation:isolate;position:relative;align-self:stretch;min-height:0;overflow:hidden;border-radius:4px}
+.silhouette:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(closest-side at 55% 58%,var(--line),transparent);opacity:.7}
+.silhouette img{width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 3px 6px #42281717)}
+.particulars{display:flex;flex-direction:column;gap:.73em;min-height:100%;justify-content:space-evenly;line-height:1.5}
+.biotop{justify-content:space-between;color:var(--muted);padding:0 0 .6em;border-bottom:1px solid var(--line)}
+.biotop b{color:var(--accent);margin-left:.22em;font-weight:600}
+.lineDetail{gap:1em;align-items:baseline}
+.lineDetail small{font-size:.94em;flex:none;letter-spacing:.14em;color:var(--muted)}
+.lineDetail span{font-size:.88em;line-height:1.75}
+.measure{display:grid;grid-template-columns:repeat(2,1fr);gap:.46em 8%;border-block:1px solid var(--line);padding:.8em 0}
+.traitValue{gap:.52em;white-space:nowrap}
+.traitValue span{color:var(--muted)}
+.traitValue b{font-size:.93em;color:var(--accent)}
+.traitValue em{font-style:normal;font-variant-numeric:tabular-nums;letter-spacing:.04em;margin-left:auto}
+.giftsPage>.giftRow{padding:.9em 0}
+.giftsPage>.giftRow:first-of-type{margin-top:.65em}
+.giftRow span{flex:none}
+.giftRow span small{margin-left:.3em}
+.learning{display:flex;flex-direction:column;justify-content:space-around;min-height:100%;gap:1em}
+.skillRow>div:first-child{justify-content:space-between}
+.skillRow b,.meetingNote,.visitBody b{color:var(--accent)}
+.inkBar{height:5px;overflow:hidden;margin:.42em 0 .2em;background:var(--line);border-radius:10px}
+.inkBar span{display:block;height:100%;background:linear-gradient(to right,var(--gold),var(--accent));border-radius:10px}
+.residents{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6em}
+.residents .listed{gap:.54em;padding-right:.62em}
+.neighborInfo{display:flex;align-items:flex-start;flex-direction:column;text-align:left;gap:.3em;overflow-wrap:anywhere}
+.neighborInfo b{font-size:.89em}
+.bond{flex:none;margin-left:auto;font-size:.78em;color:var(--accent)}
+.bond.cold{color:#637a92}
+[data-theme="2"] .bond.cold{color:#a9c7db}
+.quiet{margin:10% auto;text-align:center;color:var(--muted);line-height:2.2}
+.daybook h3{margin:.9em 0 .2em;font-size:1em}
+.daybook h3:first-child{margin-top:0}
+.record{display:flex;gap:.85em;padding:.6em 0;line-height:1.6;border-bottom:1px solid var(--line);font-size:.92em}
+.record span{flex:none;color:var(--muted)}
+.visitPage{grid-template-rows:minmax(0,1fr);padding-top:.55em}
+.visitBody{display:flex;flex-direction:column;gap:.9em;padding:.24em .62em .25em .28em}
+.visitBody>p:first-of-type,.meetingNote{font-size:.92em}
+.visitBody>*{flex:none}
+.meetingNote{letter-spacing:.03em;line-height:1.62}
+.spoken{font-size:1.12em;line-height:1.85;border-block:1px solid var(--line);padding:.72em 0}
+.visitChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.58em}
+.visitChoices .choice{min-height:2.65em;letter-spacing:.08em}
+[data-kind=neighbor] .storyBar{margin-top:.35em;padding-top:.44em;border-top:1px solid var(--line)}
+@media(max-width:900px){
+  .residents{grid-template-columns:1fr}
+}
+@media(orientation:landscape) and (max-height:590px){
+  .atHome .chamber{padding:clamp(10px,3.15vh,17px) 2.55vw;font-size:clamp(14px,3.96vh,17px)}
+  .roomDate{padding-bottom:.36em;gap:.7em}
+  .roomNumbers{margin:.61em 0}
+  .routine{min-height:3.44em;padding:.25em .1em}
+  .routines{gap:.51em 2%}
+  .snippet{margin:.72em 0 .44em;padding:.48em .32em}
+  .roomFoot .btn{min-height:35px}
+  .quick{min-height:36px}
+  #overlay:is([data-kind=profile],[data-kind=neighbor]) .window{height:calc(var(--h) - var(--safeT) - var(--safeB) - 12px);padding:7px 3.1% 9px}
+  #overlay:is([data-kind=profile],[data-kind=neighbor]) #windowContent{padding-top:.32em}
+  #overlay:is([data-kind=profile],[data-kind=neighbor]) .windowHead{min-height:36px;padding-bottom:2px}
+  .folio,.visitPage{font-size:clamp(14px,4.1vh,17px)}
+  .chapters{margin-bottom:.36em}
+  .chapters .tab{min-height:32px;max-height:37px}
+  .particulars{gap:.3em;line-height:1.38}
+  .biotop{padding-bottom:.32em}
+  .measure{padding:.44em 0;gap:.31em 8%}
+  .leaf{padding-bottom:.12em}
+  .giftRow{padding:.4em 0}
+  .giftsPage>.giftRow{padding:.46em 0}
+  .visitBody{gap:.52em}
+  .visitChoices{gap:.45em}
+  .visitChoices .choice{min-height:2.25em}
+  .spoken{line-height:1.62;padding:.5em 0}
+  [data-kind=neighbor] .storyBar{margin-top:.22em;padding-top:.22em}
+  [data-kind=neighbor] .storyBar .btn{min-height:34px}
+  .abilities>.homeTown{margin:0}
+}
+@media(orientation:portrait){
+  #selection.atHome{grid-template-rows:42% minmax(0,1fr)}
+  .atHome .chamber{align-self:stretch;display:flex;flex-direction:column;justify-content:space-evenly;padding:1.6vh 4.3%;gap:.62em}
+  .chamber>*{flex:none}
+  .roomDate{gap:.44em;letter-spacing:0;font-size:.9em;padding-bottom:.64em}
+  .seals small{margin-right:.12em}
+  .seals .roomIcon{width:.91em;height:.91em}
+  .roomNumbers{margin:.1em 0}
+  .roomNumbers span+span:before{left:-5vw}
+  .routines{gap:.64em 1.8%}
+  .routine{min-height:3.8em}
+  .routine b{font-size:1em}
+  .routine small{font-size:.74em}
+  .snippet{margin:.12em 0;padding:.67em .22em}
+  .quick{flex-direction:column;font-size:.84em;padding:.15em;min-width:3.2em}
+  .roomFoot .btn{width:39%}
+  #overlay:is([data-kind=profile],[data-kind=neighbor]) .window{height:min(calc(var(--h) - var(--safeT) - var(--safeB) - 28px),890px);padding:10px 4% 14px}
+  .folio{grid-template-columns:100%;grid-template-rows:auto minmax(110px,32%) minmax(0,1fr)}
+  .folio.wideFolio{grid-template-rows:auto minmax(0,1fr)}
+  .chapters{gap:.22em;margin-bottom:.35em}
+  .chapters .tab{font-size:.92em;letter-spacing:.06em}
+  .silhouette{grid-column:1;grid-row:2}
+  .silhouette img{height:166%;object-position:center top}
+  .leaf{padding:.56em .18em .18em}
+  .particulars{gap:.55em;font-size:.97em}
+  .biotop{font-size:.92em}
+  .traitValue{gap:.36em;font-size:.94em}
+  .giftRow span small{display:none}
+  .visitPage{grid-template-columns:100%;grid-template-rows:37% minmax(0,1fr)}
+  .visitPage .silhouette{grid-row:1}
+  .visitBody{gap:.72em;padding:.7em .22em .25em}
+  .visitBody .spoken{font-size:1.06em;line-height:1.63}
+  .residents .listed{gap:.44em;padding-right:.3em}
+  .bond{font-size:.74em}
+}
+@media(orientation:portrait) and (max-height:725px){
+  #selection.atHome{grid-template-rows:34% minmax(0,1fr)}
+  .atHome .chamber{gap:.45em;font-size:15px}
+  .routine{min-height:3.35em;padding:.42em 0}
+  .folio:not(.wideFolio){grid-template-rows:auto 25% minmax(0,1fr)}
+  .visitPage{grid-template-rows:29% minmax(0,1fr)}
+}
+@media(max-width:360px){
+  .measure{gap:.4em 4%}
+  .roomDate,.traitValue{font-size:.84em}
+  .particulars{font-size:.9em}
+  .seals .roomIcon{width:.74em;height:.74em}
+}
+
+.spoken>small{display:block;font-size:.78em;margin-bottom:.38em}
+.atHome .speaker{max-width:96%;white-space:normal}
+@media(orientation:landscape) and (max-height:420px){
+  .visitPage{padding-top:.06em}
+  .visitBody{gap:.36em}
+  .spoken{line-height:1.45;padding:.32em 0}
+  .spoken>small{margin-bottom:.2em}
+}

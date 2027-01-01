@@ -1,17 +1,17 @@
 // Keep the order stable: save files refer to selectable traits by index.
 const gift = (id,name,group,detail,bonus) => ({id,name,group,detail,bonus})
 export const positives = [
-  gift('memory','过目不忘','才艺','才学判定 +1',{stat:8}),
+  gift('memory','过目不忘','才艺','才学 +100',{stat:8}),
   gift('sociable','长袖善舞','交际','与妃嫔初识时好感 +4',{firstFriendship:4}),
-  gift('insight','玲珑心窍','处世','心计判定 +1',{stat:4}),
-  gift('beauty','天生丽质','天资','容貌判定 +1',{stat:1}),
-  gift('vitality','身强体健','天资','体质判定 +1',{stat:0}),
-  gift('fortune','福星高照','天资','福缘判定 +1',{stat:5}),
-  gift('grace','仪态万方','天资','气质判定 +1',{stat:2}),
-  gift('charm','顾盼生辉','天资','魅力判定 +1',{stat:3}),
-  gift('music','琴心妙韵','才艺','音律判定 +1',{stat:6}),
-  gift('dance','翩若惊鸿','才艺','舞艺判定 +1',{stat:7}),
-  gift('needle','巧夺天工','才艺','刺绣判定 +1',{stat:9}),
+  gift('insight','玲珑心窍','处世','心计 +100',{stat:4}),
+  gift('beauty','天生丽质','天资','容貌 +100',{stat:1}),
+  gift('vitality','身强体健','天资','体质 +100',{stat:0}),
+  gift('fortune','福星高照','天资','福缘 +100',{stat:5}),
+  gift('grace','仪态万方','天资','气质 +100',{stat:2}),
+  gift('charm','顾盼生辉','天资','魅力 +100',{stat:3}),
+  gift('music','琴心妙韵','才艺','音律 +100',{stat:6}),
+  gift('dance','翩若惊鸿','才艺','舞艺 +100',{stat:7}),
+  gift('needle','巧夺天工','才艺','刺绣 +100',{stat:9}),
   gift('diligence','勤学不倦','才艺','练习才艺所得 +20%',{practiceRate:.2}),
   gift('radiance','明眸善睐','交际','入宫时受关注度 +6',{attentionBonus:6}),
   gift('courtesy','知书达礼','交际','初见太后时好感 +5',{dowagerFavor:5}),
@@ -54,7 +54,10 @@ export const hiddenTraits = [
   gift('wasteful','挥金如土','隐性','日常采买开销 +25%',{purchaseRate:.25}),
   gift('gossip','口无遮拦','隐性','流言造成的声望损失 +25%',{rumorLossRate:.25}),
   gift('gifted','触类旁通','隐性','练习才艺所得 +15%',{practiceRate:.15}),
-  gift('lazy','三日打鱼','隐性','练习才艺所得 −15%',{practiceRate:-.15})
+  gift('lazy','三日打鱼','隐性','练习才艺所得 −15%',{practiceRate:-.15}),
+  gift('frail','体弱多病','隐性','体质 −60',{offset:[0,-60]}),
+  gift('awkward','举止拘谨','隐性','气质 −50',{offset:[2,-50]}),
+  gift('offkey','不谙音律','隐性','音律 −40',{offset:[6,-40]})
 ]
 const origins={
   humble:gift('humble','家世低微','出身','入宫时受关注度 −8',{attentionBonus:-8}),
@@ -79,7 +82,8 @@ const exclusive=[
   ['subfertility','fertility'],['lightSleep','earlyBird'],['sensitive','peace'],
   ['hesitant','silverTongue','composure'],['stiff','untamed'],['remote','sociable'],
   ['fright','poise'],['gossip','reserve'],['gifted','lazy'],['lazy','diligence'],
-  ['wasteful','thrift'],['wasteful','frugal'],['restless','composure']
+  ['wasteful','thrift'],['wasteful','frugal'],['restless','composure'],
+  ['frail','vitality'],['awkward','grace'],['awkward','ease'],['offkey','music']
 ]
 const clashes=(a,b)=>exclusive.some(group=>group.includes(a)&&group.includes(b))
 function accepts(active,t){
@@ -144,13 +148,14 @@ export function assignConsortTraits(c={}){
 // Stats show the final check value. Rate fields are multipliers, all other bonuses additive.
 export function effectsOf(c){
   const stats=Array.from({length:10},(_,i)=>c.stats?.[i]??(i<6?3:1))
-  const e={stats,attentionBonus:0,firstFriendship:0,dowagerFavor:0,attendantLoyalty:0,
+  const e={stats,offsets:stats.map(()=>0),attentionBonus:0,firstFriendship:0,dowagerFavor:0,attendantLoyalty:0,
     practiceRate:1,visitRate:1,purchaseRate:1,rumorLossRate:1,restRate:1,silver:0,
     fertilityRate:1,fertilityCap:1,nightEnergy:0,letterMood:0,neglectLossRate:1,
     etiquette:0,response:0,performance:0}
   for(const {bonus} of traitsOf(c)){
     for(const [key,value] of Object.entries(bonus)){
       if(key==='stat')stats[value]++
+      else if(key==='offset')e.offsets[value[0]]+=value[1]
       else if(key==='fertilityCap')e.fertilityCap=Math.min(e.fertilityCap,value)
       else e[key]+=value
     }
@@ -159,10 +164,22 @@ export function effectsOf(c){
   return e
 }
 
+// The editor spends whole ranks. Remainders, partial penalties and later
+// practice apply only after the rank has been converted to its full value.
+export function fineOf(p,gains=[]){
+  const {stats,offsets}=effectsOf(p)
+  return stats.map((rank,i)=>{
+    const value=rank*100+(p.tails?.[i]??0)+offsets[i]+(gains[i]??0)
+    return Math.min(999,Math.max(0,Math.floor(value)))
+  })
+}
+
 export function pregnancyChance(c,emperor,visits){
   if(!Number.isFinite(visits) || visits<1) return 0
-  const a=effectsOf(c), b=effectsOf(emperor)
-  const perVisit=Math.min(.35, (.015+.012*a.stats[0]+.009*b.stats[0])*a.fertilityRate)
+  const a=effectsOf(c)
+  const health=fineOf(c,c.gains)[0]/100
+  const royalHealth=fineOf(emperor,emperor.gains)[0]/100
+  const perVisit=Math.min(.35, (.015+.012*health+.009*royalHealth)*a.fertilityRate)
   const total=1-(1-perVisit)**Math.floor(visits)
   return a.fertilityCap*total
 }

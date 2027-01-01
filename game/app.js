@@ -1,10 +1,12 @@
-import { listSaves, readSave, writeSave, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=300'
-import { portraits, attributes, grades, story, drawFamily, cost, base, two, picture, family,
-  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=300'
-import { positives, effectsOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=300'
-import { startSelection, advance, restoreCharacter, labelOf } from './selection.js?v=300'
-import { renderPalace, registerOf, visitor, ownProfile } from './palace.js?v=300'
-import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=300'
+import { listSaves, readSave, writeSave, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=400'
+import { portraits, attributes, townOf, story, drawFamily, cost, base, two, picture, family,
+  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=400'
+import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=400'
+import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=400'
+import { restoreGame, begin, act } from './life.js?v=400'
+import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=400'
+import { renderPalace, registerOf, visitor } from './palace.js?v=400'
+import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=400'
 
 const $ = s => document.querySelector(s)
 const root = document.documentElement, overlay=$('#overlay'), confirmBox=$('#confirm')
@@ -16,6 +18,7 @@ const setPref = (k,v) => { try { localStorage.setItem('cx.'+k,v) } catch {} }
 const themeNames = ['玉兰朱砂','青瓷听雨','玄夜鎏金']
 const skinParts = {main:'04_主按钮',sub:'05_副按钮',plate:'03_姓名牌',flower:'15_花饰',rule:'11_分隔纹样',
   back:'18_返回',close:'19_关闭',arrow:'20_翻页',save:'28_存档',book:'25_卷宗',gear:'29_设置',
+  person:'24_人物',hall:'22_宫殿',fan:'21_团扇',filled:'38_行动点满',empty:'37_行动点空',
   minus:'35_减少',plus:'36_增加',chosen:'33_选定印',tab:'16_页签',active:'17_页签选中'}
 function theme(n) {
   root.dataset.theme=n
@@ -162,9 +165,10 @@ function showEditor(keepScroll=false){
   $('#selection').hidden=!active
   $('#editor').classList.toggle('inCourt',active)
   $('#editor').classList.toggle('finished',done && !active)
-  $('#editor').setAttribute('aria-label',active?'初次选秀':'自定义主控')
+  $('#editor').setAttribute('aria-label',c.life?'寝宫':active?'初次选秀':'自定义主控')
   if(active){
-    const {title,bg,html}=renderPalace(c)
+    const {title,bg,html}=c.life?renderChamber(c):renderPalace(c)
+    $('#selection').classList.toggle('atHome',!!c.life&&!c.life.event)
     $('#screenTitle').textContent=title
     $('.scene').style.backgroundImage='linear-gradient(0deg,#31141155,transparent 68%),url("'+bg+'"),url("game/art/room.webp")'
     $('#selection').innerHTML=html
@@ -202,6 +206,7 @@ function identity(){
   <section class="lineage">
     <div class="origin"><span>家世</span><strong>${family(c)}</strong>
       ${button('reroll','重抽家世','link')}</div>
+    <div class="homeTown"><span>家乡</span>${townOf(c).name}　·　${townOf(c).region}</div>
     <p>${story(c)}</p>
     <div class="allowance"><span>可分配 <b>${c.budget}</b> 点</span>
       ${familyTrait(c)?'<small>'+familyTrait(c).name+' · '+familyTrait(c).detail+'</small>':''}
@@ -234,19 +239,20 @@ function faces(){
 }
 function points() {return `<span class="points">余 <strong>${left(c)}</strong> / ${c.budget} 点</span>`}
 function abilities(){
-  const stats=effectsOf(c).stats
+  const stats=effectsOf(c).stats, fine=fineOf(c)
   return `<div class="abilities">
     <div class="tools">${points()}<div class="spacer"></div>${button('reset','重置','link')+button('allocate','随机加点','link')}</div>
+    <div class="homeTown"><span>家乡</span>${townOf(c).name} · ${townOf(c).region}</div>
     <div class="stats">${attributes.map((s,i)=>{
       const val=c.stats[i], min=base[i]
       return `<div class="stat">
-        <div class="statName"><b>${s}</b><small>${grades[i][val-1]}</small></div>
+        <div class="statName"><b>${s}</b><small>${fine[i]}</small></div>
         ${button('minus','','circle minus',i,`aria-label="减少${s}" ${val===min?'disabled':''}`)}
         <strong>${val}${stats[i]>val?'<sup class="boost">+1</sup>':''}</strong>
         ${button('plus','','circle plus',i,`aria-label="增加${s}" ${val===8||left(c)===0?'disabled':''}`)}
       </div>`
     }).join('')}</div>
-    <div class="footnote">每项可加至 8 点 · 特质另计加成</div>
+    <div class="footnote">每级 100 点，小字为计入特质后的实际数值。</div>
   </div>`
 }
 function talents(){
@@ -285,6 +291,7 @@ async function finish(){
 }
 async function playMove(n){
   c.selection=advance(c,n)
+  if(c.selection.step===5&&!c.life)c.life=begin(c)
   changed(false)
   await flush()
 }
@@ -348,12 +355,12 @@ async function loadSlot(slot,rev){
     else await refreshHome()
     return note('存档已更改，请重新选择。',true)
   }
-  const data=restoreCharacter(entry.data)
+  const data=restoreGame(entry.data)
   if(slot && (autoRev||c) && !(await ask('读取存档','读取「'+nameOf(data)+'」将替换当前自动进度，所有手动档不变。','读取'))) return
   if(c) await flush()
   if(overlay.open) closeModal()
   present(data)
-  if(slot || entry.data.version<3) schedule()
+  if(slot || entry.data.version<4) schedule()
   note(slot?'已读取'+entryName(slot):'已续上回')
 }
 const device=window.frameElement?.id==='installed-game'?window.frameElement:null
@@ -411,7 +418,7 @@ async function importFile(file){
     new Set(input.entries.map(e=>e.slot)).size!==input.entries.length)
     throw new Error('备份中存在无效或重复的存档位。')
   const list=input.entries.map(({slot,updatedAt,data})=>{
-    const cleaned=restoreCharacter(data)
+    const cleaned=restoreGame(data)
     return {slot,updatedAt,data:cleaned,summary:summary(cleaned)}
   })
   if(c) await flush()
@@ -455,8 +462,25 @@ async function importPicture(file){
 // Keep the dialogue usable if a portrait hasn't been cached yet.
 document.addEventListener('error',event=>{
   const image=event.target
-  if(image.tagName==='IMG' && image.closest('.onstage,.visitor')) image.hidden=true
+  if(image.tagName==='IMG' && image.closest('.onstage,.visitor,.silhouette')) image.hidden=true
 },true)
+function profile(page=0){
+  const v=profileView(c,page)
+  modal('profile',v.title,v.body)
+}
+function neighbor(i,feedback){
+  const v=neighborView(c,i,feedback)
+  modal('neighbor',v.title,v.body,v.foot)
+}
+async function turn(action,n){
+  if(action==='next'&&c.life.ap>0&&!await ask('结束本旬','还剩 '+c.life.ap+' 点行动。要歇下，等下一旬再做打算吗？','结束本旬'))return
+  const info=act(c,action,n)
+  if(overlay.open)closeModal()
+  changed(false)
+  if(info.quote)neighbor(info.peer,info)
+  else if(!c.life.event&&info.message)note(info.message)
+  await flush()
+}
 function chooseFace(n){c.face=n;c.custom=null;changed()}
 const actions={
   new:start,home,continue:()=>loadSlot(0,autoRev),load:()=>openBank('load'),save:()=>openBank('save'),
@@ -466,7 +490,11 @@ const actions={
   motion:()=>{setPref('still',root.classList.toggle('still')?'1':'0');settings()},
   export:exportFile,import:()=>$('#backup').click(),
   enter:finish,answer:playMove,proclaim:()=>playMove(),settle:()=>playMove(),retry,
-  profile:()=>modal('profile','我的名笺',ownProfile(c)),
+  profile,neighbor:i=>neighbor(i),visits:()=>profile(1),
+  activity:n=>turn('do',n),interact:n=>turn('visit',{peer:Math.floor(n/10),kind:n%10}),
+  resolve:n=>turn('resolve',n),nextTurn:()=>turn('next'),
+  gate:async n=>{c.selection=gateChoice(c,n);changed(false);await flush()},
+  roster:()=>modal('roster','诸宫名册',roster(c)),
   register:()=>modal('register','留牌名册',registerOf(c)),
   lady:n=>{const v=visitor(c,n);modal('lady',v.name,v.body,v.footer)},
   tab,finish,edit:()=>{c.stage='edit';changed(false)},
