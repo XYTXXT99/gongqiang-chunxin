@@ -1,6 +1,6 @@
 // Update checks never read or rewrite character records. The game owns save/leave policy.
-export const VERSION = '0.4.0'
-const BUILD = 400
+export const VERSION = '0.5.0'
+const BUILD = 500
 let status = '当前版本 ' + VERSION
 let config = {}, started = false, ongoing = null, navigating = false
 let registration

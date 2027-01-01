@@ -62,8 +62,8 @@
 .listedName{font-size:.92em;overflow-wrap:anywhere}
 .listedName small{display:block;line-height:1.5;margin-top:.35em;font-size:.85em}
 .miniature{flex:none;width:3.3em;height:3.85em;overflow:hidden;background:var(--shade)}
-.miniature i,.miniature img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;object-position:top center}
-.miniature i{background:url(art/register.webp) no-repeat;background-size:1000% 1000%;background-position:calc(var(--col) * 100% / 9) calc(var(--row) * 100% / 9)}
+.miniature img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;object-position:top center}
+
 .visitor{display:block;max-width:100%;height:min(calc(var(--h) - var(--safeT) - var(--safeB) - 210px),680px);object-fit:contain;margin:.35em auto}
 .visitorLine{font-size:1em;color:var(--accent)}
 [data-kind=lady] .storyBar{margin-top:.4em}

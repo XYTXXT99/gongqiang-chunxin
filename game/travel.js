@@ -1,0 +1,104 @@
+import {places} from './outings.js?v=500'
+import {household,calendar,region,HOME,CITY,LAKE,HILL,calls,giftPrice,activityCost} from './life.js?v=500'
+import {greet,tiers,tier} from './exchanges.js?v=500'
+import {portraitOf} from './palace.js?v=500'
+import {highlight} from './journal.js?v=500'
+
+const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
+const b=(key,label,cls='link',n=0,extra='')=>`<button data-do="${key}" data-v="${n}" class="${cls}" ${extra}>${label}</button>`
+const scene=(id,t)=>'assets/scenes/S'+String(id).padStart(2,'0')+'/'+t.season+'-'+t.time+'.png'
+const landscapes={
+  [CITY]:{name:'宫城',map:'M01',pins:[
+    [LAKE,17,20],[7,49,16],[HILL,82,19],[8,18,51],[13,50,45],[11,83,49],[12,21,79],[HOME,50,78],[10,81,78]]},
+  [LAKE]:{name:'水苑',map:'M02',pins:[[5,24,21],[4,77,24],[0,60,49],[1,21,72],[CITY,80,77]]},
+  [HILL]:{name:'西山',map:'M03',pins:[[2,29,27],[9,75,23],[3,70,61],[CITY,37,78]]}
+}
+const nameOf=i=>i===HOME?'寝宫':i===13?'诸宫':i===LAKE?'江南水苑':i===HILL?'西山离宫':landscapes[i]?.name||places[i].name
+const status=(d,t,s)=>`<div class="journeyState"><span>${t.stamp}　${t.phase}</span><span>行动 <b>${d.ap}</b></span><span>精力 ${s.energy}</span><span>银两 ${s.silver}</span></div>`
+export function parentOf(at){return at===6?11:at===CITY?HOME:region(at)}
+function atlas(d,t,s){
+  const area=landscapes[d.at],url='assets/maps/'+area.map+'/'+t.season+'-'+t.time+'.png'
+  const nav=[CITY,LAKE,HILL].map(v=>b('go',landscapes[v].name,'mapTab'+(d.at===v?' shown':''),v,'aria-pressed="'+(d.at===v)+'"')).join('')
+  const mark=([v,x,y])=>b('go',nameOf(v)+(v<HOME?' ›':''),'pin'+(v<0?' routePin':''),v,`style="left:${x}%;top:${y}%"`)
+  const links=area.pins.filter(([v])=>v>=0).map(([v])=>b('go',nameOf(v),'gazetteItem',v)).join('')
+  const html=`<section class="atlas">
+    <div class="mapPaper">${status(d,t,s)}</div>
+    <div class="paintedMap" style="background-image:url('${url}')" aria-label="${area.name}地图">
+      ${area.pins.map(mark).join('')}
+    </div>
+    <div class="gazette paper"><strong>可去之处</strong><div>${links}</div></div>
+    <nav class="mapNav">${nav}${b('go','回寝宫','btn main',HOME)}</nav>
+  </section>`
+  return {title:area.name+'图',bg:url,html,layout:'atlas'}
+}
+function premises(d,t,s){
+  const at=d.at,p=places[at],ev=d.story&&p.events[d.story.id]
+  const choices=ev?ev.options:p.actions,poor=s.energy<activityCost||!d.ap
+  const opts=choices.map((a,k)=>{
+    const fee=a.effect?.silver<0?'　'+(-a.effect.silver)+' 两':''
+    const blocked=!ev&&(poor||s.silver+(a.effect?.silver||0)<0)
+    return b(ev?'story':'explore',`<span>${a.label}</span><small>${fee}</small>`,'answer',k,blocked?'disabled':'')
+  }).join('')
+  const inner=at===11?b('go','入内 · 绣春堂 ›','answer innerDoor',6):
+    at===13?b('roster','前往各宫拜访 ›','answer innerDoor'):''
+  const budget=poor?d.ap?'精力不足，可回宫休息。':'本旬的行动已经用完。':'每次用 1 点行动、'+activityCost+' 点精力'
+  const summary=d.news?`<p class="travelReport">${highlight(d.news)}</p>`:`<p class="description">${p.intro}</p>`
+  return {title:p.name,bg:scene(p.scene,t),layout:'site',html:
+    `<div class="vista"><span class="hanging">${p.name}</span></div>
+    <section class="paper script sitePaper">${status(d,t,s)}
+      <div class="scriptText">${ev?`<p class="description">${ev.text}</p>`:summary}</div>
+      <div class="answers">${ev?'':inner}${opts}</div>
+      ${ev?'<small class="walkPrice">顺手处置，不另耗行动</small>':
+        `<small class="walkPrice">${budget}</small>
+        <div class="storyBar">${b('go',at===6?'回尚衣局':'回'+landscapes[region(at)].name+'图','btn sub',parentOf(at))+b('go','回寝宫','btn main',HOME)}</div>`}
+    </section>`}
+}
+const traces=['案上的琴还没收，弦上搭着一方帕子。','她刚练过舞，鬓边还有些细汗。','案上摊着书，书页间夹了支簪子。','她搁下绣绷，指尖还绕着根线。','她才睡醒，发髻还没挽好。','太医前脚刚走，案上留着脉案。','她刚从外头回来，还没顾上换衣裳。','才从别处串门回来，茶都没来得及喝。']
+function visit(c,h,t){
+  const d=c.life,tr=d.trip,{peer:i,phase,invite}=tr
+  const r=h.rows[i],own=h.rows[h.me],me=d.people[h.me]
+  const rel=d.links[h.me][i],name=esc(r.name)
+  const spot=invite?own:r,chapel=spot.place.split(' · ')[0]
+  const heading=invite?'下帖相邀':'登门拜访'
+  const home=phase==='gate'||phase==='out'||phase==='no'
+  const room=phase==='met'||phase==='done'?spot.scene:invite?own.scene:11
+  let words='',actions=''
+  if(phase==='gate'){
+    const cost=invite?3:8
+    const detail=invite?'宫人备好了素笺，可请她来你的寝宫坐坐。':'宫门前，一个小宫女迎出来，等着替你通报。'
+    const block=d.ap===0?'本旬的行动已用完。':me.seen.includes(i)?'本旬已递过话。':me.energy<cost?'精力不足。':''
+    words=`<p class="description">${detail}</p><p class="narration">${block||'用 1 点行动、'+cost+' 点精力。若未见到她，也要花这趟工夫。'}</p>`
+    actions=b('dismiss','返回','btn sub')+(block?'':b('knock',invite?'送出请帖':'请她通传','btn main'))
+  }else if(home){
+    const where=places[tr.spot]?.name
+    const out=where?'听说是去'+where+'了。':'去别宫串门了。'
+    const refusal=rel<0?'她说近来不便相见，改日再说。':invite?'她叫人回了礼，说手头有事，今日不得空。':'她今日有些倦了，吩咐不见客。'
+    words=`<p class="description">${phase==='out'?'「真不巧，才刚出了门。'+out+'」':'「'+refusal+'」'}</p>`
+    actions=b('dismiss','回寝宫','btn main')
+  }else if(phase==='met'){
+    const hint=invite?'脚步声到了门口。你起身迎她，宫人正好奉上新茶。':traces[d.people[i].last]||'她叫人搬了把椅子来。'
+    const greeting=invite?(rel>=30?'还想着去找你呢，帖子就先到了。':rel<0?'难得你请，有话直说吧。':'让你久等了。'):greet(r.nature,rel)
+    words=`<p class="narration">${hint}</p><p class="spoken">「${greeting}」</p>`
+    actions=`<div class="conversation">${calls.map((label,j)=>{
+      if(j===4&&rel>=0)return ''
+      const price=j===1?giftPrice(own):j===5?8:0
+      return b('talk',label+(price?' · '+price+'两':''),'choice'+(j===6?' reproach':''),j,me.silver<price?'disabled':'')
+    }).join('')}</div>${b('dismiss',invite?'送客':'告辞','link')}`
+  }else{
+    words=`<p class="spoken">「${esc(tr.quote)}」</p><p>${highlight(tr.result)}</p>`
+    actions=b('dismiss',invite?'送客':'回寝宫','btn main')
+  }
+  const portrait=home?'':`<div class="onstage"><img src="${esc(portraitOf(c,r))}" alt="${name}"></div>`
+  return {title:chapel,bg:scene(room===11&&(!home||invite)?9:room,t),layout:'call',html:
+    `<div class="cast">${portrait}<span class="speaker">${r.rank} · ${name}</span></div>
+    <section class="paper script audiencePaper">
+      <div class="actTitle"><span>${tiers[tier(rel)]}　${rel}</span><b>${heading}</b></div>
+      <div class="scriptText"><p class="caller">${r.place}　${name}</p>${words}</div>
+      <div class="${phase==='met'?'talking':'storyBar'}">${actions}</div>
+    </section>`}
+}
+export function renderTravel(c){
+  const h=household(c),d=c.life,t=calendar(d.turn,d.ap)
+  if(d.trip)return visit(c,h,t)
+  return (d.at<=CITY?atlas:premises)(d,t,d.people[h.me])
+}

@@ -1,7 +1,7 @@
-import {bows, performances, mine, courtOf, artMark, results} from './selection.js?v=400'
-import {family, picture, attributes} from './character.js?v=400'
-import {encounters} from './exchanges.js?v=400'
-import {effectsOf,fineOf} from './traits.js?v=400'
+import {bows, performances, mine, courtOf, artMark, results} from './selection.js?v=500'
+import {family, picture, attributes} from './character.js?v=500'
+import {encounters} from './exchanges.js?v=500'
+import {effectsOf,fineOf} from './traits.js?v=500'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const art=(type,n)=>'assets/portraits/'+type+'/'+String(n).padStart(3,'0')+'.png'
@@ -102,9 +102,7 @@ export function renderPalace(c){
 // Only publicly announced entries appear in the register. No disposition,
 // examiner score, hidden traits or evaluation of another entrant are displayed.
 export function head(c,row){
-  if(row.entry.slot===-1)return `<img src="${esc(picture(c,true))}" alt="">`
-  const n=row.entry.face-1
-  return `<i style="--col:${n%10};--row:${Math.floor(n/10)}"></i>`
+  return `<img class="portraitThumb" src="${esc(portraitOf(c,row))}" alt="" loading="lazy" decoding="async">`
 }
 export function registerOf(c){
   const {accepted}=results(c)

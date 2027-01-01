@@ -1,12 +1,13 @@
-import { listSaves, readSave, writeSave, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=400'
+import { listSaves, readSave, writeSave, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=500'
 import { portraits, attributes, townOf, story, drawFamily, cost, base, two, picture, family,
-  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=400'
-import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=400'
-import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=400'
-import { restoreGame, begin, act } from './life.js?v=400'
-import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=400'
-import { renderPalace, registerOf, visitor } from './palace.js?v=400'
-import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=400'
+  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=500'
+import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=500'
+import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=500'
+import { restoreGame, begin, act, HOME } from './life.js?v=500'
+import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=500'
+import { renderPalace, registerOf, visitor } from './palace.js?v=500'
+import { parentOf } from './travel.js?v=500'
+import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=500'
 
 const $ = s => document.querySelector(s)
 const root = document.documentElement, overlay=$('#overlay'), confirmBox=$('#confirm')
@@ -18,7 +19,7 @@ const setPref = (k,v) => { try { localStorage.setItem('cx.'+k,v) } catch {} }
 const themeNames = ['玉兰朱砂','青瓷听雨','玄夜鎏金']
 const skinParts = {main:'04_主按钮',sub:'05_副按钮',plate:'03_姓名牌',flower:'15_花饰',rule:'11_分隔纹样',
   back:'18_返回',close:'19_关闭',arrow:'20_翻页',save:'28_存档',book:'25_卷宗',gear:'29_设置',
-  person:'24_人物',hall:'22_宫殿',fan:'21_团扇',filled:'38_行动点满',empty:'37_行动点空',
+  pin:'39_地图签',person:'24_人物',hall:'22_宫殿',fan:'21_团扇',filled:'38_行动点满',empty:'37_行动点空',
   minus:'35_减少',plus:'36_增加',chosen:'33_选定印',tab:'16_页签',active:'17_页签选中'}
 function theme(n) {
   root.dataset.theme=n
@@ -161,17 +162,26 @@ function refreshFigure(){
 function showEditor(keepScroll=false){
   const done=c.stage==='done'
   const active=!!c.selection
+  const back=$('.head .back')
+  const nested=!!(c.life&&(c.life.trip||c.life.at!==HOME)&&!c.life.story&&!c.life.event)
+  back.dataset.do=nested?'backScene':'home'
+  back.title=nested?'返回':'返回首页'
+  back.setAttribute('aria-label',back.title)
   $('.desk').hidden=active
   $('#selection').hidden=!active
   $('#editor').classList.toggle('inCourt',active)
   $('#editor').classList.toggle('finished',done && !active)
   $('#editor').setAttribute('aria-label',c.life?'寝宫':active?'初次选秀':'自定义主控')
   if(active){
-    const {title,bg,html}=c.life?renderChamber(c):renderPalace(c)
-    $('#selection').classList.toggle('atHome',!!c.life&&!c.life.event)
+    const {title,bg,html,layout=''}=c.life?renderChamber(c):renderPalace(c)
+    $('#selection').dataset.view=layout
+    $('#selection').classList.toggle('atHome',!!c.life&&!c.life.event&&!layout)
     $('#screenTitle').textContent=title
     $('.scene').style.backgroundImage='linear-gradient(0deg,#31141155,transparent 68%),url("'+bg+'"),url("game/art/room.webp")'
     $('#selection').innerHTML=html
+    const plaque=$('#selection .speaker')
+    if(plaque && plaque.textContent.trim().length>11)plaque.classList.add('longName')
+    $('#selection').scrollTop=0
     return
   }
   $('.scene').style.backgroundImage=''
@@ -360,7 +370,7 @@ async function loadSlot(slot,rev){
   if(c) await flush()
   if(overlay.open) closeModal()
   present(data)
-  if(slot || entry.data.version<4) schedule()
+  if(slot || entry.data.version<4 || entry.data.life?.v===1) schedule()
   note(slot?'已读取'+entryName(slot):'已续上回')
 }
 const device=window.frameElement?.id==='installed-game'?window.frameElement:null
@@ -464,21 +474,21 @@ document.addEventListener('error',event=>{
   const image=event.target
   if(image.tagName==='IMG' && image.closest('.onstage,.visitor,.silhouette')) image.hidden=true
 },true)
-function profile(page=0){
-  const v=profileView(c,page)
+function profile(page=0,filter=0){
+  const v=profileView(c,page,filter)
   modal('profile',v.title,v.body)
 }
-function neighbor(i,feedback){
-  const v=neighborView(c,i,feedback)
+function neighbor(i){
+  const v=neighborView(c,i)
   modal('neighbor',v.title,v.body,v.foot)
 }
 async function turn(action,n){
   if(action==='next'&&c.life.ap>0&&!await ask('结束本旬','还剩 '+c.life.ap+' 点行动。要歇下，等下一旬再做打算吗？','结束本旬'))return
+  if(action==='talk'&&n===6&&!await ask('当众责难','当着旁人的面揭她的短，恐怕要结下深怨。仍要开口吗？','开口'))return
   const info=act(c,action,n)
   if(overlay.open)closeModal()
   changed(false)
-  if(info.quote)neighbor(info.peer,info)
-  else if(!c.life.event&&info.message)note(info.message)
+  if(!c.life.event&&info.message)note(info.message)
   await flush()
 }
 function chooseFace(n){c.face=n;c.custom=null;changed()}
@@ -490,8 +500,12 @@ const actions={
   motion:()=>{setPref('still',root.classList.toggle('still')?'1':'0');settings()},
   export:exportFile,import:()=>$('#backup').click(),
   enter:finish,answer:playMove,proclaim:()=>playMove(),settle:()=>playMove(),retry,
-  profile,neighbor:i=>neighbor(i),visits:()=>profile(1),
-  activity:n=>turn('do',n),interact:n=>turn('visit',{peer:Math.floor(n/10),kind:n%10}),
+  profile,neighbor,journal:n=>profile(4,n),
+  visits:()=>modal('roster','择人下帖',roster(c,true)),
+  activity:n=>turn('do',n),go:n=>turn('go',n),explore:n=>turn('explore',n),story:n=>turn('story',n),
+  walkTo:peer=>turn('call',{peer,invite:false}),sendTo:peer=>turn('call',{peer,invite:true}),
+  knock:()=>turn('knock'),talk:n=>turn('talk',n),dismiss:()=>turn('dismiss'),
+  backScene:()=>c.life.trip?turn('dismiss'):turn('go',parentOf(c.life.at)),
   resolve:n=>turn('resolve',n),nextTurn:()=>turn('next'),
   gate:async n=>{c.selection=gateChoice(c,n);changed(false);await flush()},
   roster:()=>modal('roster','诸宫名册',roster(c)),

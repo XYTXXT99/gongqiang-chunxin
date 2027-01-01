@@ -1,0 +1,54 @@
+import {calendar} from './life.js?v=500'
+
+const labels=['全部','日常','往来','耳闻','岁记']
+const empty=['还没有记下什么。','这段日子尚无日常记录。','近来还没人走动。','这几日倒没听到什么新鲜事。','新年到来时，会记下过去一年的进益与故交。']
+const study={音律:'练琴',舞艺:'习舞',才学:'读书',刺绣:'刺绣'}
+const escape=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
+const change=/((?:体质|容貌|气质|魅力|心计|福缘|音律|舞艺|才学|刺绣|精力|银两|情谊|荣宠|好感|威望|声望|心绪|亲近|好感度|情谊值|太后好感)\s*)?([+＋−－-])\s*(\d+(?:\.\d+)?[%％]?)/g
+
+// A backup may contain arbitrary text. Escape it before decorating the signed values.
+export function highlight(text){
+  return escape(text).replace(change,(_,label,sign,number)=>{
+    const positive=sign==='+'||sign==='＋'
+    const tone=parseFloat(number)===0?'same':positive?'gain':'loss'
+    return `<b class="journalChange ${tone}">${label||''}${positive?'+':'−'}${number}</b>`
+  })
+}
+
+// Fold adjacent practice notes for display only. The original entries remain available.
+function grouped(log){
+  const rows=[]
+  for(const entry of log){
+    const match=entry.kind===0 && entry.text.match(/\s(音律|舞艺|才学|刺绣)\s*[+＋]\s*(\d{1,3})$/)
+    const prev=rows[rows.length-1]
+    if(match && prev?.turn===entry.turn && prev.skill===match[1]){
+      prev.lines.push(entry.text)
+      prev.total+=Number(match[2])
+    }else{
+      rows.push({turn:entry.turn,kind:entry.kind,lines:[entry.text],
+        skill:match?match[1]:null,total:match?Number(match[2]):0})
+    }
+  }
+  return rows
+}
+
+function story({skill,total,lines}){
+  if(lines.length===1)return highlight(lines[0])
+  return `<details><summary>${study[skill]} ${lines.length} 次　${highlight(skill+' +'+total)}</summary>
+    ${lines.map(text=>`<p>${highlight(text)}</p>`).join('')}</details>`
+}
+
+export function journal(d,filter=0){
+  if(!Number.isInteger(filter)||filter<0||filter>4)filter=0
+  const nav=labels.map((label,i)=>`<button data-do="journal" data-v="${i}" aria-pressed="${i===filter}">${label}</button>`).join('')
+  const entries=filter===4?grouped(d.years):grouped(d.log.filter(row=>!filter||row.kind===filter-1))
+  let lastTurn=-1
+  const notes=entries.map(row=>{
+    const title=row.turn===lastTurn?'':`<h3>${filter===4?calendar(row.turn).stamp.split("12月")[0]+" · 岁末":calendar(row.turn).stamp}</h3>`
+    lastTurn=row.turn
+    const tag=filter?'':`<small class="journalKind">${labels[row.kind+1]}</small>`
+    return title+`<div class="journalEntry" data-category="${row.kind}">${tag}<div>${story(row)}</div></div>`
+  }).join('')
+  return `<section class="journal"><nav aria-label="近事分类">${nav}</nav>
+    ${notes||`<p class="journalBlank">${empty[filter]}</p>`}</section>`
+}

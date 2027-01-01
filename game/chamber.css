@@ -182,7 +182,7 @@
 }
 
 .spoken>small{display:block;font-size:.78em;margin-bottom:.38em}
-.atHome .speaker{max-width:96%;white-space:normal}
+
 @media(orientation:landscape) and (max-height:420px){
   .visitPage{padding-top:.06em}
   .visitBody{gap:.36em}

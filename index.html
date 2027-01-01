@@ -16,10 +16,12 @@
   <link rel="preload" href="game/art/cover.webp" media="(orientation:landscape)" as="image">
   <link rel="preload" href="game/art/cover-tall.webp" media="(orientation:portrait)" as="image">
   <link rel="preload" href="game/art/brand.webp" as="image">
-  <link rel="preload" href="game/song.woff?v=400" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="game/style.css?v=400">
-  <link rel="stylesheet" href="game/palace.css?v=400">
-  <link rel="stylesheet" href="game/chamber.css?v=400">
+  <link rel="preload" href="game/song.woff?v=500" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="game/style.css?v=500">
+  <link rel="stylesheet" href="game/palace.css?v=500">
+  <link rel="stylesheet" href="game/chamber.css?v=500">
+  <link rel="stylesheet" href="game/journal.css?v=500">
+  <link rel="stylesheet" href="game/travel.css?v=500">
 </head>
 <body>
   <main id="stage">
@@ -109,7 +111,7 @@
       screen.src=gameURL.href
       document.body.replaceChildren(screen)
     } else {
-      import('./game/app.js?v=400')
+      import('./game/app.js?v=500')
     }
   </script>
 </body>

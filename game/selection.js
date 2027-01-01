@@ -1,7 +1,7 @@
-import {roll, makeCandidate, drawCourt, validate} from './character.js?v=400'
-import {encounters} from './exchanges.js?v=400'
-import {effectsOf,fineOf} from './traits.js?v=400'
-import {kings,mothers,questions} from './audience.js?v=400'
+import {roll, makeCandidate, drawCourt, validate} from './character.js?v=500'
+import {encounters} from './exchanges.js?v=500'
+import {effectsOf,fineOf} from './traits.js?v=500'
+import {kings,mothers,questions} from './audience.js?v=500'
 
 // The only random draws happen when the court is created, before any decision.
 // Replay uses the same court, the same turns of luck and the same order of presentation.
