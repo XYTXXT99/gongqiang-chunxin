@@ -1,5 +1,10 @@
 // Keep the order stable: save files refer to selectable traits by index.
-const gift = (id,name,group,detail,bonus) => ({id,name,group,detail,bonus})
+// Leave old picks in place when loading, but never roll a dormant effect.
+const pendingIds = new Set(['kindness','reserve','peace','homesick','sensitive','gossip'])
+function gift(id,name,group,detail,bonus){
+  const pending=pendingIds.has(id)
+  return {id,name,group,detail:detail+(pending?'（暂未生效）':''),bonus,pending}
+}
 export const positives = [
   gift('memory','过目不忘','才艺','才学 +100',{stat:8}),
   gift('sociable','长袖善舞','交际','与妃嫔初识时好感 +4',{firstFriendship:4}),
@@ -125,7 +130,7 @@ export function rollHidden(c={}){
   const active=ordinary({...c,hidden:[]})
   const hidden=[]
   for(let n=0;n<count;n++){
-    const options=hiddenTraits.filter(t=>accepts(active,t))
+    const options=hiddenTraits.filter(t=>!t.pending&&accepts(active,t))
     if(!options.length)break
     const t=options[Math.floor(Math.random()*options.length)]
     hidden.push(t.id)
@@ -138,7 +143,7 @@ export function assignConsortTraits(c={}){
   const r=Math.random()
   const count=[.24,.48,.68,.83,.92,.97,1].findIndex(cut=>r<cut)
   for(let n=0;n<count;n++){
-    const options=positives.map((_,i)=>i).filter(i=>canPick(p,i))
+    const options=positives.map((_,i)=>i).filter(i=>!positives[i].pending&&canPick(p,i))
     if(!options.length) break
     p.traits.push(options[Math.floor(Math.random()*options.length)])
   }

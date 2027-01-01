@@ -15,7 +15,10 @@
 .nightScore span{color:var(--muted);font-size:.88em}
 .pregnantMark{text-align:center;color:var(--accent);font-size:1.32em;letter-spacing:.24em;text-indent:.24em}
 .lamplight .listen{width:100%;justify-content:center}
-.eveningCount{font-variant-numeric:tabular-nums}
+.eveningCount{font-variant-numeric:tabular-nums;flex-wrap:wrap;gap:.08em 1.2em}
+.eveningCount>span{white-space:nowrap}
+.eveningCount>span small{font-size:1.05em;margin-right:.5em;letter-spacing:.06em}
+@media (max-width:360px){.eveningCount{column-gap:.65em}}
 .roomDate strong,.roomDate>span{white-space:nowrap}
 #selection:is([data-view=lantern],[data-view=court]) .actTitle{gap:.3em}
 @media (orientation:landscape) and (max-height:560px){

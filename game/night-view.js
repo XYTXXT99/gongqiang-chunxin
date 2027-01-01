@@ -1,8 +1,8 @@
-import {portraitOf} from './palace.js?v=601'
-import {fineOf} from './traits.js?v=601'
-import {highlight} from './journal.js?v=601'
-import {evenings} from './lantern-lines.js?v=601'
-import {welcomes,arts,dateOf,audience,questionOf,replyGrade} from './lantern.js?v=601'
+import {portraitOf} from './palace.js?v=602'
+import {fineOf} from './traits.js?v=602'
+import {highlight} from './journal.js?v=602'
+import {evenings} from './lantern-lines.js?v=602'
+import {welcomes,arts,condition,dateOf,audience,questionOf,replyGrade} from './lantern.js?v=602'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const three=n=>String(n).padStart(3,'0')
@@ -35,10 +35,11 @@ export function courtView(c,h,t){
 
 function interruption(h,n){
   if(n.rival<0||n.first!==h.me)return ''
-  const r=h.rows[n.rival],where=r.place.split(' · ')[0]
-  const lure=['在廊下候着，手里捧了卷诗稿','拦在半道，说有桩急事要回禀','径直迎上去，请陛下到她宫里坐坐','托宫人送来一盅温汤','特意让人在水榭点亮了灯，隔着水唱曲'][r.nature]
-  const change=n.target===h.me?'皇帝只略停了停，仍往你这里来。':
+  const r=h.rows[n.rival],self=h.rows[h.me],where=r.place.split(' · ')[0]
+  const changed=r.palace===self.palace?'御辇在宫门口停了，内侍改往'+r.place.split(' · ')[1]+'传话去了。':
     '内侍都到门口了，又折了回去。御辇转往'+where+'。'
+  const lure=['在廊下候着，手里捧了卷诗稿','拦在半道，说有桩急事要回禀','径直迎上去，请陛下到她宫里坐坐','托宫人送来一盅温汤','特意让人在水榭点亮了灯，隔着水唱曲'][r.nature]
+  const change=n.target===h.me?'皇帝只略停了停，仍往你这里来。':changed
   return narration(esc(r.name)+lure+'。'+change)
 }
 const artNotes=[
@@ -76,7 +77,7 @@ export function nightView(c,h,t){
     }
     controls=next
   }else if(n.stage==='welcome'){
-    act='圣驾将至';messenger()
+    act=condition(d,p).pregnant?'圣驾来探':'圣驾将至';messenger()
     text=(caught?interruption(h,n):narration(mood.echo))+
       speech('陛下今晚来'+place+'。请您预备着。')
     controls=choices('welcome',welcomes)
@@ -95,18 +96,18 @@ export function nightView(c,h,t){
     act=n.companion?'灯下相伴':'侍寝已毕'
     text=n.art===4?narration('你替他续了半盏茶。两人闲说着话，竟听见窗外打了更。'):
       narration(artNotes[n.art][n.show])+speech(words.art[n.show])
-    text+=speech(words.parting[n.tone])+
+    text+=narration(n.companion?'又坐了片刻，帘外有人来请。':'灯花落了两回，帘外响起了轻轻的脚步声。')+speech(words.parting[n.tone])+
       `<p class="nightScore">${highlight('荣宠 '+(n.delta>=0?'+':'')+n.delta)}<span>现有 ${p.honor}</span></p>`
-    controls=bar(btn(p.confirmed===dateOf(d)?'pulse':'rise','天色将明'))
+    controls=bar(btn(p.confirmed===dateOf(d)?'pulse':'rise',n.companion?'送驾':'继续'))
   }else if(n.stage==='pulse'){
     act='太医请脉';who=self.rank+' · '+c.name;src=portraitOf(c,self);custom=!!c.custom
     bg=scene(7,t.season,true)
-    text=narration('太医在腕下垫了脉枕。换过一只手，又细细诊了片刻，方才起身作揖。')+
+    text=narration('过了些日子，太医来请平安脉。他换过一只手，又细细诊了片刻，方才起身作揖。')+
       speech('恭喜，确是喜脉。')+'<p class="pregnantMark">身怀有孕</p>'
     controls=next
   }
   if(d.news&&['alone','away','welcome'].includes(n.stage)){
     text='<div class="duskNote"><b>酉时</b><div>'+highlight(d.news)+'</div></div>'+text
   }
-  return {title,bg,layout:'lantern',html:figure(who,src,custom)+panel(n.stage==='pulse'?'天色将明':stamp,act,text,controls)}
+  return {title,bg,layout:'lantern',html:figure(who,src,custom)+panel(n.stage==='pulse'?'数日后':stamp,act,text,controls)}
 }

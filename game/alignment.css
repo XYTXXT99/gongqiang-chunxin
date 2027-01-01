@@ -149,3 +149,26 @@
   #selection .cast button.speaker:active{transform:translateX(-50%) scale(.98)}
   .atlas .mapPaper .journeyState{justify-content:space-around}
 }
+
+/* Keep the character's identity visible when an illustration is not cached. */
+.miniature.missingArt{
+  display:grid;place-items:center;color:var(--accent);
+  background:radial-gradient(ellipse,var(--light),var(--shade));border-right:1px solid var(--line)
+}
+.miniature.missingArt::before{
+  content:"";position:absolute;inset:17% 13%;
+  border:1px solid var(--gold);border-radius:50%;box-shadow:0 0 0 2px var(--paper),0 0 0 3px var(--line)
+}
+:is(.silhouette,.onstage).missingArt::after{
+  content:"";position:absolute;inset:11% 7% 14%;
+  background:var(--img-flower) center / contain no-repeat;opacity:.6;pointer-events:none
+}
+.onstage.missingArt::before{
+  content:"";position:absolute;inset:8% 3% 10%;
+  background:radial-gradient(ellipse closest-side,var(--paper),transparent);opacity:.88
+}
+@media (max-height:620px) and (orientation:portrait){
+  #selection:not([data-view=atlas]):not(.atHome) .script{padding:.65em 4%;line-height:1.45}
+  .script .answers{gap:.32em}
+  .script .answer{min-height:2.48em;padding:.38em .65em}
+}

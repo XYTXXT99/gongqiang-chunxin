@@ -1,14 +1,13 @@
-import {roll, makeCandidate, drawCourt, validate} from './character.js?v=601'
-import {encounters} from './exchanges.js?v=601'
-import {effectsOf,fineOf} from './traits.js?v=601'
-import {kings,mothers,questions} from './audience.js?v=601'
+import {roll, makeCandidate, drawCourt, validate, validName} from './character.js?v=602'
+import {encounters,natures} from './exchanges.js?v=602'
+import {effectsOf,fineOf} from './traits.js?v=602'
+import {kings,mothers,questions} from './audience.js?v=602'
 
 // The only random draws happen when the court is created, before any decision.
 // Replay uses the same court, the same turns of luck and the same order of presentation.
 const reigns='景和 昭宁 承熙 显庆 延祐 瑞安 永熹 庆元 元嘉 启平'.split(' ')
 const princes='萧珩 沈琰 姜承颐 裴琅 赵景昀 李衡 周行简 谢桓 楚廷之 宋昶 顾怀瑾 许晏之'.split(' ')
 const elders='陆 裴 姜 温 崔 许 杜 沈 韦 卢 柳 卫 阮 徐 秦 谢'.split(' ')
-const natures='娴静 伶俐 直爽 温柔 明艳'.split(' ')
 export const ranks=['答应','常在','贵人','美人','婕妤']
 export const halls='绮春宫 含章宫 昭华宫 棠华宫 栖云宫 望舒宫 琼芳宫 明瑟宫 兰台宫 延和宫 清晖宫 采薇宫 玉照宫 承恩宫 芷阳宫 景初宫 宜安宫 霁华宫'.split(' ')
 const wings=['正殿','东偏殿','西偏殿','后殿']
@@ -41,7 +40,7 @@ export function startSelection(c,again=false){
   const q=roll(questions.length)
   const spots=shuffled(100)
   const faces=shuffled(100)
-  const seen=new Set([c.name])
+  const seen=new Set([c.name.trim()])
   const entrants=seq(14+roll(6)).map(i=>{
     const profile=makeCandidate(c,spots[i])
     // Store the final name even if the player just renamed herself to match a candidate.
@@ -55,10 +54,11 @@ export function startSelection(c,again=false){
     return {slot:spots[i],face:faces[i]+1,name:profile.name,nature,moves}
   })
   entrants.splice(roll(entrants.length+1),0,{slot:-1,face:0,nature:-1,moves:[]})
+  const royalNames=seq(princes.length).filter(i=>!seen.has(princes[i]))
   // No pre-existing consorts. The household opens on the first proclamation.
   const gate=Math.random()<.75?{event:choose(encounters.map((e,i)=>e.when==='gate'?i:-1).filter(i=>i>=0)),choice:-1}:null
   return {version:1,precise:true,gate,step:0,q,year:roll(reigns.length),mood:Math.random(),rooms:shuffled(halls.length),
-    king:{id:roll(kings.length),face:roll(20)+1,age:18+roll(9),who:roll(princes.length),health:3+roll(6)},
+    king:{id:roll(kings.length),face:roll(20)+1,age:18+roll(9),who:choose(royalNames.length?royalNames:seq(princes.length)),health:3+roll(6)},
     mother:{id:roll(mothers.length),face:roll(20)+1,who:roll(elders.length)},
     entrants:entrants.map(p=>({...p,dice:seq(8).map(()=>Math.random())}))}
 }
@@ -160,7 +160,8 @@ export function results(c){
   if(s.step<3) throw Error('尚未应答。')
   const list=s.entrants.map((entry,i)=>{
     const p=entry.slot===-1?c:{...c.court[entry.slot],name:entry.name}
-    return {entry,index:i,name:p.name,age:p.age,nature:natures[entry.nature],...assess(p,entry,s)}
+    const style=entry.slot===-1?questions[s.q].options[entry.moves[2]].style:entry.nature
+    return {entry,index:i,name:p.name,age:p.age,nature:natures[style],...assess(p,entry,s)}
   })
   const cutoff=(s.precise?5.51:5.07)-king.many*.91+(s.mood-.5)*.88
   const limit=king.many===-1 ? 1+Math.floor(s.mood*5) : king.many===1 ? 18 : 13+Math.floor((king.many+.5)*4)
@@ -184,6 +185,7 @@ export function labelOf(c){
 
 // Only store stable inputs, never accept derived ranks or UI strings from a backup.
 const inRange=(n,size)=>Number.isInteger(n)&&n>=0&&n<size
+const between=(n,lo,hi)=>Number.isInteger(n)&&n>=lo&&n<=hi
 const unit=n=>Number.isFinite(n)&&n>=0&&n<1
 const unique=list=>new Set(list).size===list.length
 function invalid(){throw new Error('殿选记录不完整，无法读取这份存档。')}
@@ -197,21 +199,22 @@ export function restoreCharacter(raw){
     !unique(s.rooms)||s.rooms.some(n=>!inRange(n,halls.length))||
     !k||!m||!inRange(k.id,kings.length)||!inRange(m.id,mothers.length)||
     !inRange(k.who,princes.length)||!inRange(m.who,elders.length)||
-    !inRange(k.age-18,9)||!inRange(k.health-3,6)||![k,m].every(p=>inRange(p.face-1,20))||
+    !between(k.age,18,26)||!between(k.health,3,8)||![k,m].every(p=>between(p.face,1,20))||
     !Array.isArray(s.entrants)||s.entrants.length<15||s.entrants.length>20)invalid()
   const entrants=s.entrants.map(r=>{
     const own=r?.slot===-1
     if(!r||!Array.isArray(r.dice)||r.dice.length!==8||r.dice.some(n=>!unit(n))||
        !Array.isArray(r.moves)||r.moves.length!==(own?Math.min(3,s.step):3)||
        r.moves.some((x,i)=>!inRange(x,[3,4,3][i])))invalid()
-    if(!own&&(!inRange(r.slot,100)||!inRange(r.face-1,100)||!inRange(r.nature,5)||
-       typeof r.name!=='string'||r.name.length>16||!r.name.trim()))invalid()
+    if(!own&&(!inRange(r.slot,100)||!between(r.face,1,100)||!inRange(r.nature,natures.length)||
+       !validName(r.name)))invalid()
     return {slot:r.slot,name:own?undefined:r.name,face:own?0:r.face,nature:own?-1:r.nature,moves:r.moves,dice:r.dice}
   })
-  if(!entrants.some(r=>r.slot===-1)||!unique(entrants.map(r=>r.slot))||!unique(entrants.map(r=>r.face)))invalid()
+  if(!entrants.some(r=>r.slot===-1)||!unique(entrants.map(r=>r.slot))||!unique(entrants.map(r=>r.face))||
+    !unique(entrants.map(r=>(r.slot===-1?c.name:r.name).trim())))invalid()
   const g=s.gate
   if(g!=null && (!inRange(g.event,encounters.length)||encounters[g.event].when!=='gate'||
-    !inRange(g.choice+1,4)||s.step<3&&g.choice!==-1||s.step>3&&g.choice===-1))invalid()
+    !between(g.choice,-1,encounters[g.event].options.length-1)||s.step<3&&g.choice!==-1||s.step>3&&g.choice===-1))invalid()
   c.selection={version:1,precise:s.precise===true,gate:g?{event:g.event,choice:g.choice}:null,step:s.step,q:s.q,year:s.year,mood:s.mood,rooms:s.rooms,
     king:{id:k.id,age:k.age,who:k.who,face:k.face,health:k.health},mother:{id:m.id,who:m.who,face:m.face},entrants}
   if(s.step===5&&!results(c).self.rank)invalid()

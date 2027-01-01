@@ -1,7 +1,7 @@
-import {bows, performances, mine, courtOf, artMark, results} from './selection.js?v=601'
-import {family, picture, attributes} from './character.js?v=601'
-import {encounters} from './exchanges.js?v=601'
-import {effectsOf,fineOf} from './traits.js?v=601'
+import {bows, performances, mine, courtOf, artMark, results} from './selection.js?v=602'
+import {family, picture, attributes, townOf} from './character.js?v=602'
+import {encounters} from './exchanges.js?v=602'
+import {effectsOf,fineOf} from './traits.js?v=602'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const art=(type,n)=>'assets/portraits/'+type+'/'+String(n).padStart(3,'0')+'.png'
@@ -19,7 +19,7 @@ const waits=[
   ['将掌中的名牌翻了个面。','方才姑姑说，唱过名再上前。你也听见了吧？'],
   ['正拿扇子遮着嘴。','我数着呢。从咱们出来，里头已经换过两盏茶了。'],
   ['松开了攥皱的袖口。','我在家练了十来遍，临了还是忘了该先迈哪只脚。'],
-  ['把廊下的空位让了半个给你。','往里站些。日头晒到你脸上了。'],
+  ['把廊下的空位让了半个给你。','往里站些，靠着柱子能省些力气。'],
   ['弯下腰，揉了揉脚踝。','赶明儿再叫我来，我可不穿这双鞋了。']
 ]
 
@@ -53,17 +53,20 @@ export function renderPalace(c){
   const intro=mine(s)
   if(s.step===0){
     const lead=`新帝年方${world.age}，即位后头一回选秀。今日入殿的共 ${s.entrants.length} 人。内侍唱道：「${family(c)}，${esc(c.name)}——」`
-    html=stageLayout(s,'皇帝 · '+world.kingName,emperor,lead,'入殿见礼',speech(king.greeting),
+    const greeting=c.job>=2&&king.householdGreeting?king.householdGreeting:king.greeting
+    html=stageLayout(s,'皇帝 · '+world.kingName,emperor,lead,'入殿见礼',speech(greeting),
       options(bows.map(p=>({text:p.label,hint:attributes[p.skill]+' '+a[p.skill]}))))
   }else if(s.step===1){
     const lead=['你屈膝行过礼，听见上头一声轻轻的咳嗽。','一抬眼，正撞上皇帝的目光。','身旁人悄悄冲你点了点头。'][intro.moves[0]]
-    html=stageLayout(s,'太后 · '+world.motherName,elder,lead+' 女官捧了笔砚来，问你可有拿手的。','殿前献艺',
+    const origin=c.job>=2&&king.householdGreeting?'内侍又唱了声「'+townOf(c).name+'人氏」，这才退到一旁。':''
+    html=stageLayout(s,'太后 · '+world.motherName,elder,lead+origin+'女官低声问你，可有拿手的才艺。','殿前献艺',
       speech(mother.greeting),options(performances.map(p=>({text:p.label,hint:attributes[p.skill]+' '+a[p.skill]})),true))
   }else if(s.step===2){
     const k=question.speaker==='king'
+    const address=c.job===4?'小女':c.job>=2?'民女':'臣女'
     html=stageLayout(s,k?'皇帝 · '+world.kingName:'太后 · '+world.motherName,k?emperor:elder,
       lineOfTalent(c)+' '+question.intro,'御前问答',speech(question.ask),
-      options(question.options.map(p=>({text:p.text}))))
+      options(question.options.map(p=>({text:p.text.replaceAll('臣女',address)}))))
   }else{
     const {self,accepted,list}=results(c)
     const count=accepted.length
@@ -75,14 +78,15 @@ export function renderPalace(c){
       bg=scene(20);title='鸣玉阶'
       const last=question.speaker==='king'?'皇帝':'太后'
       const reply=last==='皇帝'?king.after[impression(self.royal)]:mother.after[impression(self.senior)]
-      const lead=`退到廊下，耳边还响着${last}方才那句${quote(reply)}`
+      let lead=`退到廊下，耳边还响着${last}方才那句${quote(reply)}`
       let line=`<p class="aside">${esc(neighbor.name)}${w[0]}</p>${speech(w[1])}`
       let controls=strip(button('proclaim','上前听旨'))
       if(s.gate){
         const ev=encounters[s.gate.event],choice=ev.options[s.gate.choice]
         line=choice?`<p class="lineSpoken">${esc(choice.after)}</p>`:
           `<p class="lineSpoken">${esc(ev.text.replaceAll('{她}',neighbor.name))}</p>`
-        if(!choice)controls=options(ev.options,false,'gate')
+        if(choice)lead='你'+esc(choice.text)+'。'
+        else controls=options(ev.options,false,'gate')
       }
       html=stageLayout(s,neighbor.name,portraitOf(c,neighbor),lead,'廊下候旨',line,controls)
     }else if(s.step===4){

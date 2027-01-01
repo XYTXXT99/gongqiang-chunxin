@@ -1,15 +1,20 @@
 // Offline resources are scoped to this game. Never touch saves or sibling sites.
-const BUILD = '601'
+const BUILD = '602'
+importScripts('./game/skins.js?v='+BUILD)
 const ROOT = self.registration.scope
 const PREFIX = 'gongqiang-chunxin:' + new URL(ROOT).pathname + ':'
 const CACHE = PREFIX + BUILD
+// Keep location and cast images that the player has actually seen across code releases.
+const GALLERY = PREFIX + 'gallery'
+const isGallery = url => ['portraits','maps','scenes'].some(dir=>url.startsWith(asset('assets/'+dir+'/')))
 const asset = path => new URL(path, ROOT).href
 const HOME = asset('./?v=' + BUILD)
 const shell = [
-  HOME,
-  ...['app.js', 'character.js', 'traits.js', 'lantern-lines.js', 'lantern.js', 'night-view.js', 'alignment.css', 'lamps.css', 'journal.js', 'journal.css', 'travel.js', 'travel.css', 'outings.js', 'exchanges.js', 'life.js', 'chamber.js', 'chamber.css', 'selection.js', 'audience.js', 'palace.js', 'palace.css', 'storage.js', 'update.js', 'style.css', 'song.woff']
+  HOME, asset('manifest.webmanifest'), ...self.chunxinSkins.paths.map(asset),
+  ...['skins.js', 'app.js', 'character.js', 'traits.js', 'lantern-lines.js', 'lantern.js', 'night-view.js', 'alignment.css', 'lamps.css', 'journal.js', 'journal.css', 'travel.js', 'travel.css', 'outings.js', 'exchanges.js', 'life.js', 'chamber.js', 'chamber.css', 'selection.js', 'audience.js', 'palace.js', 'palace.css', 'storage.js', 'update.js', 'style.css', 'song.woff']
     .map(name => asset('game/' + name + '?v=' + BUILD)),
-  ...['cover.webp','cover-tall.webp','brand.webp','room.webp','city.webp','P01.webp']
+  ...['cover.webp','cover-tall.webp','brand.webp','room.webp','city.webp','garden.webp','app-180.png','app-192.png','app-512.png',
+    ...Array.from({length:10},(_,i)=>String(i+1).padStart(2,'0')).flatMap(n=>['P'+n+'.webp','t'+n+'.webp'])]
     .map(name => asset('game/art/' + name))
 ]
 
@@ -26,7 +31,19 @@ self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     await self.clients.claim()
     const keys = await caches.keys()
-    await Promise.all(keys.filter(k => k.startsWith(PREFIX) && k !== CACHE).map(k => caches.delete(k)))
+    const gallery=await caches.open(GALLERY)
+    for(const key of keys){
+      if(!key.startsWith(PREFIX)||!/^\d+$/.test(key.slice(PREFIX.length))||Number(key.slice(PREFIX.length))>=Number(BUILD))continue
+      const old=await caches.open(key)
+      try {
+        for(const req of await old.keys()) {
+          if(!isGallery(req.url)||await gallery.match(req))continue
+          const response=await old.match(req)
+          if(response)await gallery.put(req,response)
+        }
+        await caches.delete(key)
+      } catch {} // Storage pressure must not prevent activation or remove the only copy.
+    }
   })())
 })
 
@@ -35,35 +52,52 @@ function artwork(url) {
     url.startsWith(asset('assets/portraits/')) || url.startsWith(asset('assets/scenes/')) || url.startsWith(asset('assets/maps/'))
 }
 
-// The first visit paints before a worker controls the tab. Keep only artwork
-// that was actually requested, including the player's chosen set of controls.
+// Capture location and portrait requests made before the worker took control.
 self.addEventListener('message', event => {
   if (event.data?.type !== 'cx-warm' || !Array.isArray(event.data.urls)) return
-  const urls = event.data.urls.filter(u => typeof u === 'string' && artwork(u)).slice(0,80)
+  const urls = event.data.urls.filter(u => typeof u === 'string' && artwork(u)).slice(0,140)
   event.waitUntil((async () => {
-    const cache = await caches.open(CACHE)
-    await Promise.allSettled(urls.map(async url => {
-      const u = new URL(url)
-      if (!artwork(u.href) || await cache.match(u.href)) return
-      await cache.add(u.href)
+    const cache=await caches.open(CACHE), gallery=await caches.open(GALLERY)
+    for(let i=0;i<urls.length;i+=6)await Promise.allSettled(urls.slice(i,i+6).map(async url=>{
+      const u=new URL(url)
+      if(!artwork(u.href))return
+      const store=isGallery(u.href)?gallery:cache
+      if(!await store.match(u.href))await store.add(u.href)
     }))
   })())
 })
 
 async function navigate(request) {
+  const cache=await caches.open(CACHE)
+  const saved=await cache.match(HOME)
+  const target=new URL(request.url)
+  // App launches can render immediately. An explicit version change must
+  // reach the network so an older worker cannot pin the player to its build.
+  const requested=target.searchParams.get('v')
+  if(saved&&(self.navigator.onLine===false||(!target.searchParams.has('cx-update')&&
+    (!requested||requested===BUILD))))return saved
+  const controller=new AbortController()
+  const timer=setTimeout(()=>controller.abort(),6000)
   try {
-    const r = await fetch(request, {cache:'no-store'})
-    if (r.ok) return r
-  } catch {}
-  const cache = await caches.open(CACHE)
-  return await cache.match(HOME) || Response.error()
+    const r=await fetch(request,{cache:'no-store',signal:controller.signal})
+    if(r.ok)return r
+  } catch {} finally {clearTimeout(timer)}
+  return saved||Response.error()
 }
 
 async function staticFile(request) {
-  const cache = await caches.open(CACHE)
+  const cache = await caches.open(isGallery(request.url)?GALLERY:CACHE)
   const cached = await cache.match(request)
   if (cached) return cached
-  const response = await fetch(request)
+  let response
+  try { response = await fetch(request) }
+  catch {
+    if(request.url.startsWith(asset('assets/maps/'))){
+      const fallback=request.url.startsWith(asset('assets/maps/M01/'))?'city':'garden'
+      return await (await caches.open(CACHE)).match(asset('game/art/'+fallback+'.webp')) || Response.error()
+    }
+    return Response.error()
+  }
   if (response.ok && response.status === 200 && !response.redirected)
     await cache.put(request, response.clone()).catch(() => {})
   return response

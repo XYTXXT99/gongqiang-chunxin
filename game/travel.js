@@ -1,10 +1,10 @@
-import {COURT} from './lantern.js?v=601'
-import {courtView} from './night-view.js?v=601'
-import {places} from './outings.js?v=601'
-import {household,calendar,region,HOME,CITY,LAKE,HILL,calls,giftPrice,activityCost} from './life.js?v=601'
-import {greet,tiers,tier} from './exchanges.js?v=601'
-import {portraitOf} from './palace.js?v=601'
-import {highlight} from './journal.js?v=601'
+import {COURT} from './lantern.js?v=602'
+import {courtView} from './night-view.js?v=602'
+import {places} from './outings.js?v=602'
+import {household,sceneDate,region,HOME,CITY,LAKE,HILL,calls,giftPrice,activityCost} from './life.js?v=602'
+import {greet,tiers,tier} from './exchanges.js?v=602'
+import {portraitOf} from './palace.js?v=602'
+import {highlight} from './journal.js?v=602'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const b=(key,label,cls='link',n=0,extra='')=>`<button data-do="${key}" data-v="${n}" class="${cls}" ${extra}>${label}</button>`
@@ -48,7 +48,7 @@ function premises(d,t,s){
   return {title:p.name,bg:scene(p.scene,t),layout:'site',html:
     `<div class="vista"><span class="hanging">${p.name}</span></div>
     <section class="paper script sitePaper">${status(d,t,s)}
-      <div class="scriptText">${ev?`<p class="description">${ev.text}</p>`:summary}</div>
+      <div class="scriptText">${ev?(d.news?summary:'')+`<p class="description">${ev.text}</p>`:summary}</div>
       <div class="answers">${ev?'':inner}${opts}</div>
       ${ev?'<small class="walkPrice">顺手处置，不另耗行动</small>':
         `<small class="walkPrice">${budget}</small>
@@ -56,6 +56,14 @@ function premises(d,t,s){
     </section>`}
 }
 const traces=['案上的琴还没收，弦上搭着一方帕子。','她刚练过舞，鬓边还有些细汗。','案上摊着书，书页间夹了支簪子。','她搁下绣绷，指尖还绕着根线。','她才睡醒，发髻还没挽好。','太医前脚刚走，案上留着脉案。','她刚从外头回来，还没顾上换衣裳。','才从别处串门回来，茶都没来得及喝。']
+// The guest is speaking on arrival. The hostess uses the separate visit lines.
+const arrival=[
+  ['有事便在这里说吧。','叨扰了。方才那张帖子，字写得好。','正巧我也想见你，便带了本新书来。'],
+  ['你的帖子，我可看了两遍才敢来。','来得巧，茶刚沏好。','我就猜着你嫌闷，特地来给你说件趣事。'],
+  ['有话直说，咱们也别绕弯子了。','我来得急，没叫你久等吧？','人还没进门，就闻见你这里的茶香了。'],
+  ['我坐一会儿就走，你别忙。','劳你惦记。外头凉，快些进去吧。','你下回只管叫人捎句话，不必费心写帖。'],
+  ['难得你肯请我，来听听也好。','你瞧，我连衣裳都没来得及换。','我新得了支簪子，正想戴来给你瞧呢。']
+]
 function visit(c,h,t){
   const d=c.life,tr=d.trip,{peer:i,phase,invite}=tr
   const r=h.rows[i],own=h.rows[h.me],me=d.people[h.me]
@@ -79,7 +87,7 @@ function visit(c,h,t){
     actions=b('dismiss','回寝宫','btn main')
   }else if(phase==='met'){
     const hint=invite?'脚步声到了门口。你起身迎她，宫人正好奉上新茶。':traces[d.people[i].last]||'她叫人搬了把椅子来。'
-    const greeting=invite?(rel>=30?'还想着去找你呢，帖子就先到了。':rel<0?'难得你请，有话直说吧。':'让你久等了。'):greet(r.nature,rel)
+    const greeting=invite?arrival[r.nature][rel<0?0:rel<30?1:2]:greet(r.nature,rel)
     words=`<p class="narration">${hint}</p><p class="spoken">「${greeting}」</p>`
     actions=`<div class="conversation">${calls.map((label,j)=>{
       if(j===4&&rel>=0)return ''
@@ -100,7 +108,7 @@ function visit(c,h,t){
     </section>`}
 }
 export function renderTravel(c){
-  const h=household(c),d=c.life,t=calendar(d.turn,d.ap)
+  const h=household(c),d=c.life,t=sceneDate(d)
   if(d.trip)return visit(c,h,t)
   if(d.at===COURT)return courtView(c,h,t)
   return (d.at<=CITY?atlas:premises)(d,t,d.people[h.me])

@@ -1,6 +1,6 @@
 // Update checks never read or rewrite character records. The game owns save/leave policy.
-export const VERSION = '0.6.1'
-const BUILD = 601
+export const VERSION = '0.6.2'
+const BUILD = 602
 let status = '当前版本 ' + VERSION
 let config = {}, started = false, ongoing = null, navigating = false
 let registration
@@ -89,15 +89,22 @@ export function initUpdates(options = {}) {
   started = true
   config = options
   registration = registerWorker()
-  if (registration && !navigator.serviceWorker.controller) {
+  if (registration) {
     Promise.all([registration, document.readyState === "complete" ? null :
       new Promise(resolve => window.addEventListener("load", resolve, {once:true}))])
       .then(async ([reg]) => {
         if (!reg) return
         const ready = await navigator.serviceWorker.ready
-        const urls = performance.getEntriesByType("resource").map(r => r.name)
-          .filter(u => u.startsWith(reg.scope + "game/art/") || u.startsWith(reg.scope + "assets/ui/"))
-        ready.active?.postMessage({type:"cx-warm", urls:[...new Set(urls)]})
+        const warm=()=>{
+          if(navigator.onLine===false)return
+          const urls=performance.getEntriesByType("resource").map(r=>r.name)
+            .filter(u=>['portraits','scenes','maps'].some(dir=>u.startsWith(reg.scope+'assets/'+dir+'/')))
+          const worker=navigator.serviceWorker.controller||ready.active
+          if(urls.length)worker?.postMessage({type:'cx-warm',urls:[...new Set(urls)]})
+        }
+        navigator.serviceWorker.addEventListener('controllerchange',warm)
+        window.addEventListener('online',warm)
+        warm()
       }).catch(() => {})
   }
   const resume = () => { if (!document.hidden) checkUpdates(false) }

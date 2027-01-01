@@ -1,13 +1,13 @@
-import {attributes,family,picture,grades,townOf} from './character.js?v=601'
-import {fineOf,traitsOf} from './traits.js?v=601'
-import {halls,results} from './selection.js?v=601'
-import {head,portraitOf} from './palace.js?v=601'
-import {condition} from './lantern.js?v=601'
-import {nightView} from './night-view.js?v=601'
-import {journal,highlight} from './journal.js?v=601'
-import {renderTravel} from './travel.js?v=601'
-import {household,calendar,acts,costs,points,HOME,CITY} from './life.js?v=601'
-import {natures,tiers,tier,encounters} from './exchanges.js?v=601'
+import {attributes,family,picture,grades,townOf} from './character.js?v=602'
+import {fineOf,traitsOf} from './traits.js?v=602'
+import {halls,results} from './selection.js?v=602'
+import {head,portraitOf} from './palace.js?v=602'
+import {condition} from './lantern.js?v=602'
+import {nightView} from './night-view.js?v=602'
+import {journal,highlight} from './journal.js?v=602'
+import {renderTravel} from './travel.js?v=602'
+import {household,calendar,sceneDate,acts,costs,points,HOME,CITY} from './life.js?v=602'
+import {natures,tiers,tier,encounters} from './exchanges.js?v=602'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const b=(doIt,label,cls,v=0,more='')=>`<button data-do="${doIt}" class="${cls}" data-v="${v}" ${more}>${label}</button>`
@@ -28,16 +28,16 @@ function cast(src,name,canClick,custom=false){
 }
 function eventScreen(c,rows,t){
   const {peer,id}=c.life.event,r=rows[peer],e=encounters[id]
-  const garden=e.when==='garden',title=garden?'御花园':'寝宫来客'
-  return {title,bg:scene(garden?3:11,t),html:cast(portraitOf(c,r),r.name+' · '+r.rank,false)+
+  const garden=e.when==='garden',title=garden?'照水苑':'寝宫来客'
+  return {title,bg:scene(garden?3:11,t),html:cast(portraitOf(c,r),r.rank+' · '+r.name,false)+
     `<section class="paper script">
-      <div class="actTitle"><span>${t.stamp} · ${t.phase}</span><b>${garden?'园中偶遇':'有人来访'}</b></div>
-      <div class="scriptText"><p class="lineSpoken">${esc(e.text.replaceAll('{她}',r.name))}</p></div>
+      <div class="actTitle"><span>${t.stamp} · ${t.phase}</span><b>${garden?'水苑偶遇':'有人来访'}</b></div>
+      <div class="scriptText">${c.life.news?'<p class="narration">'+highlight(c.life.news)+'</p>':''}<p class="lineSpoken">${esc(e.text.replaceAll('{她}',r.name))}</p></div>
       <div class="answers">${e.options.map((o,i)=>b('resolve',esc(o.text),'answer',i)).join('')}</div></section>`}
 }
 export function renderChamber(c){
   const h=household(c),{rows,me,era}=h,d=c.life,self=rows[me],p=d.people[me]
-  const t=calendar(d.turn,d.ap)
+  const t=sceneDate(d)
   if(d.night)return nightView(c,h,t)
   if(d.event)return eventScreen(c,rows,t)
   if(d.trip||d.at!==HOME)return renderTravel(c)
@@ -79,7 +79,7 @@ function stats(c,self,state){
     <div class="lineDetail"><small>家世</small>${family(c)}</div>
     <div class="lineDetail"><small>家乡</small>${home.name} · ${home.region}</div>
     <div class="lineDetail"><small>住所</small>${known}</div>
-    ${state?`<div class="lineDetail eveningCount"><small>侍寝</small>共 ${state.visits} 次　·　本月 ${state.visitsMonth} 次</div>`:''}
+    ${state?`<div class="lineDetail eveningCount"><span><small>侍寝</small> 本月 ${state.visitsMonth} 次 · 共 ${state.visits} 次</span><span><small>太后好感</small> ${self.regard}</span></div>`:''}
     <div class="measure">${[0,1,2,3,4,5].map(stat).join('')}</div>
     <div class="lineDetail"><small>特质</small><span>${gifts.map(g=>g.name).join('　')||'无'}</span></div>
   </div>`

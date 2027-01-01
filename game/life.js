@@ -1,10 +1,10 @@
-import {roll,attributes} from './character.js?v=601'
-import {fineOf,effectsOf} from './traits.js?v=601'
-import {results,courtOf,restoreCharacter} from './selection.js?v=601'
-import {encounters,response} from './exchanges.js?v=601'
+import {roll,attributes} from './character.js?v=602'
+import {fineOf,effectsOf} from './traits.js?v=602'
+import {results,courtOf,restoreCharacter} from './selection.js?v=602'
+import {encounters,response} from './exchanges.js?v=602'
 
-import {initialFavor,beginNight,continueNight,canRise,restoreNight,restoreFavor,COURT,audience} from './lantern.js?v=601'
-import {places} from './outings.js?v=601'
+import {initialFavor,beginNight,continueNight,canRise,restoreNight,restoreFavor,COURT,audience} from './lantern.js?v=602'
+import {places} from './outings.js?v=602'
 
 const pick=a=>a[roll(a.length)]
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi))
@@ -15,6 +15,8 @@ export const costs=[12,16,10,10,0,0,6,8]
 export const calls=['清谈','赠礼','切磋','奚落','赔礼','邀赴茶会','当众责难']
 export const kinds=['chat','gift','art','snub','mend']
 export const HOME=-1, CITY=-2, LAKE=-3, HILL=-4
+// In old saves, 14 meant a visit to another residence, before the court was added.
+const VISITING=15
 export const region=at=>[0,1,4,5].includes(at)?LAKE:[2,3,9].includes(at)?HILL:CITY
 export const activityCost=costs[6]
 const phases=['辰时','巳时','午时','申时','酉时','亥时']
@@ -38,6 +40,12 @@ export function calendar(turn,ap=points){
     time:ap<=1?'night':'day',phase:phases[points-ap],
     stamp:(years?years+1+'年':'元年')+month+'月'+['上','中','下'][turn%3]+'旬'}
 }
+// While a paid action still has a choice pending, it belongs to the hour
+// when it began. The next slot is shown only after resolving that choice.
+export function sceneDate(d){
+  const working=d.event||d.story||(d.trip&&d.trip.phase!=='gate')
+  return calendar(d.turn,Math.min(points,d.ap+(working?1:0)))
+}
 // Index every resident, including the player, by the order of the edict.
 // Life never writes back into the frozen audition attributes.
 export function household(c){
@@ -46,7 +54,8 @@ export function household(c){
     const p=r.entry.slot<0?c:c.court[r.entry.slot]
     const nature=r.entry.slot<0?a.question.options[r.entry.moves[2]].style:r.entry.nature
     const resident=c.life?.people[i]
-    return {...r,i,p,nature,honor:resident?.honor??r.honor,e:effectsOf(p)}
+    const regard=clamp(r.regard+(resident?.elder??0),0,100)
+    return {...r,i,p,nature,regard,initialRegard:r.regard,honor:resident?.honor??r.honor,e:effectsOf(p)}
   })
   return {rows,me:accepted.indexOf(self),era:a.era,world:a,emperorId:c.selection.king.id,seed:Math.floor(c.selection.mood*4294967296)>>>0}
 }
@@ -71,7 +80,7 @@ export function begin(c){
   if(me===-1)throw Error('尚未留牌。')
   const d={v:3,night:null,at:HOME,trip:null,story:null,news:'',years:[],ids:rows.map(r=>r.index),turn:0,ap:points,
     people:rows.map(r=>({...initialFavor(r),energy:90,silver:stipend(r)+r.e.silver,gains:Array(10).fill(0),
-      last:-1,doctor:false,seen:[],at:HOME,practice:[0,0,0,0]})),
+      last:-1,elder:0,doctor:false,seen:[],at:HOME,practice:[0,0,0,0]})),
     links:rows.map(()=>rows.map(()=>0)),log:[],event:null,met:false,rumor:false}
   const self=rows[me]
   const gate=c.selection.gate
@@ -155,7 +164,7 @@ function approach(d,from,to,invite){
   const cost=invite?3:8
   if(a.energy<cost)throw Error('有些乏了，先歇一歇吧。')
   a.energy-=cost
-  a.seen.push(to.i);a.last=7;a.at=invite?HOME:14
+  a.seen.push(to.i);a.last=7;a.at=invite?HOME:VISITING
   if(b.at!==HOME)return 'out'
   // Invitation requires a trip, so an acquaintance more often accepts a call at home.
   const base=invite?40:77
@@ -164,7 +173,7 @@ function approach(d,from,to,invite){
     (from.palace===to.palace?6:0)+(from.p.town===to.p.town?5:0)-
     (b.energy<25?25:0)-(d.ap===1?13:0),3,98)
   if(b.energy<(invite?8:3)||roll(100)>=odds)return 'no'
-  b.at=invite?14:HOME;b.energy-=invite?4:1
+  b.at=invite?VISITING:HOME;b.energy-=invite?4:1
   return 'met'
 }
 const teaLines=['茶留半盏，果然比头一道香。','这茶倒好，下回换我做东。','说好了，下回还要一道来。','带了几块栗糕，你也尝尝。','光有茶哪够，下回我带把琴来。']
@@ -313,7 +322,7 @@ function applyEffect(h,d,r,fx={}){
     if(add)notes.push(attributes[a]+' +'+add)
   }
   if(fx.elder){
-    const next=clamp((s.elder||0)+fx.elder,-r.regard,100-r.regard)
+    const next=clamp((s.elder||0)+fx.elder,-r.initialRegard,100-r.initialRegard)
     if(next!==(s.elder||0))notes.push('太后好感 '+bruise(next-(s.elder||0)))
     s.elder=next
   }
@@ -391,9 +400,12 @@ export function act(c,action,n){
     const tr=d.trip
     if(action==='dismiss'){
       if(tr.phase==='met')record(d,'与'+rows[tr.peer].name+'略一寒暄，便告辞了。',1)
-      if(tr.phase!=='gate')d.at=HOME
-      if(tr.invite&&tr.phase!=='out'&&tr.phase!=='no')d.people[tr.peer].at=HOME
-      d.trip=null;d.news='';d.people[me].at=HOME
+      // Withdrawing before the messenger leaves must not move either party.
+      if(tr.phase!=='gate'){
+        d.at=HOME;d.people[me].at=HOME;d.news=''
+        if(tr.invite&&(tr.phase==='met'||tr.phase==='done'))d.people[tr.peer].at=HOME
+      }
+      d.trip=null
     }else if(action==='knock'&&tr.phase==='gate'&&d.ap>0){
       receive(h,d,r,tr.peer,tr.invite)
     }else if(action==='talk')exchange(h,d,r,n)
@@ -421,7 +433,7 @@ export function act(c,action,n){
       info.message=pastime(d,r,n)
       record(d,info.message)
       step(h,d)
-      d.news=d.ap?'':info.message
+      d.news=d.event||!d.ap?info.message:''
     }else throw Error('请到相应的地方再行动。')
   }
   if(!d.ap&&!d.trip&&!d.story&&!d.event&&!d.night){
@@ -457,10 +469,10 @@ export function restoreGame(raw){
     if(!p||!int(p.energy,0,100)||!int(p.silver,0,20000000)||!vector(p.gains,10)||
       !p.gains.every(g=>int(g,0,999))||!int(p.last,-1,7)||typeof p.doctor!=='boolean'||
       !Array.isArray(p.seen)||p.seen.length>points||!p.seen.every(x=>int(x,0,n-1)&&x!==i))invalid()
-    if(!old&&(!int(p.at,HOME,14)||!vector(p.practice,4)||!p.practice.every(x=>int(x,0,15))||!int(p.elder??0,-100,100)))invalid()
+    if(!old&&(!int(p.at,HOME,VISITING)||!vector(p.practice,4)||!p.practice.every(x=>int(x,0,15))||!int(p.elder??0,-100,100)))invalid()
     const favor=legacy?initialFavor(rows[i]):restoreFavor(p,d.turn)
     return {...favor,energy:p.energy,silver:p.silver,gains:p.gains.slice(),last:p.last,doctor:p.doctor,seen:p.seen.slice(),
-      at:old?HOME:p.at,practice:old?[0,0,0,0]:p.practice.slice(),elder:old?0:p.elder||0}
+      at:old?HOME:i!==me&&p.at===COURT?VISITING:p.at,practice:old?[0,0,0,0]:p.practice.slice(),elder:old?0:p.elder||0}
   })
   const clean=l=>{
     if(!l||!int(l.turn,0,d.turn)||!short(l.text)||!int(l.kind,0,2))invalid()
@@ -472,13 +484,13 @@ export function restoreGame(raw){
   if(!int(at,HILL,COURT)||[t,story,e].filter(x=>x!=null).length>1)invalid()
   if(story!=null&&(!places[at]||!int(story.id,0,places[at].events.length-1)))invalid()
   if(t!=null&&(!int(t.peer,0,n-1)||t.peer===me||typeof t.invite!=='boolean'||!short(t.quote)||
-    !short(t.result)||!int(t.spot,HOME,14)||!['gate','out','no','met','done'].includes(t.phase)))invalid()
+    !short(t.result)||!int(t.spot,HOME,VISITING)||!['gate','out','no','met','done'].includes(t.phase)))invalid()
   if(!old&&(!short(d.news)||!Array.isArray(d.years)||d.years.length>100||
     !vector(d.base,4)||!d.base.every(g=>int(g,0,999))))invalid()
   c.life={v:3,turn:d.turn,ap:d.ap,ids:d.ids.slice(),rumor:d.rumor,met:d.met,people,links,log:d.log.map(clean),
     event:e?{peer:e.peer,id:e.id}:null,at,news:old?'':d.news,years:old?[]:d.years.map(clean),
     base:old?people[me].gains.slice(6):d.base.slice(),story:story?{id:story.id}:null,
-    trip:t?{peer:t.peer,phase:t.phase,invite:t.invite,quote:t.quote,result:t.result,spot:t.spot}:null}
+    trip:t?{peer:t.peer,phase:t.phase,invite:t.invite,quote:t.quote,result:t.result,spot:t.spot===COURT?VISITING:t.spot}:null}
   c.life.night=legacy?null:restoreNight(c.life,d.night,me)
   if(!legacy&&!d.ap&&!t&&!story&&!e&&!d.night)invalid()
   if(legacy&&!d.ap&&!t&&!story&&!e)beginNight(household(c),c.life,record)

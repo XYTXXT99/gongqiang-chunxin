@@ -1,13 +1,14 @@
-import { listSaves, readSave, writeSave, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=601'
+import './skins.js?v=602'
+import { listSaves, readSave, writeSave, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=602'
 import { portraits, attributes, townOf, story, drawFamily, cost, base, two, picture, family,
-  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=601'
-import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=601'
-import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=601'
-import { restoreGame, begin, act, HOME, calendar } from './life.js?v=601'
-import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=601'
-import { renderPalace, registerOf, visitor } from './palace.js?v=601'
-import { parentOf } from './travel.js?v=601'
-import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=601'
+  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=602'
+import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=602'
+import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=602'
+import { restoreGame, begin, act, HOME, sceneDate } from './life.js?v=602'
+import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=602'
+import { renderPalace, registerOf, visitor } from './palace.js?v=602'
+import { parentOf } from './travel.js?v=602'
+import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=602'
 
 const $ = s => document.querySelector(s)
 const root = document.documentElement, overlay=$('#overlay'), confirmBox=$('#confirm')
@@ -16,14 +17,10 @@ const pad = n => String(n).padStart(3,'0')
 const entryName = n => n ? '第 '+pad(n)+' 位' : '自动存档'
 const getPref = k => { try { return localStorage.getItem('cx.'+k) } catch { return null } }
 const setPref = (k,v) => { try { localStorage.setItem('cx.'+k,v) } catch {} }
-const themeNames = ['玉兰朱砂','青瓷听雨','玄夜鎏金']
-const skinParts = {main:'04_主按钮',sub:'05_副按钮',plate:'03_姓名牌',flower:'15_花饰',rule:'11_分隔纹样',
-  back:'18_返回',close:'19_关闭',arrow:'20_翻页',save:'28_存档',book:'25_卷宗',gear:'29_设置',
-  pin:'39_地图签',person:'24_人物',hall:'22_宫殿',fan:'21_团扇',filled:'38_行动点满',empty:'37_行动点空',
-  minus:'35_减少',plus:'36_增加',chosen:'33_选定印',tab:'16_页签',active:'17_页签选中'}
+const {themeNames,skinParts,skinDir}=globalThis.chunxinSkins
 function theme(n) {
   root.dataset.theme=n
-  const dir='assets/ui/0'+(n+1)+'_'+themeNames[n]+'/'
+  const dir=skinDir(n)
   for(const [key,file] of Object.entries(skinParts))
     root.style.setProperty('--img-'+key, 'url("'+new URL(dir+file+'.svg', document.baseURI).href+'")')
   // Warm up the smaller controls before the first visit to the editor.
@@ -91,7 +88,7 @@ function time(ms) {
 const nightLabels={welcome:'接驾',talk:'夜谈',art:'献艺',result:'伴驾',pulse:'请脉',alone:'亥时',away:'亥时'}
 function summary(data){
   const d=data.life
-  const now=d&&calendar(d.turn,d.ap)
+  const now=d&&sceneDate(d)
   const moment=d?now.stamp+' '+(nightLabels[d.night?.stage]||now.phase):''
   return {moment,label:labelOf(data),name:nameOf(data),family:family(data),face:data.face,custom:!!data.custom,stage:data.stage,age:data.age}
 }
@@ -271,7 +268,7 @@ function abilities(){
 }
 function talents(){
   const selected=i=>c.traits.includes(i)
-  const options=positives.map((t,i)=>({...t,i})).filter(t=>group===4?selected(t.i):categories[group]===t.group)
+  const options=positives.map((t,i)=>({...t,i})).filter(t=>group===4?selected(t.i):!t.pending&&categories[group]===t.group)
   return `<div class="talents">
     <div class="tools">${points()}<div class="spacer"></div><small>每项 ${cost} 点　特质 ${ordinaryCount(c)} / ${traitLimit}</small></div>
     <div class="groups">${[...categories,'已选 '+c.traits.length].map((label,i)=>radio('group',i,label,i===group)).join('')}</div>
@@ -282,11 +279,11 @@ function talents(){
   </div>`
 }
 function review(){
-  const e=effectsOf(c)
+  const values=fineOf(c)
   const names=c.traits.map(i=>positives[i].name)
   return `<div class="review"><div class="scriptName">${escape(c.name)}</div>
   <p>${c.age} 岁　·　${family(c)}</p><div class="ornament"></div>
-  <div class="summaryStats">${attributes.map((s,i)=>`<span>${s} <b>${e.stats[i]}</b></span>`).join('')}</div>
+  <div class="summaryStats">${attributes.map((s,i)=>`<span>${s} <b>${values[i]}</b></span>`).join('')}</div>
   <p class="chosenLine">${names.length?names.join(' · '):'未选特质'}</p>
   <small>属性已计入特质　·　余 ${left(c)} 点${familyTrait(c)?'　·　'+familyTrait(c).name:''}</small>
   <blockquote>掌事姑姑合上册子。「下一位，该你了。」</blockquote>
@@ -338,7 +335,8 @@ function saveGrid(reset=false){
   if(reset) $('#windowContent').scrollTop=0
 }
 async function openBank(type){
-  if(c) await flush()
+  if(c && !await flush() && type==='load')
+    return note('自动档未能保存。请先手动保存到空档位，再返回首页读取。',true)
   listed=await listSaves()
   mode=type
   activeSlot=null
@@ -373,7 +371,7 @@ async function loadSlot(slot,rev){
   }
   const data=restoreGame(entry.data)
   if(slot && (autoRev||c) && !(await ask('读取存档','读取「'+nameOf(data)+'」将替换当前自动进度，所有手动档不变。','读取'))) return
-  if(c) await flush()
+  if(c && !await flush())return note('自动档未能保存，已保留当前进度。请先另存到空档位，再返回首页读取。',true)
   if(overlay.open) closeModal()
   present(data)
   if(slot || entry.data.version<4 || entry.data.life?.v<3) schedule()
@@ -419,7 +417,7 @@ async function exportFile(){
   const blob=new Blob([JSON.stringify({game:'gongqiang-chunxin',version:1,entries})],{type:'application/json'})
   const link=document.createElement('a')
   link.href=URL.createObjectURL(blob)
-  link.download='宫墙春信-'+new Date().toISOString().slice(0,10)+'.json'
+  link.download='宫墙春信-'+time(Date.now()).slice(0,10).replaceAll('.','-')+'.json'
   overlay.append(link);link.click();link.remove()
   setTimeout(()=>URL.revokeObjectURL(link.href),60000)
 }
@@ -437,11 +435,11 @@ async function importFile(file){
     const cleaned=restoreGame(data)
     return {slot,updatedAt,data:cleaned,summary:summary(cleaned)}
   })
-  if(c) await flush()
+  if(c && !await flush())return note('自动档未能保存，导入已暂停。请先另存到空档位。',true)
   const existing=await listSaves()
   const count=list.filter(e=>existing.some(p=>p.slot===e.slot)).length
   if(!await ask('导入备份',`导入 ${list.length} 个存档，其中 ${count} 个会覆盖本机对应位置。其余存档保留，导入后回到首页。`,'导入')) return
-  await restoreSaves(list)
+  await restoreSaves(list,existing)
   closeModal()
   c=null
   pending=Promise.resolve(true)
@@ -478,8 +476,32 @@ async function importPicture(file){
 // Keep the dialogue usable if a portrait hasn't been cached yet.
 document.addEventListener('error',event=>{
   const image=event.target
-  if(image.tagName==='IMG' && image.closest('.onstage,.visitor,.silhouette')) image.hidden=true
+  if(image.tagName!=='IMG')return
+  const host=image.closest('.onstage,.silhouette,.miniature')
+  if(!host&&!image.matches('.visitor'))return
+  image.hidden=true
+  image.dataset.unavailable='1'
+  if(!host)return
+  host.classList.add('missingArt')
+  if(host.matches('.miniature')){
+    const name=host.parentElement.querySelector('b')?.textContent?.trim()
+    const tag=document.createElement('b')
+    tag.textContent=Array.from(name||'宫')[0]
+    tag.setAttribute('aria-hidden','true')
+    host.append(tag)
+  }
 },true)
+window.addEventListener('online',()=>{
+  for(const img of document.querySelectorAll('img[data-unavailable]')){
+    const host=img.closest('.missingArt')
+    host?.querySelector('b[aria-hidden]')?.remove()
+    host?.classList.remove('missingArt')
+    delete img.dataset.unavailable
+    img.hidden=false
+    img.src=img.src
+  }
+  if(c?.life&&!overlay.open&&$('#selection').dataset.view==='atlas')showEditor()
+})
 function profile(page=0,filter=0){
   const v=profileView(c,page,filter)
   modal('profile',v.title,v.body)
@@ -538,6 +560,7 @@ const actions={
   trait:n=>{
     if(c.traits.includes(n)) c.traits=c.traits.filter(i=>i!==n)
     else {
+      if(positives[n].pending)return
       if(ordinaryCount(c)>=traitLimit)return note('常规特质最多六项，出身和隐性特质也占名额。')
       if(!canPick(c,n))return note('与已有特质相冲，无法兼得。')
       if(left(c)<cost) return note('点数不足，请先退回一些属性点或特质。')
@@ -555,6 +578,7 @@ async function run(fn){
 document.addEventListener('click',event=>{
   const el=event.target.closest('button[data-do]')
   if(!el || el.disabled || confirmBox.open) return
+  if(!$('#notice').classList.contains('error'))$('#notice').hidden=true
   run(()=>actions[el.dataset.do](Number(el.dataset.v)))
 })
 document.addEventListener('input',e=>{

@@ -34,6 +34,7 @@ export const kings = [
   {
     name:'持重',
     greeting:'点名时把她父亲的差事也报来。礼数照着旧例，不必减。',
+    householdGreeting:'籍贯也一并报来。礼数照着旧例，不必减。',
     taste:[.6,.8,1.9,1.9,.8],style:[2,-1,-1,1,0],many:-.45,
     after:['引礼的人，方才可交代明白了？','依例记下吧。','进退都知分寸。她是哪一家来着？']
   }
@@ -83,7 +84,7 @@ export const questions = [
   {
     speaker:'king',intro:'御案上搁着一张空白的花笺，皇帝拿笔点了点。',ask:'许你往家里写七个字，写什么？',
     options:[
-      {text:'已到京中衣食安。',style:0,skill:2},
+      {text:'今日入宫一切安。',style:0,skill:2},
       {text:'不知庭树开花未。',style:3,skill:8},
       {text:'待有好音再寄书。',style:4,skill:3}
     ]
@@ -195,7 +196,7 @@ export const questions = [
   {
     speaker:'king',intro:'殿角的铜壶又滴了几声，皇帝把手里的折子放到一旁。',ask:'若白得半日清闲，你拿来做什么？',
     options:[
-      {text:'睡到自然醒。进京以来，还没睡过一个好觉。',style:2,skill:0},
+      {text:'睡到自然醒。自从得了应选的信儿，就没睡过一个好觉。',style:2,skill:0},
       {text:'寻个人下棋，约好输的一方替赢家磨墨。',style:1,skill:4},
       {text:'把写了一半的家书写完，好叫家里放心。',style:3,skill:8}
     ]

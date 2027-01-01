@@ -4,7 +4,7 @@
   "short_name": "宫墙春信",
   "description": "一纸春信，叩开重重宫门。",
   "lang": "zh-Hans",
-  "start_url": "./?v=601",
+  "start_url": "./?v=602",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",

@@ -85,7 +85,7 @@ async function openStorage() {
   }
 }
 
-function indexedOperation(db, { action, slot, entries, expectedRev }) {
+function indexedOperation(db, { action, slot, entries, expectedRev, revisions }) {
   const kind = action === 'list' ? META : FULL
   return new Promise((resolve, reject) => {
     const tx = entries ? db.transaction([FULL, META], 'readwrite') : db.transaction(kind)
@@ -124,7 +124,17 @@ function indexedOperation(db, { action, slot, entries, expectedRev }) {
         tx.abort()
       }
     }
-    if (action === 'restore') apply()
+    if (action === 'restore' && revisions) {
+      // Check the slots the user confirmed in this same transaction. A tab
+      // writing while the import dialogue was open must not lose its progress.
+      const check = meta.getAll()
+      check.onsuccess = () => {
+        try {
+          checkImport(check.result, entries, revisions)
+          apply()
+        } catch (error) { failure = error; tx.abort() }
+      }
+    } else if (action === 'restore') apply()
     else {
       const request = meta.get(slot)
       request.onsuccess = () => apply(request.result)
@@ -132,7 +142,7 @@ function indexedOperation(db, { action, slot, entries, expectedRev }) {
   })
 }
 
-function localOperation({ action, slot, entries, expectedRev }) {
+function localOperation({ action, slot, entries, expectedRev, revisions }) {
   function run() {
     const raw = localStorage.getItem(NAME)
     const bank = new Map()
@@ -152,6 +162,7 @@ function localOperation({ action, slot, entries, expectedRev }) {
       const all = [...bank.values()].sort((a, b) => a.slot - b.slot)
       return action === 'list' ? all.map(summaryOf) : all
     }
+    if (action === 'restore' && revisions) checkImport([...bank.values()], entries, revisions)
     if (action !== 'restore') checkRevision(bank.get(slot), expectedRev, slot)
     if (action === 'delete') bank.delete(slot)
     for (const row of entries) bank.set(row.slot, row)
@@ -186,9 +197,17 @@ export async function deleteSave(slot, expectedRev) {
   checkSlot(slot)
   return execute({ action: 'delete', slot, expectedRev, entries: [] })
 }
-export async function restoreSaves(entries) {
+function checkImport(rows, entries, revisions) {
+  const current = new Map(rows.map(r => [r.slot, r.rev]))
+  for (const {slot} of entries) {
+    if (current.get(slot) !== revisions.get(slot))
+      throw new SaveError('确认期间存档发生了变化，未导入任何内容。请核对后再试。')
+  }
+}
+export async function restoreSaves(entries, snapshot) {
   if (!Array.isArray(entries) || entries.length > MAX + 1 ||
       entries.some(entry => !entry) || new Set(entries.map(e => e.slot)).size !== entries.length)
     throw new SaveError('备份中存在无效或重复的存档位。')
-  return execute({ action: 'restore', entries: entries.map(prepare) })
+  const revisions = snapshot && new Map(snapshot.map(r => [r.slot, r.rev]))
+  return execute({ action: 'restore', entries: entries.map(prepare), revisions })
 }
