@@ -2,16 +2,20 @@
 
 架空宫廷养成游戏的原创美术库。当前为静态画稿阶段，尚未开放试玩。
 
+## [主控十绘](assets/portraits/player/)
+
 <p align="center">
-<img src="assets/portraits/consorts/001.png" width="23%" alt="妃嫔 001">
-<img src="assets/portraits/consorts/002.png" width="23%" alt="妃嫔 002">
-<img src="assets/portraits/consorts/003.png" width="23%" alt="妃嫔 003">
-<img src="assets/portraits/consorts/004.png" width="23%" alt="妃嫔 004">
+<img src="assets/portraits/player/P01.png" width="23%" alt="P01 海棠照水">
+<img src="assets/portraits/player/P02.png" width="23%" alt="P02 金铃逐风">
+<img src="assets/portraits/player/P04.png" width="23%" alt="P04 霁月流光">
+<img src="assets/portraits/player/P06.png" width="23%" alt="P06 丹阙惊鸿">
 </p>
 
-## 人物立绘
+主控独享 P01 至 P10 十幅透明立绘。在[主控画册](assets/portraits/player/)中点开单张，可查看 1024 × 1536 原图。画题只用于辨认，不限定姓名、性格或出身。
 
-主控使用独立的十张专属立绘。100 张妃嫔立绘只用于后宫人物，外貌与性格分别分配。
+## 宫中人物
+
+其余 230 张透明立绘分为六组。妃嫔与主控使用不同的图集，外貌与性格分别分配。
 
 | 身份 | 张数 | 预期用途 |
 | :--- | ---: | :--- |
