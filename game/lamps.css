@@ -11,8 +11,12 @@
 .lamplight .lineSpoken+.lineSpoken{margin-top:.28em}
 .lamplight .nightArts .answer:last-child{grid-column:1/-1}
 .lamplight .nightArts .answer:last-child span{flex:1;text-align:center;padding-right:1em}
-.lamplight .nightScore{display:flex;justify-content:center;align-items:center;gap:1em;margin-top:1.3em;padding:.45em 0;border-block:1px solid var(--line)}
-.nightScore span{color:var(--muted);font-size:.88em}
+.lamplight .nightScore{
+  display:flex;flex-wrap:wrap;justify-content:space-evenly;align-items:center;gap:.15em .68em;
+  margin-top:.85em;padding:.45em 0;border-block:1px solid var(--line);
+  letter-spacing:0;font-variant-numeric:tabular-nums
+}
+.nightScore span{color:var(--muted);font-size:.91em;white-space:nowrap}
 .pregnantMark{text-align:center;color:var(--accent);font-size:1.32em;letter-spacing:.24em;text-indent:.24em}
 .lamplight .listen{width:100%;justify-content:center}
 .eveningCount{font-variant-numeric:tabular-nums;flex-wrap:wrap;gap:.08em 1.2em}

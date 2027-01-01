@@ -1,10 +1,10 @@
-import {calendar} from './life.js?v=700'
+import {calendar} from './life.js?v=800'
 
-const labels=['全部','日常','往来','耳闻','宫斗','岁记']
-const empty=['还没有记下什么。','这段日子尚无日常记录。','近来还没人走动。','这几日倒没听到什么新鲜事。','宫中尚无风波。','新年到来时，会记下过去一年的进益与故交。']
+const labels=['全部','日常','往来','耳闻','宫斗','御前','岁记']
+const empty=['还没有记下什么。','这段日子尚无日常记录。','近来还没人走动。','这几日倒没听到什么新鲜事。','宫中尚无风波。','御前还没有捎来消息。','新年到来时，会记下过去一年的进益与故交。']
 const study={音律:'练琴',舞艺:'习舞',才学:'读书',刺绣:'刺绣'}
 const escape=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
-const change=/((?:体质|容貌|气质|魅力|心计|福缘|音律|舞艺|才学|刺绣|精力|银两|情谊|荣宠|好感|威望|声望|心绪|亲近|好感度|情谊值|太后好感)\s*)?([+＋−－-])\s*(\d+(?:\.\d+)?[%％]?)/g
+const change=/((?:体质|容貌|气质|魅力|心计|福缘|音律|舞艺|才学|刺绣|精力|银两|皇帝好感|情谊|荣宠|好感|威望|声望|心绪|亲近|好感度|情谊值|太后好感)\s*)?([+＋−－-])\s*(\d+(?:\.\d+)?[%％]?)/g
 
 // A backup may contain arbitrary text. Escape it before decorating the signed values.
 export function highlight(text){
@@ -39,13 +39,13 @@ function story({skill,total,lines}){
 }
 
 export function journal(d,filter=0){
-  if(!Number.isInteger(filter)||filter<0||filter>5)filter=0
+  if(!Number.isInteger(filter)||filter<0||filter>6)filter=0
   const nav=labels.map((label,i)=>`<button data-do="journal" data-v="${i}" aria-pressed="${i===filter}">${label}</button>`).join('')
-  const entries=filter===5?grouped(d.years):grouped(d.log.filter(row=>!filter||row.kind===filter-1))
+  const entries=filter===6?grouped(d.years):grouped(d.log.filter(row=>!filter||row.kind===filter-1))
   let lastTurn=-1
   const notes=entries.map(row=>{
     const date=row.turn
-    const title=date===lastTurn?'':`<h3>${filter===5?calendar(row.turn).stamp.split("12月")[0]+" · 岁末":calendar(row.turn).stamp}</h3>`
+    const title=date===lastTurn?'':`<h3>${filter===6?calendar(row.turn).stamp.split("12月")[0]+" · 岁末":calendar(row.turn).stamp}</h3>`
     lastTurn=date
     const tag=filter?'':`<small class="journalKind">${labels[row.kind+1]}</small>`
     return title+`<div class="journalEntry" data-category="${row.kind}">${tag}<div>${story(row)}</div></div>`

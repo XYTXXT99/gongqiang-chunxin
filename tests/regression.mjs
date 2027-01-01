@@ -77,12 +77,16 @@ function run(king, length) {
         a === 'next' ? 0 : ap - (['do', 'observe', 'explore', 'knock'].includes(a) ? 1 : 0),
       )
     }
+    const m = d.schemeMonth
+    assert(m.major <= m.majorCap && m.majorCap <= 2 && m.minor <= m.minorCap && m.minorCap <= 4)
+    assert(d.people.every(r => r.affection >= -100 && r.affection <= 1000))
+    assert.equal(d.people.filter(r => r.milestone === 3).length, d.beloved === -1 ? 0 : 1)
     if (d.night) {
       assert.equal(d.ap, 0)
       assert.equal(sceneDate(d).phase, '亥时')
     }
     if (d.event || d.story) assert.equal(sceneDate(d).phase, calendar(d.turn, d.ap + 1).phase)
-    if (d.ap === 0) assert(d.trip || d.night || d.story || d.event || d.affair || p().dead)
+    if (d.ap === 0) assert(d.trip || d.night || d.story || d.event || d.affair || d.royal || p().dead)
     if (d.turn < 3 || steps % 19 === 0) {
       const json = JSON.stringify(c)
       const restored = restoreGame(JSON.parse(json))
@@ -100,10 +104,17 @@ function run(king, length) {
     const month = ((2 + Math.floor(t / 3)) % 12) + 1
     assert.equal(calendar(t).month, month)
     assert.equal(calendar(t).years, Math.floor((t + 6) / 36))
-    if (t % 14 === 0) go('next')
+    if (t % 14 === 0 && !c.life.royal) go('next')
     while (!c.life.night) {
       const d = c.life,
         s = p()
+      if (d.royal) {
+        if (d.royal.answer < 0) {
+          bump(events, d.royal.kind)
+          go('royalReply', 0)
+        } else go('royalClose')
+        continue
+      }
       if (d.affair) {
         bump(events, d.affair.stage)
         if (d.affair.stage === 'plead') go('schemePlead', 0)

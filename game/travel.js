@@ -1,10 +1,10 @@
-import {COURT} from './lantern.js?v=700'
-import {courtView} from './night-view.js?v=700'
-import {places} from './outings.js?v=700'
-import {household,sceneDate,region,HOME,CITY,LAKE,HILL,calls,giftPrice,activityCost} from './life.js?v=700'
-import {greet,tiers,tier} from './exchanges.js?v=700'
-import {portraitOf} from './palace.js?v=700'
-import {highlight} from './journal.js?v=700'
+import {COURT} from './lantern.js?v=800'
+import {courtView} from './night-view.js?v=800'
+import {places} from './outings.js?v=800'
+import {household,sceneDate,region,HOME,CITY,LAKE,HILL,calls,giftPrice,activityCost} from './life.js?v=800'
+import {greet,tiers,tier} from './exchanges.js?v=800'
+import {portraitOf} from './palace.js?v=800'
+import {highlight} from './journal.js?v=800'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const b=(key,label,cls='link',n=0,extra='')=>`<button data-do="${key}" data-v="${n}" class="${cls}" ${extra}>${label}</button>`

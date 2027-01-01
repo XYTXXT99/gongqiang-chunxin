@@ -1,12 +1,13 @@
-import {roll,attributes} from './character.js?v=700'
-import {fineOf,effectsOf} from './traits.js?v=700'
-import {results,courtOf,restoreCharacter,ranks} from './selection.js?v=700'
-import {encounters,response} from './exchanges.js?v=700'
+import {roll,attributes} from './character.js?v=800'
+import {fineOf,effectsOf} from './traits.js?v=800'
+import {results,courtOf,restoreCharacter,ranks} from './selection.js?v=800'
+import {encounters,response} from './exchanges.js?v=800'
 
-import {initialFavor,beginNight,continueNight,canRise,restoreNight,restoreFavor,COURT,audience} from './lantern.js?v=700'
-import {places} from './outings.js?v=700'
+import {initialFavor,beginNight,continueNight,canRise,restoreNight,restoreFavor,COURT,audience} from './lantern.js?v=800'
+import {places} from './outings.js?v=800'
 
-import {initialPlots,confined,schemeAction,duskActor,duskPlot,restorePlots,restoreScheme} from './intrigue.js?v=700'
+import {initialHeart,restoreHeart,restoreRoyal,royalMorning,npcMail,tryGarden,royalAct} from './heart.js?v=800'
+import {initialMonth,restoreMonth,initialPlots,confined,schemeAction,duskActor,duskPlot,restorePlots,restoreScheme} from './intrigue.js?v=800'
 
 const pick=a=>a[roll(a.length)]
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi))
@@ -45,7 +46,7 @@ export function calendar(turn,ap=points){
 // While a paid action still has a choice pending, it belongs to the hour
 // when it began. The next slot is shown only after resolving that choice.
 export function sceneDate(d){
-  const working=d.affair||d.event||d.story||(d.trip&&d.trip.phase!=='gate')
+  const working=d.royal?.kind==='garden'||d.royal?.kind==='letter'&&d.royal.answer>=0||d.affair||d.event||d.story||(d.trip&&d.trip.phase!=='gate')
   return calendar(d.turn,Math.min(points,d.ap+(working?1:0)))
 }
 // Index every resident, including the player, by the order of the edict.
@@ -79,11 +80,14 @@ function seedFriend(a,b){
   return clamp(roll(10)+a.e.firstFriendship+b.e.firstFriendship+kin+shared,-100,100)
 }
 export function begin(c){
-  const {rows,me}=household(c)
+  const h=household(c),{rows,me}=h
   if(me===-1)throw Error('尚未留牌。')
-  const d={v:4,scheme:null,affair:null,planner:-1,night:null,at:HOME,trip:null,story:null,news:'',years:[],ids:rows.map(r=>r.index),turn:0,ap:points,
-    people:rows.map(r=>({...initialFavor(r),...initialPlots(),energy:90,silver:stipend(r)+r.e.silver,gains:Array(10).fill(0),
-      last:-1,elder:0,doctor:false,seen:[],at:HOME,practice:[0,0,0,0]})),
+  const d={v:5,royal:null,beloved:-1,children:[],scheme:null,affair:null,planner:[],schemeMonth:initialMonth(h,0),night:null,at:HOME,trip:null,story:null,news:'',years:[],ids:rows.map(r=>r.index),turn:0,ap:points,
+    people:rows.map(r=>{
+      const favor=initialFavor(r)
+      return {...favor,...initialHeart(favor),...initialPlots(),energy:90,silver:stipend(r)+r.e.silver,gains:Array(10).fill(0),
+        last:-1,elder:0,doctor:false,seen:[],at:HOME,practice:[0,0,0,0]}
+    }),
     links:rows.map(()=>rows.map(()=>0)),log:[],event:null,met:false,rumor:false}
   const self=rows[me]
   const gate=c.selection.gate
@@ -100,6 +104,7 @@ export function begin(c){
     const choice=encounters[gate.event].options[gate.choice]
     const name=c.selection.entrants[other].name
     if(person){
+      d.people[person.i].acquainted=true
       const delta=change(d,me,person.i,ordinaryImpact(choice.delta))
       record(d,'候旨时，'+choice.after+'　与'+person.name+'情谊 '+bruise(delta),1)
     }else record(d,'廊下遇到的'+name+'没能留牌，散时已不见她的人影。',1)
@@ -230,6 +235,7 @@ const rumorLines=[
 function npcAction(h,d,r,busy){
   const {rows,me}=h,i=r.i,s=d.people[i],nature=r.nature
   if(s.energy<16 || s.energy<45&&roll(4)===0){pastime(d,r,4);return}
+  if(npcMail(h,d,r,record))return
   if(roll(100)<[17,26,24,30,25][nature]){
     const peer=partner(h,d,i,busy)
     if(peer){
@@ -239,13 +245,14 @@ function npcAction(h,d,r,busy){
       busy.add(j)
       const val=d.links[i][j]
       if(j===me){
-        d.met=true
+        d.met=true;s.acquainted=true
         d.event={id:eventFor('door'),peer:i}
         return
       }
       const tension=val<0?21:val>=30?2:[7,11,16,4,14][nature]
-      const n=roll(100)<tension?(val<-10&&roll(8)===0?6:3):val<0&&roll(2)===0?4:
+      const n=roll(100)<tension?(val<-10&&roll(8)===0&&d.schemeMonth.minor<d.schemeMonth.minorCap?6:3):val<0&&roll(2)===0?4:
         s.silver>=8&&val>=10&&roll(12)===0?5:s.silver>=giftPrice(r)&&roll(6)===0?1:roll(2)?0:2
+      if(n===6)d.schemeMonth.minor++
       socialize(d,r,peer,n)
       if(!d.rumor&&(n>=5||n===3||roll(3)===0)){
         d.rumor=true
@@ -260,7 +267,7 @@ function npcAction(h,d,r,busy){
     if(s.silver+(opt.effect.silver||0)>=0){
       pay(s,6);s.at=place
       applyEffect(h,d,r,opt.effect)
-      if(roll(100)<35)applyEffect(h,d,r,pick(pick(places[place].events).options).effect)
+      if(!tryGarden(h,d,i,place,record)&&roll(100)<35)applyEffect(h,d,r,pick(pick(places[place].events).options).effect)
       return
     }
   }
@@ -272,7 +279,7 @@ function step(h,d,allowDoor=true,companion=-1){
   if(confined(d,h.me)||!allowDoor||d.met||d.event||d.at!==HOME||d.trip||d.story)busy.add(h.me)
   if(d.ap===1){
     d.planner=duskActor(h,d,busy)
-    if(d.planner>=0)busy.add(d.planner)
+    for(const actor of d.planner)busy.add(actor)
   }
   const crowd=others(h.rows,h.me).filter(r=>!d.people[r.i].dead)
   while(crowd.length){
@@ -289,6 +296,7 @@ function nextTurn(h,d){
   d.night=null
   d.turn++
   const first=d.turn%3===0
+  if(first)d.schemeMonth=initialMonth(h,d.turn)
   d.ap=points;d.met=false;d.rumor=false
   d.at=HOME;d.news=''
   for(const r of h.rows){
@@ -315,6 +323,7 @@ function nextTurn(h,d){
     d.base=curr
   }
   if(grant)record(d,grant)
+  royalMorning(h,d,record)
   return t.stamp+'　'+(grant||'辰时')
 }
 function applyEffect(h,d,r,fx={}){
@@ -350,10 +359,12 @@ function excursion(h,d,r,n){
   s.energy=clamp(s.energy+(opt.effect.energy||0),0,100)
   d.news=opt.line+extras+(initial!==s.energy?'　精力 '+bruise(s.energy-initial):'')
   record(d,place.name+' · '+opt.label+'　'+d.news)
+  if(tryGarden(h,d,h.me,d.at,record)){step(h,d,false);return}
   const company=others(h.rows,h.me).filter(a=>!d.people[a.i].dead&&!confined(d,a.i)&&d.people[a.i].at===d.at)
   let peer=-1
   if(company.length&&d.at===0&&roll(2)===0){
     peer=pick(company).i
+    d.people[peer].acquainted=true
     d.event={peer,id:eventFor('garden')}
     d.met=true
   }else if(roll(100)<35){
@@ -365,6 +376,7 @@ function receive(h,d,r,j,invite){
   const peer=h.rows[j]
   if(!peer||j===r.i)throw Error('该人不在宫中。')
   const spot=d.people[j].at,phase=approach(d,r,peer,invite)
+  if(phase==='met')d.people[j].acquainted=true
   d.trip={peer:j,invite,phase,spot,quote:'',result:''}
   if(invite)d.at=HOME
   d.met=true
@@ -390,7 +402,9 @@ export function act(c,action,n){
   const h=household(c),{rows,me}=h,r=rows[me]
   const d=JSON.parse(JSON.stringify(c.life))
   const info={}
-  if(d.affair||d.scheme||(!d.night&&!d.trip&&!d.event&&!d.story&&action.startsWith('scheme'))){
+  if(d.royal||action==='royalOpen'&&!d.scheme&&!d.affair&&!d.night&&!d.trip&&!d.event&&!d.story){
+    if(royalAct(h,d,action,n,record))step(h,d,false)
+  }else if(d.affair||d.scheme||(!d.night&&!d.trip&&!d.event&&!d.story&&action.startsWith('scheme'))){
     const result=schemeAction(h,d,action,n,record)
     if(confined(d,me))d.at=d.people[me].at=HOME
     if(result.paid)step(h,d,false)
@@ -457,9 +471,12 @@ export function act(c,action,n){
       d.news=d.event||!d.ap?info.message:''
     }else throw Error('请到相应的地方再行动。')
   }
-  if(!d.ap&&!d.trip&&!d.story&&!d.event&&!d.night&&!d.affair&&!d.people[me].dead){
+  if(!d.ap&&!d.royal&&!d.trip&&!d.story&&!d.event&&!d.night&&!d.affair&&!d.people[me].dead){
     // Resolve a reserved action only once. Use current ranks after the hearing.
-    if(d.planner>=0)duskPlot(household({...c,life:d}),d,record)
+    while(d.planner.length&&!d.affair&&!d.people[me].dead){
+      duskPlot(household({...c,life:d}),d,record)
+      d.planner=d.people[me].dead?[]:d.planner.filter(i=>!d.people[i].dead)
+    }
     if(!d.affair&&!d.people[me].dead)beginNight(household({...c,life:d}),d,record)
     info.message=''
   }
@@ -478,8 +495,8 @@ export function restoreGame(raw){
     return c
   }
   if(!raw.life && raw.version<4){c.life=begin(c);return c}
-  const {rows,me}=household(c),n=rows.length,d=raw.life
-  if(!d||![1,2,3,4].includes(d.v)||!int(d.turn,0,1000000)||!int(d.ap,0,points)||
+  const h=household(c),{rows,me}=h,n=rows.length,d=raw.life
+  if(!d||![1,2,3,4,5].includes(d.v)||!int(d.turn,0,1000000)||!int(d.ap,0,points)||
     !vector(d.ids,n)||!d.ids.every((id,i)=>id===rows[i].index)||
     !vector(d.links,n)||!vector(d.people,n)||!Array.isArray(d.log)||d.log.length>400||
     typeof d.rumor!=='boolean'||typeof d.met!=='boolean')invalid()
@@ -490,15 +507,15 @@ export function restoreGame(raw){
   const old=d.v===1,legacy=d.v<3
   const people=d.people.map((p,i)=>{
     if(!p||!int(p.energy,0,100)||!int(p.silver,0,20000000)||!vector(p.gains,10)||
-      !p.gains.every((g,k)=>int(g,k===1&&d.v===4?-999:0,999))||!int(p.last,-1,7)||typeof p.doctor!=='boolean'||
+      !p.gains.every((g,k)=>int(g,k===1&&d.v>=4?-999:0,999))||!int(p.last,-1,7)||typeof p.doctor!=='boolean'||
       !Array.isArray(p.seen)||p.seen.length>points||!p.seen.every(x=>int(x,0,n-1)&&x!==i))invalid()
     if(!old&&(!int(p.at,HOME,VISITING)||!vector(p.practice,4)||!p.practice.every(x=>int(x,0,15))||!int(p.elder??0,-100,100)))invalid()
     const favor=legacy?initialFavor(rows[i]):restoreFavor(p,d.turn)
-    return {...favor,...restorePlots(p,d.turn,rows[i].level,d.v<4),energy:p.energy,silver:p.silver,gains:p.gains.slice(),last:p.last,doctor:p.doctor,seen:p.seen.slice(),
+    return {...favor,...restoreHeart(p,favor,d),...restorePlots(p,d.turn,rows[i].level,d.v<4),energy:p.energy,silver:p.silver,gains:p.gains.slice(),last:p.last,doctor:p.doctor,seen:p.seen.slice(),
       at:old?HOME:i!==me&&p.at===COURT?VISITING:p.at,practice:old?[0,0,0,0]:p.practice.slice(),elder:old?0:p.elder||0}
   })
   const clean=l=>{
-    if(!l||!int(l.turn,0,d.turn)||!short(l.text)||!int(l.kind,0,3))invalid()
+    if(!l||!int(l.turn,0,d.turn)||!short(l.text)||!int(l.kind,0,4))invalid()
     return {turn:l.turn,text:l.text,kind:l.kind}
   }
   const e=d.event
@@ -510,7 +527,8 @@ export function restoreGame(raw){
     !short(t.result)||!int(t.spot,HOME,VISITING)||!['gate','out','no','met','done'].includes(t.phase)))invalid()
   if(!old&&(!short(d.news)||!Array.isArray(d.years)||d.years.length>100||
     !vector(d.base,4)||!d.base.every(g=>int(g,0,999))))invalid()
-  c.life={v:4,scheme:null,affair:null,planner:-1,turn:d.turn,ap:d.ap,ids:d.ids.slice(),rumor:d.rumor,met:d.met,people,links,log:d.log.map(clean),
+  c.life={v:5,royal:null,beloved:-1,children:[],scheme:null,affair:null,planner:[],
+    schemeMonth:restoreMonth(h,d,d.turn),turn:d.turn,ap:d.ap,ids:d.ids.slice(),rumor:d.rumor,met:d.met,people,links,log:d.log.map(clean),
     event:e?{peer:e.peer,id:e.id}:null,at,news:old?'':d.news,years:old?[]:d.years.map(clean),
     base:old?people[me].gains.slice(6):d.base.slice(),story:story?{id:story.id}:null,
     trip:t?{peer:t.peer,phase:t.phase,invite:t.invite,quote:t.quote,result:t.result,spot:t.spot===COURT?VISITING:t.spot}:null}
@@ -519,9 +537,16 @@ export function restoreGame(raw){
     if((t||e)&&people[(t||e).peer].dead)invalid()
     if((t||at!==HOME)&&people[me].banUntil>d.turn&&!c.life.affair)invalid()
   }
+  if(d.v<5){
+    people.forEach((p,i)=>{
+      p.acquainted=i!==me&&(Math.abs(links[me][i])>=10||e?.peer===i||
+        t?.peer===i&&['met','done'].includes(t.phase))
+    })
+  }
+  restoreRoyal(c.life,d,me)
   c.life.night=legacy?null:restoreNight(c.life,d.night,me)
   if(c.life.night&&[d.night.first,d.night.rival,d.night.target].some(i=>i>=0&&(people[i].dead||people[i].banUntil>d.turn)))invalid()
-  if(!legacy&&!d.ap&&!t&&!story&&!e&&!d.night&&!c.life.affair&&!people[me].dead)invalid()
+  if(!legacy&&!d.ap&&!t&&!story&&!e&&!d.night&&!c.life.affair&&!c.life.royal&&!people[me].dead)invalid()
   if(legacy&&!d.ap&&!t&&!story&&!e)beginNight(household(c),c.life,record)
   return c
 }

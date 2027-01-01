@@ -134,3 +134,62 @@ for(const favored of [true,false]){
   }
 }
 console.log('PASS deliberate pardon, outside summons and confinement')
+
+// Neither an unseen guard nor another person's private standing is a tooltip.
+const {initialMonth,restoreMonth,duskActor,duskPlot,restoreScheme}=await mod('intrigue')
+const {intrigueView}=await mod('intrigue-view')
+const seenPlan=c=>intrigueView(c,household(c),{}).html
+const plain=reload(base),hidden=reload(guarded)
+act(plain,'schemeOpen',target)
+act(hidden,'schemeOpen',target)
+hidden.life.people[target].affection=997
+hidden.life.people[target].gains[4]=700
+assert.equal(seenPlan(plain),seenPlan(hidden))
+assert.doesNotMatch(seenPlan(plain),/好争|慎争|避争|好胜|她已加强防备|她心计更高/)
+for(const c of [plain,hidden])act(c,'schemeKind',1)
+assert.equal(seenPlan(plain),seenPlan(hidden))
+assert.notEqual(preview(h,plain.life,plain.life.scheme).chance,preview(h,hidden.life,hidden.life.scheme).chance)
+
+const month=initialMonth(h,3)
+assert.deepEqual(initialMonth(h,5),month)
+assert.deepEqual(restoreMonth(h,{v:4},3),month)
+for(const key of ['major','minor']){
+  const spent={...month,[key]:month[key+'Cap']}
+  assert.deepEqual(restoreMonth(h,{v:5,schemeMonth:spent},4),spent)
+  assert.throws(()=>restoreMonth(h,{v:5,schemeMonth:{...spent,[key]:spent[key]+1}},4))
+}
+const evening=structuredClone(base.life)
+evening.ap=0
+restoreScheme(evening,{v:4,planner:target},me)
+assert.deepEqual(evening.planner,[target])
+assert.throws(()=>restoreScheme(evening,{v:5,planner:[target,target]},me))
+assert.throws(()=>restoreScheme(evening,{v:5,planner:[me]},me))
+
+// One opponent with a full medicine chest. A friend is not a target.
+// Once a feud starts, even an unsuccessful action spends one monthly slot.
+for(const [key,drug] of [['minor',0],['major',1]]){
+  const d=structuredClone(base.life)
+  d.turn=3
+  d.schemeMonth=initialMonth(h,3)
+  const cap=d.schemeMonth[key+'Cap']
+  d.people.forEach((p,i)=>{if(i!==me&&i!==target)p.dead=true})
+  d.people[target].stock[drug]=cap+1
+  d.links[me][target]=d.links[target][me]=70
+  Math.random=()=>.01
+  assert.deepEqual(duskActor(h,d,new Set()),[])
+  d.links[me][target]=d.links[target][me]=-90
+  assert.deepEqual(duskActor(h,d,new Set()),[target])
+  Math.random=()=>.99
+  const notes=[]
+  for(let attempt=1;attempt<=cap+1;attempt++){
+    d.planner=[target]
+    duskPlot(h,d,(_,text)=>notes.push(text))
+    assert.equal(d.schemeMonth[key],Math.min(attempt,cap))
+    assert.equal(d.planner.length,0)
+  }
+  assert.equal(d.people[target].stock[drug],1)
+  assert.equal(d.affair,null)
+  assert.equal(notes.length,0)
+  Math.random=rng
+}
+console.log('PASS hidden information, v4 queue, monthly caps and unobserved attempts')

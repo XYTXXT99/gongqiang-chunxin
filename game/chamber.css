@@ -189,5 +189,43 @@
   .spoken{line-height:1.45;padding:.32em 0}
   .spoken>small{margin-bottom:.2em}
 }
-.visitBody .disposition{font-size:.92em;color:var(--muted)}
 .visitBody .schemeEntry{display:block;margin:.35em auto 0;min-height:40px;color:var(--accent)}
+
+/* Private audiences use the same stage, with an optional folded family book. */
+.atHome .roomNumbers{gap:.52em;letter-spacing:0;justify-content:space-between;white-space:nowrap}
+.roomNumbers span+span:before{display:none}
+.atHome .roomNumbers b{margin:0}
+.toRoyal{min-height:2.42em;color:var(--accent);letter-spacing:.08em;padding:.22em .56em;border:1px solid var(--line);border-radius:3px;background:var(--tint)}
+.royalStats,.royalBar{display:flex;align-items:center;justify-content:space-between;gap:.55em;flex-wrap:wrap}
+.royalStats{font-size:.95em;font-variant-numeric:tabular-nums;color:var(--muted)}
+.royalStats b,.royalToken,.childrenBook summary{color:var(--accent)}
+.royalBar{margin-top:.5em;border-top:1px solid var(--line)}
+.royalBar .link{padding:.65em .52em .25em;min-height:40px}
+.royalLeaf .actTitle span{letter-spacing:.03em;font-size:.85em}
+.royalLeaf .actTitle b{font-size:1.17em;letter-spacing:.09em}
+.royalLeaf .scriptText>*+*{margin-top:.65em}
+.royalLeaf .royalStats{background:linear-gradient(90deg,transparent,var(--tint),transparent)}
+.childrenBook summary{cursor:pointer;padding:.35em 0;letter-spacing:.06em}
+.childrenBook div{padding:.23em .4em;color:var(--muted);font-size:.92em}
+.childrenBook div+div{border-top:1px solid var(--line)}
+@media(orientation:portrait){
+  #selection[data-view=royal]{grid-template-rows:34% minmax(0,1fr)}
+  .royalLeaf .answer{min-height:44px}
+  .atHome .roomNumbers{font-size:clamp(13px,3.85vw,17px)}
+}
+@media(orientation:landscape) and (max-height:550px){
+  #selection[data-view=royal]{grid-template-columns:33% minmax(0,1fr)}
+  .royalLeaf .scriptText{margin:.42em 0}
+  .royalLeaf .scriptText>*+*{margin-top:.26em}
+  .royalLeaf .answer{min-height:36px;padding:.3em .7em}
+  .royalBar{margin-top:.32em}
+  .royalBar .link{min-height:34px;padding:.32em}
+  .royalLeaf .actTitle{padding-bottom:.21em}
+  .atHome .roomNumbers{margin:.28em 0}
+  .toRoyal{min-height:2.24em}
+}
+@media(max-width:360px){
+  .toRoyal{padding:.2em .3em}
+  .atHome .roomNumbers{gap:.24em}
+  #selection[data-view=royal]{grid-template-rows:27% minmax(0,1fr)}
+}

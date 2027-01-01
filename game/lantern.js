@@ -1,5 +1,6 @@
-import {fineOf,pregnancyChance} from './traits.js?v=700'
-import {council,evenings} from './lantern-lines.js?v=700'
+import {fineOf,pregnancyChance} from './traits.js?v=800'
+import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered} from './lantern-lines.js?v=800'
+import {tierOf,moveHeart} from './heart.js?v=800'
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v))
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b
@@ -17,10 +18,22 @@ function draw(h,d,key){
 }
 export const audience=(h,d)=>council[Math.floor(draw(h,d,1)*council.length)]
 export const questionOf=(h,d)=>{
-  const list=evenings[h.emperorId].questions
+  // Remember the stage as it was on arrival. A reply may itself change it.
+  // The -1 sentinel keeps an unfinished pre-0.8 conversation on its old question.
+  const stage=d.night?.bond??-1,coin=draw(h,d,14)
+  const p=d.people[d.night?.target]
+  if(stage>=0&&p&&p.confirmed<d.turn&&condition(d,p).pregnant&&draw(h,d,15)<.34)
+    return expecting[stage===7?2:stage>=3?1:0]
+  if(stage===7&&coin<.18&&p?.keepsake)return remembered[p.keepsake-1]
+  if(stage===7&&coin<.45)return keepsakes[h.emperorId]
+  const intimate=stage===0||stage>0&&coin<(stage===7?.85:.60)
+  const list=intimate?confidences[Math.min(6,stage)]:evenings[h.emperorId].questions
   return list[Math.floor(draw(h,d,2)*list.length)]
 }
 export const welcomes=['依礼相迎，亲手奉茶','迎到廊下，笑问陛下可用过晚膳','撤去丝竹，陪他静坐片刻']
+export const greetingOf=stage=>stage===7?
+  ['替他收好外衣，坐下来分一盏茶','轻敲三下门环，应他的暗号','握住他的手，等他先开口']:
+  stage>=4?['接过披风，替他斟上常喝的茶','笑问他今日怎么来得这样迟','把软枕垫在他身后，陪他歇一歇']:welcomes
 const manner=[0,4,3]
 export const arts=['抚琴','起舞','吟诗','呈绣','添茶闲叙']
 const favoredArt=[1,2,3,0,1,2]
@@ -54,8 +67,10 @@ function preference(h,d,r,mood){
     mood>0?[0,.21,.12,.04,.26][r.nature]:0
   const elapsed=s.lastVisit<0?20:dateOf(d)-s.lastVisit
   const interval=elapsed<=1?.62:elapsed<=2?.86:elapsed>=8?1.14:1
-  const affection=1+s.honor*.026+r.level*.13
-  return affection*Math.exp(taste+fit+s.impression*.023)*interval*(state.pregnant?.54:1)
+  const standing=1+s.honor*.026+r.level*.13
+  const affection=.82+s.affection*(s.affection<0?.005:.0017)
+  const attachment=d.beloved===r.i?1.4:1
+  return standing*affection*attachment*Math.exp(taste+fit+s.impression*.023)*interval*(state.pregnant?.54:1)
 }
 function weighted(weights,unit){
   const sum=weights.reduce((a,b)=>a+b,0)
@@ -75,13 +90,17 @@ function choose(h,d){
   const first=draw(h,d,3)<quiet?-1:weighted(weights,draw(h,d,4))
   let rival=-1,target=first
   // Only one potential interruption per night, however many residents there are.
-  if(first>=0){
+  if(first>=0&&d.schemeMonth.minor<d.schemeMonth.minorCap){
     const candidates=h.rows.map((r,i)=>{
-      if(i===first||i===h.me||weights[i]===0||condition(d,d.people[i]).pregnant)return 0
+      const p=d.people[i]
+      if(i===first||i===h.me||weights[i]===0||condition(d,p).pregnant||p.energy<6)return 0
       const bond=d.links[first][i]
-      if(bond>=30)return 0
+      if(bond>=30||bond>=0&&[0,3].includes(r.nature))return 0
       const will=[.42,1,.8,.25,1.18][r.nature]
-      return will*clamp((30-bond)/34,.02,2.8)*(1+d.people[first].honor/130)
+      const wit=fineOf(r.p,p.gains)[4]
+      const nerve=clamp(.64+wit/1400+r.e.response*.12+(r.e.rumorLossRate-1)*.9,.25,1.8)
+      const rivalFavor=d.people[first].honor-p.honor
+      return will*nerve*clamp((30-bond)/34,.02,2.8)*clamp(1+rivalFavor/100,.35,1.75)
     })
     const risk=Math.min(.39,.05*candidates.reduce((a,b)=>a+b,0)/Math.sqrt(h.rows.length))
     if(draw(h,d,5)<risk){
@@ -105,6 +124,10 @@ function behavior(h,d,r,welcome,answer){
   return regular+feel+(stats[4]+stats[3]-1000)/1600+r.e.response*.14+(draw(h,d,9)-.5)*.5
 }
 export const replyGrade=(h,d)=>grade(behavior(h,d,h.rows[d.night.target],d.night.welcome,d.night.answer))
+export function nightReply(h,d,rank=replyGrade(h,d)){
+  const option=questionOf(h,d).options[d.night.answer]
+  return rank===2&&option.echo?option.echo:evenings[h.emperorId].reply[rank]
+}
 function perform(h,d,r,art){
   const mood=audience(h,d).mood
   if(art===4)return (mood<0?.5:0)+h.world.king.style[3]*.18
@@ -137,10 +160,17 @@ function settle(h,d,record){
     p.visits++;p.visitsMonth++
     if(conceives(h,d,r))p.confirmed=dateOf(d)
   }
+  const pregnant=p.confirmed===dateOf(d)
+  const change=clamp(Math.round(5+score*10+chat*1.8+(pregnant?5:0)),-14,32)
+  n.heartDelta=moveHeart(h,d,r.i,change,'night')
   if(self){
     n.stage='result'
-    record(d,(n.companion?'圣驾来坐了片刻。':'今夜侍寝。')+arts[n.art]+'，荣宠 '+signed(n.delta)+'。',1)
-    if(p.confirmed===dateOf(d))record(d,'太医请过脉，向你道了喜。身怀有孕。',1)
+    const q=questionOf(h,d),choice=q.options[n.answer]
+    const reply=nightReply(h,d,grade(chat))
+    const title=(n.companion?'灯下相伴':'今夜侍寝')+' · '+arts[n.art]
+    record(d,title+'，荣宠 '+signed(n.delta)+'，皇帝好感 '+signed(n.heartDelta)+'。\n皇帝「'+q.ask+
+      '」\n你「'+choice.text+'」\n皇帝「'+reply+'」',4)
+    if(pregnant)record(d,'太医诊出喜脉。皇帝「'+gladTidings[h.emperorId][tierOf(d,r.i)]+'」',4)
   }else{
     n.stage='away'
     record(d,'亥时，圣驾去了'+r.place.split(' · ')[0]+'，由'+r.rank+r.name+'伴驾。',2)
@@ -155,16 +185,19 @@ function npcChoices(h,d,r){
   return {welcome:Math.floor(draw(h,d,25)*3),answer,art}
 }
 export function beginNight(h,d,record){
-  if(d.night||d.ap||d.trip||d.event||d.story||d.affair||d.people[h.me].dead)return
+  if(d.night||d.ap||d.trip||d.event||d.story||d.affair||d.royal||d.people[h.me].dead)return
   d.at=-1;d.people[h.me].at=-1
   const n=d.night={...choose(h,d),stage:'welcome',welcome:-1,answer:-1,art:-1,
-    delta:0,show:1,tone:1,companion:false}
+    delta:0,show:1,tone:1,companion:false,bond:-1,heartDelta:0}
   if(n.first<0){
     n.stage='alone'
     record(d,'敬事房传话，今夜不必候驾。',2)
     return
   }
+  n.bond=tierOf(d,n.target)
   if(n.rival>=0){
+    d.schemeMonth.minor++
+    d.people[n.rival].energy-=6
     const win=n.target===n.rival
     const bond=d.links[n.first][n.rival]
     d.links[n.first][n.rival]=d.links[n.rival][n.first]=Math.max(-100,bond-(win?10:4))
@@ -176,7 +209,7 @@ export function beginNight(h,d,record){
     if(n.first===h.me){
       const other=h.rows[n.rival]
       record(d,other.name+'在半途候驾，'+(win?'御辇转了方向。':'圣驾未停。')+
-        '　情谊 '+signed(d.links[n.first][n.rival]-bond),1)
+        '　情谊 '+signed(d.links[n.first][n.rival]-bond),3)
     }
   }
   if(n.target!==h.me){
@@ -224,6 +257,7 @@ export function restoreNight(d,n,me){
     (n.target!==n.first&&n.target!==n.rival)||(n.target===me)!==(n.stage!=='away'))fail()
   if([n.welcome,n.answer,n.art].some((v,i)=>i<steps[n.stage]?!int(v,0,i===2?4:2):v!==-1))fail()
   if(n.stage==='pulse'&&d.people[me].confirmed!==dateOf(d))fail()
-  const {stage,target,first,rival,welcome,answer,art,show,tone,delta,companion}=n
-  return {stage,target,first,rival,welcome,answer,art,show,tone,delta,companion}
+  const {stage,target,first,rival,welcome,answer,art,show,tone,delta,companion,bond=-1,heartDelta=0}=n
+  if(!int(bond,-1,7)||!int(heartDelta,-14,32)||steps[stage]<3&&heartDelta!==0)fail()
+  return {stage,target,first,rival,welcome,answer,art,show,tone,delta,companion,bond,heartDelta}
 }

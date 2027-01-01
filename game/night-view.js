@@ -1,8 +1,9 @@
-import {portraitOf} from './palace.js?v=700'
-import {fineOf} from './traits.js?v=700'
-import {highlight} from './journal.js?v=700'
-import {evenings} from './lantern-lines.js?v=700'
-import {welcomes,arts,condition,dateOf,audience,questionOf,replyGrade} from './lantern.js?v=700'
+import {portraitOf} from './palace.js?v=800'
+import {fineOf} from './traits.js?v=800'
+import {highlight} from './journal.js?v=800'
+import {evenings,waiting,waitingWords,partingNotes,gladTidings,besideYou} from './lantern-lines.js?v=800'
+import {greetingOf,arts,condition,dateOf,audience,questionOf,nightReply} from './lantern.js?v=800'
+import {tierOf} from './heart.js?v=800'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const three=n=>String(n).padStart(3,'0')
@@ -48,6 +49,25 @@ const artNotes=[
   ['念到第三句，你忽然想不起下半句了。','你从袖中取出一张诗笺，慢慢念完。','你念完最后一句，皇帝把诗笺要了去，又从头看了一遍。'],
   ['灯下一照，绣面有一小片起了皱。','你把绣好的扇面递了过去。','他将扇子翻过来。两面的花色竟不相同。']
 ]
+const arrivals=[
+  ['你奉上茶盏，在他对面坐下。','你出门相迎，他在廊下停了一停。','你屏退乐工，屋里渐渐静了下来。'],
+  ['那盏茶只斟了七分满，他一看便笑了。','他笑着让你猜，自己先一步跨进了门。','他靠着软枕闭了会儿眼，忽然开口。'],
+  ['你们隔案分茶，一盏茶，两个人喝。','门里门外的暗号对上了，他推门一笑。','他回握住你的手，拇指轻轻拂过指节。']
+]
+const familiar=[
+  '可算见着你了。朕备了一肚子的话。',
+  '别起身。朕坐你边上。',
+  '今日过得好不好？且慢些说，朕听着呢。',
+  '见了你，朕那半阕词倒有了下文。',
+  '今儿朕特地把晚膳用得快了些，好来见你。',
+  '今日的事都交代完了。这一会儿，朕只陪你。'
+]
+const negative=[
+  '朕今日没心思听人逗趣。','朕只停一盏茶的工夫。','有句话，朕还是想问清楚。',
+  '且把琴收一收，朕想问你件事。','有话直说，朕听着。','咱们照规矩来。'
+]
+const nightNames=['隔案相对','初说家常','灯下夜话','共剪灯花','夜深同坐','枕边私语','掌心密语','门环轻叩']
+const mark=n=>(n>=0?'+':'')+n
 export function nightView(c,h,t){
   const d=c.life,n=d.night,p=d.people[h.me],self=h.rows[h.me],words=evenings[h.emperorId]
   const mood=audience(h,d),place=self.place.split(' · ')[0]
@@ -55,6 +75,7 @@ export function nightView(c,h,t){
   let bg=scene(room,t.season),title=place,act='',text='',controls=''
   let who='皇帝 · '+h.world.kingName,src=art('emperors',c.selection.king.face),custom=false
   const caught=n.first===h.me&&n.rival>=0,stamp=t.stamp+' · 亥时'
+  const level=n.bond<0?tierOf(d,h.me):n.bond
   const messenger=()=>{who='敬事房内侍';src=art('eunuchs',c.selection.king.face)}
   const next=bar(btn('rise',['转入中旬','转入下旬','下月上旬'][d.turn%3]))
   if(n.stage==='alone'||n.stage==='away'){
@@ -77,33 +98,40 @@ export function nightView(c,h,t){
     }
     controls=next
   }else if(n.stage==='welcome'){
-    act=condition(d,p).pregnant?'圣驾来探':'圣驾将至';messenger()
-    text=(caught?interruption(h,n):narration(mood.echo))+
-      speech('陛下今晚来'+place+'。请您预备着。')
-    controls=choices('welcome',welcomes)
+    act=condition(d,p).pregnant?'圣驾来探':'圣驾将至'
+    if(level<4)messenger()
+    text=(caught?interruption(h,n):narration(mood.echo))+narration(waiting[level])+speech(waitingWords[level])
+    controls=choices('welcome',greetingOf(level))
   }else if(n.stage==='talk'){
-    act='灯下夜话'
+    act=nightNames[level]
     const q=questionOf(h,d)
-    text=narration(['你奉上茶盏，随他在窗边坐下。','他在廊下等你并肩进屋。','你屏退乐工，屋里渐渐静了下来。'][n.welcome])+
-      speech(words.open[mood.mood+1])+speech(q.ask)
+    const greeting=level===0?negative[h.emperorId]:level>=4?familiar[h.emperorId]:words.open[mood.mood+1]
+    text=narration(arrivals[level===7?2:level>=4?1:0][n.welcome])+speech(greeting)+speech(q.ask)
     controls=choices('talkNight',q.options.map(o=>o.text))
   }else if(n.stage==='art'){
     act='夜还未深'
     const v=fineOf(c,p.gains)
-    text=speech(words.reply[replyGrade(h,d)])+narration('烛芯结了花。剪过灯芯，你想陪他做些什么？')
+    text=speech(nightReply(h,d))+
+      narration(level===7?'他把灯芯剪短了些，屋里只剩下你们两个人。':level>=4?'他挪过灯盏，坐到你身旁，似乎还舍不得走。':'烛芯结了花。剪过灯芯，你想陪他做些什么？')
     controls=`<div class="answers fours nightArts">${arts.map((a,i)=>btn('showArt',`<span>${a}</span>${i<4?'<small>'+v[i+6]+'</small>':''}`,i,'answer')).join('')}</div>`
   }else if(n.stage==='result'){
     act=n.companion?'灯下相伴':'侍寝已毕'
     text=n.art===4?narration('你替他续了半盏茶。两人闲说着话，竟听见窗外打了更。'):
       narration(artNotes[n.art][n.show])+speech(words.art[n.show])
-    text+=narration(n.companion?'又坐了片刻，帘外有人来请。':'灯花落了两回，帘外响起了轻轻的脚步声。')+speech(words.parting[n.tone])+
-      `<p class="nightScore">${highlight('荣宠 '+(n.delta>=0?'+':'')+n.delta)}<span>现有 ${p.honor}</span></p>`
+    const leave=n.tone===0?'帘外来人问时辰，他看了一眼更漏。':partingNotes[level]
+    const end=level===7&&n.tone>0?besideYou[h.emperorId]:words.parting[n.tone]
+    text+=narration(leave)+speech(end)+
+      `<div class="nightScore"><span>${highlight('荣宠 '+mark(n.delta))} · ${p.honor}</span>
+      <span>${highlight('皇帝好感 '+mark(n.heartDelta))} · ${p.affection}</span></div>`
     controls=bar(btn(p.confirmed===dateOf(d)?'pulse':'rise',n.companion?'送驾':'继续'))
   }else if(n.stage==='pulse'){
-    act='太医请脉';who=self.rank+' · '+c.name;src=portraitOf(c,self);custom=!!c.custom
+    act='太医请脉'
     bg=scene(7,t.season,true)
-    text=narration('过了些日子，太医来请平安脉。他换过一只手，又细细诊了片刻，方才起身作揖。')+
-      speech('恭喜，确是喜脉。')+'<p class="pregnantMark">身怀有孕</p>'
+    const stage=tierOf(d,h.me)
+    text=narration('过了些日子，太医来请平安脉。他换过一只手，又细细诊了片刻，起身向你道喜。')+
+      '<p class="pregnantMark">身怀有孕</p>'+
+      narration(stage===7?'不多时，他已经坐在你身旁，悄声同你说话。':'传话的内侍赶回来，把皇帝得信时说的第一句话学给你听。')+
+      speech(gladTidings[h.emperorId][stage])
     controls=next
   }
   if(d.news&&['alone','away','welcome'].includes(n.stage)){

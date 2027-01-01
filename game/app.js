@@ -1,15 +1,15 @@
-import './skins.js?v=700'
-import { listSaves, readSave, writeSave, resumeManual, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=700'
+import './skins.js?v=800'
+import { listSaves, readSave, writeSave, resumeManual, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=800'
 import { portraits, attributes, townOf, story, drawFamily, cost, base, two, picture, family,
-  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=700'
-import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=700'
-import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=700'
-import { restoreGame, begin, act, HOME, sceneDate, household } from './life.js?v=700'
-import { drugs,plots,scenes } from './intrigue.js?v=700'
-import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=700'
-import { renderPalace, registerOf, visitor } from './palace.js?v=700'
-import { parentOf } from './travel.js?v=700'
-import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=700'
+  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=800'
+import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=800'
+import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=800'
+import { restoreGame, begin, act, HOME, sceneDate, household } from './life.js?v=800'
+import { drugs,plots,scenes } from './intrigue.js?v=800'
+import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=800'
+import { renderPalace, registerOf, visitor } from './palace.js?v=800'
+import { parentOf } from './travel.js?v=800'
+import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=800'
 
 const $ = s => document.querySelector(s)
 const root = document.documentElement, overlay=$('#overlay'), confirmBox=$('#confirm')
@@ -90,7 +90,7 @@ const nightLabels={welcome:'接驾',talk:'夜谈',art:'献艺',result:'伴驾',p
 function summary(data){
   const d=data.life
   const now=d&&sceneDate(d)
-  const where=d?.affair?(d.affair.stage==='result'?'风波':'问话'):d?.scheme?'宫斗':nightLabels[d?.night?.stage]
+  const where=d?.royal?({garden:'偶遇',birth:'皇嗣',vow:'私语',letter:'御前'})[d.royal.kind]:d?.affair?(d.affair.stage==='result'?'风波':'问话'):d?.scheme?'宫斗':nightLabels[d?.night?.stage]
   const moment=d?now.stamp+' '+(where||now.phase):''
   return {moment,label:labelOf(data),name:nameOf(data),family:family(data),face:data.face,custom:!!data.custom,stage:data.stage,age:data.age}
 }
@@ -169,7 +169,8 @@ function showEditor(keepScroll=false){
   const done=c.stage==='done'
   const active=!!c.selection
   const back=$('.head .back')
-  const nested=!!(c.life&&!c.life.affair&&!c.life.night&&(c.life.scheme||c.life.trip||c.life.at!==HOME)&&!c.life.story&&!c.life.event)
+  const royal=c.life?.royal
+  const nested=royal?royal.kind==='letter'||royal.answer>=0:!!(c.life&&!c.life.affair&&!c.life.night&&(c.life.scheme||c.life.trip||c.life.at!==HOME)&&!c.life.story&&!c.life.event)
   back.dataset.do=nested?'backScene':'home'
   back.title=nested?'返回':'返回首页'
   back.setAttribute('aria-label',back.title)
@@ -399,7 +400,7 @@ async function loadSlot(slot,rev){
   pending=Promise.resolve(true)
   dirty=false
   present(data)
-  if(!slot&&(entry.data.version<4 || entry.data.life?.v<4)) schedule()
+  if(!slot&&(entry.data.version<4 || entry.data.life?.v<5)) schedule()
   note(slot?'已读取'+entryName(slot):'已续上回')
 }
 const device=window.frameElement?.id==='installed-game'?window.frameElement:null
@@ -559,6 +560,8 @@ function neighbor(i){
 async function turn(action,n){
   if(action==='next'&&c.life.ap>0&&!await ask('入夜','本旬还剩 '+c.life.ap+' 点行动。直接进入亥时，余下的行动将不再保留。','入夜'))return
   if(action==='talk'&&n===6&&!await ask('当众责难','当着旁人的面揭她的短，恐怕要结下深怨。仍要开口吗？','开口'))return
+  if(action==='royalReply'&&c.life.royal?.kind==='vow'&&c.life.royal.step===2&&n===2&&
+    !await ask('归还画卷','将画送回后，往后便不再有落款之约。仍要送回吗？','归还'))return
   if(action==='schemeCommit'){
     const s=c.life.scheme,h=household(c),other=h.rows[s.target]
     const verb=plots.find(v=>v.id===s.kind).label
@@ -574,7 +577,7 @@ async function turn(action,n){
   if(overlay.open)closeModal()
   changed(false)
   if(pos&&c.life.scheme&&action!=='schemeTab'&&$('.plotBody'))$('.plotBody').scrollTop=pos
-  if(!c.life.event&&!c.life.affair&&info.message)note(info.message)
+  if(!c.life.event&&!c.life.affair&&!c.life.royal&&info.message)note(info.message)
   await flush()
 }
 function chooseFace(n){c.face=n;c.custom=null;changed()}
@@ -586,14 +589,15 @@ const actions={
   motion:()=>{setPref('still',root.classList.toggle('still')?'1':'0');settings()},
   export:exportFile,import:()=>$('#backup').click(),
   enter:finish,answer:playMove,proclaim:()=>playMove(),settle:()=>playMove(),retry,
-  profile,neighbor,journal:n=>profile(4,n),
+  profile,neighbor,journal:n=>profile(4,n),royalJournal:()=>profile(4,5),
+  royalOpen:()=>turn('royalOpen'),royalReply:n=>turn('royalReply',n),royalClose:()=>turn('royalClose'),
   visits:()=>modal('roster','择人下帖',roster(c,true)),
   activity:n=>turn('do',n),go:n=>turn('go',n),explore:n=>turn('explore',n),story:n=>turn('story',n),
   walkTo:peer=>turn('call',{peer,invite:false}),sendTo:peer=>turn('call',{peer,invite:true}),
   knock:()=>turn('knock'),talk:n=>turn('talk',n),dismiss:()=>turn('dismiss'),
   ...Object.fromEntries(['Open','Shop','Tab','Kind','Target','Listener','Scene','Drug','Buy','Maid','Guard',
     'Commit','Defend','Plead','Finish','Close'].map(v=>['scheme'+v,n=>turn('scheme'+v,n)])),
-  backScene:()=>c.life.scheme?turn('schemeClose'):c.life.trip?turn('dismiss'):turn('go',parentOf(c.life.at)),
+  backScene:()=>c.life.royal?turn('royalClose'):c.life.scheme?turn('schemeClose'):c.life.trip?turn('dismiss'):turn('go',parentOf(c.life.at)),
   resolve:n=>turn('resolve',n),nextTurn:()=>turn('next'),
   observe:()=>turn('observe'),welcome:n=>turn('welcome',n),talkNight:n=>turn('talkNight',n),
   showArt:n=>turn('showArt',n),pulse:()=>turn('pulse'),rise:()=>turn('rise'),

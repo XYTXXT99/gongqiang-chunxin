@@ -4,7 +4,7 @@ const incident = (text,...options) => ({text,options})
 
 export const places = [
   {
-    scene:3,name:'照水苑',intro:'夹岸的石栏曲曲折折，隔水望去，仿佛只有几步路。',
+    scene:3,name:'照水苑',intro:'御花园里石栏曲折。宫人说，陛下散了朝，偶尔也沿着湖边走。',
     actions:[
       choice('绕池散步','沿着石栏走了一圈。回头再看，方才歇脚的亭子已经在对岸了。',{stat:0}),
       choice('倚栏喂鱼','把鱼食捻碎了撒下去，最小的那尾倒抢在前头。',{energy:9})

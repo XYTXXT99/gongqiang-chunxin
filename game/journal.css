@@ -66,3 +66,7 @@
 .journalEntry[data-category="3"] .journalKind{color:var(--accent)}
 .journalEntry[data-category="3"]>div{white-space:pre-line}
 @media(max-width:400px){.journal nav button{letter-spacing:0;text-indent:0}}
+.journalEntry[data-category="4"] .journalKind{color:var(--journalUp)}
+.journalEntry[data-category="4"]>div{white-space:pre-line}
+.journal nav button[aria-pressed="true"]:after{max-width:100%}
+@media(max-width:440px){.journal nav button{font-size:.9em;letter-spacing:0;text-indent:0;padding:0}}

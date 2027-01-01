@@ -1,8 +1,8 @@
-import {portraitOf} from './palace.js?v=700'
-import {condition} from './lantern.js?v=700'
-import {highlight} from './journal.js?v=700'
-import {plots,scenes,drugs,preview,quote,guardReason,disposition} from './intrigue.js?v=700'
-import {defenses} from './judgment.js?v=700'
+import {portraitOf} from './palace.js?v=800'
+import {condition} from './lantern.js?v=800'
+import {highlight} from './journal.js?v=800'
+import {plots,scenes,drugs,preview,quote,guardReason} from './intrigue.js?v=800'
+import {defenses} from './judgment.js?v=800'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const art=(group,n)=>'assets/portraits/'+group+'/'+String(n).padStart(3,'0')+'.png'
@@ -33,7 +33,7 @@ function plan(h,d,s,p,nav){
   const method=plots.find(entry=>entry.id===s.kind)
   const methods=plots.map((entry,i)=>b('schemeKind',shortNames[entry.id],'choice'+(entry===method?' selected':''),i,
     pressed(entry===method)+' aria-label="'+esc(entry.label)+'"')).join('')
-  const targets=rivals.map(r=>[r.i,r.name+' · '+r.rank+status(d,r.i)+' · '+disposition(r).tendency])
+  const targets=rivals.map(r=>[r.i,r.name+' · '+r.rank+status(d,r.i)])
   const recipient=select('schemeTarget','对谁',targets,s.target)
   const scene=select('schemeScene','场合',scenes.map((place,i)=>[i,place.label]),s.scene)
   const poison=s.kind==='poison'
@@ -46,9 +46,11 @@ function plan(h,d,s,p,nav){
     if(s.kind==='slander')listeners.unshift([-2,'皇帝 · '+h.world.kingName],[-1,'太后 · '+h.world.motherName])
     extra=select('schemeListener','说给',listeners,s.listener)
   }
-  const odds=preview(h,d,s)
+  const odds=preview(h,d,s,h.me,true)
   const description=poison?drugs[s.drug].desc:method.desc
-  const numbers=odds.chance?`<div class="plotOdds"><span>得手 <b>${odds.chance}%</b></span><span>败露 <b>${odds.exposure}%</b></span></div>`:''
+  const chance=odds.chance>=65?'较大':odds.chance>=45?'难说':'较小'
+  const risk=odds.exposure>=48?'较高':odds.exposure>=30?'寻常':'较低'
+  const numbers=odds.chance?`<div class="plotOdds"><span>把握 <b>${chance}</b></span><span>风险 <b>${risk}</b></span></div>`:''
   const body=`<div class="plotFields">${recipient}${scene}</div><div class="plotMethods">${methods}</div>
     ${extra}<p class="plotDetail"><b>${esc(method.label)}</b>${esc(description)}</p>
     ${hint(scenes[s.scene].desc+odds.hint)}`
@@ -100,13 +102,13 @@ const pleas=[
 function affair(h,d,t){
   const {title,text,stage,evidence}=d.affair
   const speaking=stage!=='result'
-  const info=speaking?'证据 '+evidence+' / 100':t.stamp+' · '+t.phase
+  const info=speaking?(evidence>=85?'人证物证俱在':evidence>=55?'证词相合':'尚有疑点'):t.stamp+' · '+t.phase
   const top=`<div class="actTitle"><b>${esc(title)}</b><span>${info}</span></div>`
   let body=`<p class="plotReport">${highlight(text)}</p>`
   if(!speaking)return panel(top,body,bar(b('schemeFinish','继续')))
   const defend=stage==='defend'
   const options=defend?defenses:pleas.map(([label,desc])=>({label,desc}))
-  body+=hint('皇帝性情 · '+h.world.king.name+(evidence>=85?'　证据确凿，仍可争取宽免。':''))
+  if(defend&&evidence>=85)body+=hint('证据确凿，仍可争取宽免。')
   body+='<div class="answers plotReplies">'+options.map(({label,desc},i)=>
     b(defend?'schemeDefend':'schemePlead',`<b>${esc(label)}</b><span>${esc(desc)}</span>`,'answer',defend?i:i-1)).join('')+'</div>'
   return panel(top,body)
