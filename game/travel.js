@@ -1,10 +1,10 @@
-import {COURT} from './lantern.js?v=1100'
-import {courtView} from './night-view.js?v=1100'
-import {places} from './outings.js?v=1100'
-import {household,sceneDate,region,HOME,CITY,LAKE,HILL,points,calls,giftPrice,activityCost} from './life.js?v=1100'
-import {greet,tiers,tier} from './exchanges.js?v=1100'
-import {portraitOf} from './palace.js?v=1100'
-import {highlight} from './journal.js?v=1100'
+import {COURT} from './lantern.js?v=1200'
+import {courtView} from './night-view.js?v=1200'
+import {places} from './outings.js?v=1200'
+import {household,sceneDate,region,HOME,CITY,LAKE,HILL,points,calls,giftPrice,activityCost} from './life.js?v=1200'
+import {greet,tiers,tier} from './exchanges.js?v=1200'
+import {portraitOf} from './palace.js?v=1200'
+import {highlight} from './journal.js?v=1200'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const b=(key,label,cls='link',n=0,extra='')=>`<button data-do="${key}" data-v="${n}" class="${cls}" ${extra}>${label}</button>`
@@ -25,7 +25,7 @@ function atlas(d,t,s){
   const mark=([v,x,y])=>b('go',nameOf(v),'pin'+(v<0?' routePin':''),v,`style="left:${x}%;top:${y}%"`)
   const links=area.pins.filter(([v])=>v>=0).map(([v])=>{
     const activity=v===COURT?(d.ap===points?'廊下听朝':'朝会已散'):v===13?'登门拜访':v===8?'药匣采买':
-      v===11?'往绣春堂':places[v].actions[0].label
+      v===11?'节礼 · 绣春堂':places[v].actions[0].label
     return b('go',nameOf(v)+'<small>'+activity+'</small>','gazetteItem',v)
   }).join('')
   // Both controls affect only the current illustration. They never consume an
@@ -59,7 +59,7 @@ function premises(d,t,s){
     const blocked=!ev&&(poor||s.silver+(a.effect?.silver||0)<0)
     return b(ev?'story':'explore',`<span>${a.label}</span><small>${fee}</small>`,'answer',k,blocked?'disabled':'')
   }).join('')
-  const inner=at===11?b('go','入内 · 绣春堂 ›','answer innerDoor',6):
+  const inner=at===11?'<div class="silkDoors">'+b('feastBook','节礼报名 ›','answer innerDoor')+b('go','绣春堂 ›','answer innerDoor',6)+'</div>':
     at===8?b('schemeShop','药匣 · 私下采买 ›','answer innerDoor'):at===13?b('roster','前往各宫拜访 ›','answer innerDoor'):''
   const budget=poor?d.ap?'精力不足，可回宫休息。':'本旬的行动已经用完。':'每次用 1 点行动、'+activityCost+' 点精力'
   const summary=d.news?`<p class="travelReport">${highlight(d.news)}</p>`:`<p class="description">${p.intro}</p>`

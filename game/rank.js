@@ -1,7 +1,7 @@
-import {report} from './retinue.js?v=1100'
-import {halls,ranks} from './selection.js?v=1100'
-import {fineOf} from './traits.js?v=1100'
-import {record} from './records.js?v=1100'
+import {report} from './retinue.js?v=1200'
+import {halls,ranks} from './selection.js?v=1200'
+import {fineOf} from './traits.js?v=1200'
+import {record} from './records.js?v=1200'
 
 // Costs are local to the present office. Keep the audience's 0–100 scale
 // independent of the increasingly long progress bars at higher ranks.
@@ -160,6 +160,7 @@ function monthly(h,d,r){
 function reason(p){
   const last=p.ledger.find(e=>e.delta>0)?.why
   if(last==='皇嗣降生'||last==='诊得喜脉')return '绵延皇脉，阖宫同庆'
+  if(last?.endsWith('献礼')||last?.endsWith('赴宴'))return '节宴承欢，才仪俱佳'
   if(last==='太后嘉许'||last==='侍奉太后')return '侍奉长辈，孝敬有加'
   if(last==='承办宫务'||last==='宫务有功')return '襄理宫务，处事得宜'
   if(last==='御前赏赐'||last==='灯下相伴'||last==='御前伴驾')return '侍奉有仪，甚合朕心'

@@ -1,18 +1,20 @@
-import {staffStage} from './retinue.js?v=1100'
-import {rankBook} from './rank-view.js?v=1100'
-import {awaiting} from './rank.js?v=1100'
-import './skins.js?v=1100'
-import { listSaves, readSave, writeSave, resumeManual, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=1100'
+import {festivalStage,office,feast,entryFor,giftName,proposal} from './festival.js?v=1200'
+import {festivalBook,registry,guestRoll} from './festival-view.js?v=1200'
+import {staffStage} from './retinue.js?v=1200'
+import {rankBook} from './rank-view.js?v=1200'
+import {awaiting} from './rank.js?v=1200'
+import './skins.js?v=1200'
+import { listSaves, readSave, writeSave, resumeManual, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=1200'
 import { portraits, attributes, townOf, story, drawFamily, cost, base, two, picture, family,
-  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=1100'
-import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=1100'
-import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=1100'
-import { restoreGame, begin, act, HOME, sceneDate, household } from './life.js?v=1100'
-import { drugs,plots,scenes } from './intrigue.js?v=1100'
-import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=1100'
-import { renderPalace, registerOf, visitor } from './palace.js?v=1100'
-import { parentOf } from './travel.js?v=1100'
-import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=1100'
+  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=1200'
+import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=1200'
+import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=1200'
+import { restoreGame, begin, act, HOME, sceneDate, household } from './life.js?v=1200'
+import { drugs,plots,scenes } from './intrigue.js?v=1200'
+import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=1200'
+import { renderPalace, registerOf, visitor } from './palace.js?v=1200'
+import { parentOf } from './travel.js?v=1200'
+import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=1200'
 
 const $ = s => document.querySelector(s)
 const root = document.documentElement, overlay=$('#overlay'), confirmBox=$('#confirm')
@@ -93,7 +95,7 @@ const nightLabels={welcome:'接驾',talk:'夜谈',art:'献艺',result:'伴驾',p
 function summary(data){
   const d=data.life
   const now=d&&sceneDate(d)
-  const where=d&&awaiting(d)?'听旨':d&&staffStage(d)?({pick:'挑选宫女',desk:'宫人',news:'回禀',cold:'长门院'})[staffStage(d)]:d?.nursery?'皇嗣':d?.royal?({garden:'偶遇',birth:'皇嗣',vow:'私语',letter:'御前'})[d.royal.kind]:d?.affair?(d.affair.stage==='result'?'风波':'问话'):d?.scheme?'宫斗':nightLabels[d?.night?.stage]
+  const where=d&&awaiting(d)?'听旨':d&&staffStage(d)?({pick:'挑选宫女',desk:'宫人',news:'回禀',cold:'长门院'})[staffStage(d)]:festivalStage(d)?feast(d.turn).name:d?.nursery?'皇嗣':d?.royal?({garden:'偶遇',birth:'皇嗣',vow:'私语',letter:'御前'})[d.royal.kind]:d?.affair?(d.affair.stage==='result'?'风波':'问话'):d?.scheme?'宫斗':nightLabels[d?.night?.stage]
   const moment=d?now.stamp+' '+(where||now.phase):''
   return {moment,label:labelOf(data),name:nameOf(data),family:family(data),face:data.face,custom:!!data.custom,stage:data.stage,age:data.age}
 }
@@ -403,7 +405,7 @@ async function loadSlot(slot,rev){
   pending=Promise.resolve(true)
   dirty=false
   present(data)
-  if(!slot&&(entry.data.version<4 || entry.data.life?.v<8)) schedule()
+  if(!slot&&(entry.data.version<4 || entry.data.life?.v<9)) schedule()
   note(slot?'已读取'+entryName(slot):'已续上回')
 }
 const device=window.frameElement?.id==='installed-game'?window.frameElement:null
@@ -561,6 +563,12 @@ function neighbor(i){
   modal('neighbor',v.title,v.body,v.foot)
 }
 async function turn(action,n){
+  if(action==='feastSign'){
+    const event=feast(c.life.turn,1)
+    if(!await ask('递上名帖','以「'+giftName(event,proposal(c.life,event,n))+'」参加'+event.name+'献礼？报名用 1 行动，递帖后不可改选。','报名'))return
+  }
+  if(action==='feastSkip'&&entryFor(c.life,c.life.staff.owner,c.life.turn)&&
+    !await ask('辞宴','尚衣局会一并撤下你的节礼，已用的行动不会退回。','辞宴'))return
   if(action==='retinueWork'&&c.life.staff.page<4&&n>=4){
     const s=c.life.staff,m=s.homes[s.owner].crew[s.page]
     if(n===5&&!await ask('调任贴身','将'+m.name+'调到身边，原贴身宫女改任她的差事，忠诚降低 6 点。每月限一次。','调任'))return
@@ -592,8 +600,18 @@ async function turn(action,n){
   if(overlay.open)closeModal()
   changed(false)
   if(pos&&c.life.scheme&&action!=='schemeTab'&&$('.plotBody'))$('.plotBody').scrollTop=pos
-  if(!c.life.event&&!c.life.affair&&!c.life.royal&&!awaiting(c.life)&&!staffStage(c.life)&&(!c.life.nursery||action==='heirSeason')&&info.message)note(info.message)
+  if(!c.life.event&&!c.life.affair&&!c.life.royal&&!awaiting(c.life)&&!staffStage(c.life)&&!festivalStage(c.life)&&(!c.life.nursery||action==='heirSeason')&&info.message)note(info.message)
   await flush()
+  if(action==='feastTea')showGuests()
+  if((action==='feastSign'||action==='feastPrep')&&c.life.ap)openRegistry()
+}
+function showGuests(){
+  modal('feasts','同席礼单',guestRoll(household(c),c.life),'<div class="storyBar">'+button('close','回席','btn sub')+button('feastDone','散席回宫','btn main')+'</div>')
+  $('#windowContent').scrollTop=0
+}
+function openRegistry(){
+  const {body,foot}=registry(household(c),c.life)
+  modal('feasts','尚衣局 · 节礼名帖',body,foot)
 }
 function chooseFace(n){c.face=n;c.custom=null;changed()}
 const actions={
@@ -609,6 +627,18 @@ const actions={
     'Decline','Answer','Season'].map(v=>['heir'+v,n=>turn('heir'+v,n)])),
   heirJournal:()=>profile(4,6),
   ...Object.fromEntries(['Pick','Select','Open','Listen','Answer','Hear','Tab','Work','Back'].map(v=>['retinue'+v,n=>turn('retinue'+v,n)])),
+  feastCalendar:()=>{
+    const {body,foot}=festivalBook(household(c),c.life)
+    modal('feasts','岁时节历',body,foot)
+    $('#windowContent').scrollTop=0
+  },
+  feastVisit:async()=>{
+    if(staffStage(c.life)==='news')await turn('retinueHear')
+    if(c.life.at!==office)await turn('go',office)
+    openRegistry()
+  },
+  feastBook:openRegistry,feastGuests:showGuests,feastTea:n=>turn('feastTea',n),
+  ...Object.fromEntries(['Sign','Prep','Attend','Skip','Play','Offer','Done'].map(v=>['feast'+v,n=>turn('feast'+v,n)])),
   rankBook:()=>modal('rank','位分与宫务',rankBook(household(c),c.life)),
   rankDuty:n=>turn('rankDuty',n),rankAccept:()=>turn('rankAccept'),queenReply:n=>turn('queenReply',n),
   royalOpen:()=>turn('royalOpen'),royalReply:n=>turn('royalReply',n),royalClose:()=>turn('royalClose'),

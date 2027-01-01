@@ -1,11 +1,11 @@
-import {prestige,standing} from './rank.js?v=1100'
-import {moveHeart} from './heart.js?v=1100'
-import {roll} from './character.js?v=1100'
-import {fineOf} from './traits.js?v=1100'
-import {condition} from './lantern.js?v=1100'
-import {defenses,judge} from './judgment.js?v=1100'
-import {householdStaff,report,cold} from './retinue.js?v=1100'
-import {serviceList} from './service.js?v=1100'
+import {prestige,standing} from './rank.js?v=1200'
+import {moveHeart} from './heart.js?v=1200'
+import {roll} from './character.js?v=1200'
+import {fineOf} from './traits.js?v=1200'
+import {condition} from './lantern.js?v=1200'
+import {defenses,judge} from './judgment.js?v=1200'
+import {householdStaff,report,cold} from './retinue.js?v=1200'
+import {serviceList} from './service.js?v=1200'
 
 // IDs and inventory slots are persistent. Only append new entries.
 export const plots=[

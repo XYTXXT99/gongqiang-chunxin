@@ -1,10 +1,10 @@
-import {attributes} from './character.js?v=1100'
-import {ranks} from './selection.js?v=1100'
-import {fineOf} from './traits.js?v=1100'
-import {need,seats,payScale,QUEEN,constraint,taskBlock,tasks,coronation,atDesk,awaiting} from './rank.js?v=1100'
-import {calendar} from './life.js?v=1100'
-import {highlight} from './journal.js?v=1100'
-import {portraitOf} from './palace.js?v=1100'
+import {attributes} from './character.js?v=1200'
+import {ranks} from './selection.js?v=1200'
+import {fineOf} from './traits.js?v=1200'
+import {need,seats,payScale,QUEEN,constraint,taskBlock,tasks,coronation,atDesk,awaiting} from './rank.js?v=1200'
+import {calendar} from './life.js?v=1200'
+import {highlight} from './journal.js?v=1200'
+import {portraitOf} from './palace.js?v=1200'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const tag=(s,n)=>'<span>'+s+' <b>'+n+'</b></span>'

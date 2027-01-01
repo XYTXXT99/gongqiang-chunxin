@@ -1,23 +1,25 @@
-import {cold,staffStage} from './retinue.js?v=1100'
-import {renderStaff} from './staff-view.js?v=1100'
-import {awaiting} from './rank.js?v=1100'
-import {progress,rankScene} from './rank-view.js?v=1100'
-import {latestImportant} from './bulletins.js?v=1100'
-import {nurseryView} from './heir-view.js?v=1100'
-import {attributes,family,picture,grades,townOf} from './character.js?v=1100'
-import {fineOf,traitsOf} from './traits.js?v=1100'
-import {results} from './selection.js?v=1100'
-import {head,portraitOf} from './palace.js?v=1100'
-import {condition} from './lantern.js?v=1100'
-import {nightView} from './night-view.js?v=1100'
-import {journal,highlight} from './journal.js?v=1100'
-import {renderTravel} from './travel.js?v=1100'
-import {household,calendar,sceneDate,acts,costs,points,HOME,CITY} from './life.js?v=1100'
-import {natures,tiers,tier,encounters} from './exchanges.js?v=1100'
+import {festivalStage} from './festival.js?v=1200'
+import {festivalView} from './festival-view.js?v=1200'
+import {cold,staffStage} from './retinue.js?v=1200'
+import {renderStaff} from './staff-view.js?v=1200'
+import {awaiting} from './rank.js?v=1200'
+import {progress,rankScene} from './rank-view.js?v=1200'
+import {latestImportant} from './bulletins.js?v=1200'
+import {nurseryView} from './heir-view.js?v=1200'
+import {attributes,family,picture,grades,townOf} from './character.js?v=1200'
+import {fineOf,traitsOf} from './traits.js?v=1200'
+import {results} from './selection.js?v=1200'
+import {head,portraitOf} from './palace.js?v=1200'
+import {condition} from './lantern.js?v=1200'
+import {nightView} from './night-view.js?v=1200'
+import {journal,highlight} from './journal.js?v=1200'
+import {renderTravel} from './travel.js?v=1200'
+import {household,calendar,sceneDate,acts,costs,points,HOME,CITY} from './life.js?v=1200'
+import {natures,tiers,tier,encounters} from './exchanges.js?v=1200'
 
-import {intrigueView} from './intrigue-view.js?v=1100'
-import {royalView,royalInfo,childrenBook} from './royal-view.js?v=1100'
-import {confined} from './intrigue.js?v=1100'
+import {intrigueView} from './intrigue-view.js?v=1200'
+import {royalView,royalInfo,childrenBook} from './royal-view.js?v=1200'
+import {confined} from './intrigue.js?v=1200'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const b=(doIt,label,cls,v=0,more='')=>`<button data-do="${doIt}" class="${cls}" data-v="${v}" ${more}>${label}</button>`
@@ -51,6 +53,7 @@ export function renderChamber(c){
   if(d.scheme||d.affair||p.dead)return intrigueView(c,h,t)
   if(awaiting(d))return rankScene(c,h,t)
   if(staffStage(d))return renderStaff(h,d,t)
+  if(festivalStage(d))return festivalView(c,h,t)
   if(d.nursery)return nurseryView(h,d,t)
   if(d.royal)return royalView(c,h,t)
   if(d.night)return nightView(c,h,t)
@@ -71,6 +74,7 @@ export function renderChamber(c){
   const html=cast(picture(c),self.rank+' · '+c.name,true,!!c.custom)+
   `<section class="paper chamber">
     <div class="roomDate"><strong>${era}${t.stamp}</strong><span>${t.phase}</span>
+      ${b('feastCalendar','节历 ›','feastDate')}
       <div class="seals" aria-label="剩余行动 ${d.ap} 点"><small>行动 ${d.ap}</small>${stamps}</div>
     </div>
     <div class="roomNumbers"><span>精力 <b>${p.energy}</b></span><span>银两 <b>${p.silver}</b></span>${progress(p,true)}<div class="roomBooks">${b('royalOpen','御前','toRoyal')}${b('heirOpen','皇嗣','toRoyal'+(d.children.some(k=>k.offer>=0)?' offered':''))}</div></div>

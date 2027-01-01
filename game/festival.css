@@ -1,0 +1,114 @@
+/* Calendar and invitations inherit the selected paper, seal and lacquer colors. */
+.feastDate{color:var(--accent);border:1px solid var(--line);background:var(--tint);border-radius:3px;padding:.12em .46em;font-size:.91em;letter-spacing:.05em;min-height:2em}
+.silkDoors,.feastTiles,.feastGifts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.56em}
+.silkDoors .answer{justify-content:center}
+#overlay[data-kind=feasts]{width:min(94%,44em)}
+[data-kind=feasts] .window{padding-inline:4%}
+[data-kind=feasts] #windowFoot{display:block;border:0;padding:0}
+[data-kind=feasts] .storyBar{margin:.55em auto .12em}
+.feastBook{line-height:1.58}
+.feastRibbon,.feastTicket,.feastEcho{background:linear-gradient(112deg,var(--tint),var(--shade));padding:.56em .86em;border-left:2px solid var(--gold);margin-bottom:.7em}
+.feastLine,.feastTicket,.feastTile div{display:flex;gap:.45em;align-items:center;justify-content:space-between}
+.feastLine b,.feastTile b,.feastGifts b,.feastTicket b,.feastLeaf .answer b,.feastHistory summary{color:var(--accent)}
+.feastLine span,.feastTile span,.feastNote,.feastTicket small{font-size:.86em;color:var(--muted)}
+.feastTicket small,.feastGifts small,.feastTile small,.feastHistory small{display:block}
+.feastTile{position:relative;padding:.54em .85em;border:1px solid var(--line);border-radius:3px;background:linear-gradient(135deg,var(--light),var(--tint))}
+.feastTile b{letter-spacing:.1em}
+.feastTile small{margin-top:.24em;font-size:.84em}
+.feastTile.near{background-color:var(--shade);border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--paper),inset 0 0 0 3px var(--line)}
+.feastTile em{display:block;position:absolute;bottom:.55em;right:.85em;color:var(--accent);font-size:.81em;font-style:normal;letter-spacing:.06em}
+.feastNote{margin-top:.68em;text-align:center}
+.feastHistory{border-top:1px solid var(--line);margin-top:.58em;padding:.5em .2em 0}
+.feastHistory summary{cursor:pointer}
+.feastHistory p{font-size:.95em;overflow-wrap:anywhere;margin:.6em 0}
+.feastBook>.feastLine{border-bottom:1px solid var(--line);padding-bottom:.48em}
+.feastIssued,.feastEnroll{margin-top:.85em}
+.feastTicket{justify-content:flex-start;gap:1em;margin:.5em 0}
+.feastTicket button{margin-left:auto;padding:.38em .75em}
+.feastIssued+.feastEnroll{border-top:1px solid var(--line);padding-top:.65em}
+.feastTaste{color:var(--muted);font-size:.93em;margin:.42em 0 .62em}
+.feastGifts .answer{padding:.7em 1em;gap:.88em;letter-spacing:.04em}
+.feastGifts .answer:before{display:none}
+.feastSeal{flex:none;width:2.06em;height:2.06em;display:inline-grid;place-items:center;font-weight:400;border:3px double var(--gold);border-radius:50%;background:var(--paper);color:var(--accent)}
+.feastTicket .feastSeal{border-radius:2px;font-size:.92em;letter-spacing:0;width:2.85em}
+.feastQuiet{text-align:center;margin:1em auto}
+.feastLeaf{padding:1.5em 5%;border:1px solid var(--gold)}
+.feastInvitation{text-align:center;position:relative;margin:.25em auto 1em;padding:0 0 1em;border-bottom:1px solid var(--line)}
+.feastInvitation small{font-size:.92em;letter-spacing:.18em}
+.feastInvitation h2{display:flex;justify-content:center;align-items:center;gap:.55em;font-size:1.85em;letter-spacing:.22em;text-indent:.22em;line-height:1.65}
+.feastInvitation h2:before,.feastInvitation h2:after{content:'';width:2em;height:1px;background:linear-gradient(to left,var(--gold),transparent)}
+.feastInvitation h2:after{transform:rotate(180deg)}
+.feastInvitation b{color:var(--journalNews);letter-spacing:.23em}
+.feastSpeech{margin:.8em 0}
+.feastLeaf .actTitle{gap:.4em;letter-spacing:0}
+.feastLeaf .actTitle b{letter-spacing:.07em;font-size:1.16em}
+.feastLeaf .actTitle span{letter-spacing:.03em;white-space:nowrap}
+.feastEcho{margin:.8em 0;font-size:.94em;overflow-wrap:anywhere}
+.feastEcho b{font-weight:400;white-space:nowrap}
+.feastLeaf .answer small{font-size:.91em;white-space:normal}
+.feastRoyal{color:var(--accent);font-weight:700}
+.feastWinner{margin-top:.63em;font-size:.96em}
+.feastStats{background:var(--tint);padding:.46em .25em;text-align:center;margin:.65em 0;font-size:.91em}
+@media(orientation:portrait){
+  #selection[data-view=festival]{grid-template-rows:35% minmax(0,1fr)}
+  .feastLeaf{padding:1.15em 4.5%;display:flex;flex-direction:column;justify-content:safe center;letter-spacing:.012em}
+  .feastLeaf>*{flex-shrink:0}
+  .feastLeaf .actTitle b{letter-spacing:.02em;font-size:1.07em}
+  .feastLeaf .actTitle span{letter-spacing:0;font-size:.82em}
+  .feastInvitation{width:100%}
+  .feastLeaf .storyBar .btn{min-height:2.65em}
+  .feastLeaf .answer{min-height:2.8em}
+}
+@media(max-width:610px){
+  .atHome .roomDate{gap:.28em}
+  .roomDate .feastDate{font-size:.88em;padding:.2em .33em}
+  .roomDate .seals{gap:0}
+  .roomDate .seals small{margin-right:.18em}
+  .feastTiles,.feastGifts{gap:.36em}
+  .feastTile{padding:.52em .55em}
+  .feastTile div{gap:.12em}
+  .feastTile b{letter-spacing:.02em}
+  .feastTile span{font-size:.74em}
+  .feastTile small{font-size:.76em;letter-spacing:0}
+  .feastTile em{position:static;font-size:.74em}
+  .feastRibbon{padding:.48em .58em}
+  .feastLine{font-size:.95em}
+  .feastLine span{font-size:.85em;letter-spacing:0;text-align:right}
+  .feastTicket{gap:.4em;padding:.55em;font-size:.94em}
+  .feastTicket .feastSeal{display:none}
+  .feastTicket button{padding:.38em .5em;font-size:.89em}
+  .feastGifts .answer{font-size:.94em;letter-spacing:0;padding:.58em .48em;gap:.51em}
+  .feastGifts .feastSeal{width:1.8em;height:1.8em}
+}
+@media(max-width:370px){
+  .atHome .roomDate .seals small{display:none}
+  .feastTile div{flex-direction:column;align-items:start}
+  .feastLeaf .actTitle{flex-wrap:wrap}
+}
+@media(orientation:landscape) and (max-height:560px){
+  #selection[data-view=festival]{grid-template-columns:35% minmax(0,1fr)}
+  .feastLeaf{padding:.85em 3%;line-height:1.48}
+  .feastSpeech,.feastLeaf .scriptText,.feastEcho,.feastStats,.feastTaste{margin:.55em 0}
+  .feastInvitation{margin:.12em 0 .5em;padding:0 0 .55em}
+  .feastInvitation h2{font-size:1.6em;line-height:1.48}
+  .feastLeaf .storyBar{margin-top:.55em}
+  .feastLeaf .answer{min-height:2.65em}
+  .feastLeaf .feastEcho{padding:.42em .7em}
+  [data-kind=feasts] .window{padding:7px 3%}
+  [data-kind=feasts] #windowContent{padding:.4em .12em .1em}
+  .feastRibbon{margin-bottom:.42em;padding:.32em .7em}
+  .feastTiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:.35em}
+  .feastTile{font-size:.95em;padding:.36em .53em}
+  .feastTile b{letter-spacing:.03em}
+  .feastTile small{margin-top:.13em}
+  .feastTile em{position:static;font-size:.75em}
+  .feastGifts .answer{padding:.43em .78em}
+  .feastIssued,.feastEnroll,.feastNote,.feastTaste{margin:.35em 0}
+  .feastGifts{gap:.35em}
+}
+.guestCup{display:grid;grid-template-columns:1.3fr 1fr 4.6em;gap:.5em;min-height:3.1em;align-items:center;border-bottom:1px solid var(--line)}
+.guestCup>b:first-child{color:var(--accent);font-size:.96em;overflow-wrap:anywhere}
+.guestCup span{font-size:.92em;color:var(--muted)}
+.guestCup .choice{padding:.3em .7em;min-height:2.45em;flex:none;font-size:.9em}
+.guestCup .feastSeal{justify-self:center}
+.feastTicket button{flex:0 0 auto;min-width:6em}

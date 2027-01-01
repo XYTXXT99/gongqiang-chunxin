@@ -1,9 +1,10 @@
-import {staffStage,nextTale,abilities,duties,natures,skills,specialty,coldStory,cold} from './retinue.js?v=1100'
-import {tasksFor} from './maid.js?v=1100'
-import {storyFor} from './maid-tales.js?v=1100'
-import {serviceList} from './service.js?v=1100'
-import {calendar} from './life.js?v=1100'
-import {highlight} from './journal.js?v=1100'
+import {feast} from './festival.js?v=1200'
+import {staffStage,nextTale,abilities,duties,natures,skills,specialty,coldStory,cold} from './retinue.js?v=1200'
+import {tasksFor} from './maid.js?v=1200'
+import {storyFor} from './maid-tales.js?v=1200'
+import {serviceList} from './service.js?v=1200'
+import {calendar} from './life.js?v=1200'
+import {highlight} from './journal.js?v=1200'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const art=(dir,n)=>'assets/portraits/'+dir+'/'+String(n).padStart(3,'0')+'.png'
@@ -91,9 +92,11 @@ export function renderStaff(h,d,t){
   if(mode==='news'){
     const reports=s.reports.slice(0,s.unread).reverse()
     const text=m.loyalty<35?'值房让奴婢来传个话。':newsWords[m.temper]
+    const sign=reports.some(x=>x.kind==='节令')&&feast(d.turn,1)&&!d.festival.stage&&p.banUntil<=d.turn
     const outcome=s.answer?'<div class="staffResult">'+esc(s.answer)+'</div>':''
     const body=heading('帘前回禀',t.stamp)+outcome+line(text)+entries(reports,false)+
-      buttonBar(btn('Hear',0,'知道了','btn main'))
+      buttonBar(btn('Hear',0,'知道了',sign?'btn sub':'btn main')+
+        (sign?'<button class="btn main" data-do="feastVisit">去尚衣局</button>':''))
     return frame('贴身回禀',residence,face,who,body,'hearing')
   }
   const officers=serviceList(h,d,h.me)

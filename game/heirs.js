@@ -1,6 +1,6 @@
-import {roll} from './character.js?v=1100'
-import {inherited,restoreGrowth,growMonth,interact,subjects,siblingVisit} from './upbringing.js?v=1100'
-import {milestones,childTale,taleChoice,applyTale,grownDestiny} from './heir-tales.js?v=1100'
+import {roll} from './character.js?v=1200'
+import {inherited,restoreGrowth,growMonth,interact,subjects,siblingVisit} from './upbringing.js?v=1200'
+import {milestones,childTale,taleChoice,applyTale,grownDestiny} from './heir-tales.js?v=1200'
 
 const valid=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b
 const invalid=()=>{throw Error('皇嗣名册不完整，无法读取。')}

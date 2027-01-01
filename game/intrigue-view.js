@@ -1,10 +1,10 @@
-import {portraitOf} from './palace.js?v=1100'
-import {condition} from './lantern.js?v=1100'
-import {highlight} from './journal.js?v=1100'
-import {plots,scenes,drugs,preview,quote,guardReason,errand} from './intrigue.js?v=1100'
-import {defenses} from './judgment.js?v=1100'
-import {householdStaff,cold} from './retinue.js?v=1100'
-import {serviceList} from './service.js?v=1100'
+import {portraitOf} from './palace.js?v=1200'
+import {condition} from './lantern.js?v=1200'
+import {highlight} from './journal.js?v=1200'
+import {plots,scenes,drugs,preview,quote,guardReason,errand} from './intrigue.js?v=1200'
+import {defenses} from './judgment.js?v=1200'
+import {householdStaff,cold} from './retinue.js?v=1200'
+import {serviceList} from './service.js?v=1200'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const art=(group,n)=>'assets/portraits/'+group+'/'+String(n).padStart(3,'0')+'.png'

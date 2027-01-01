@@ -1,7 +1,7 @@
-import {fineOf} from './traits.js?v=1100'
-import {prestige} from './rank.js?v=1100'
-import {record} from './records.js?v=1100'
-import {condition} from './lantern.js?v=1100'
+import {fineOf} from './traits.js?v=1200'
+import {prestige} from './rank.js?v=1200'
+import {record} from './records.js?v=1200'
+import {condition} from './lantern.js?v=1200'
 
 // One regular contact at each office. Names, temperaments and faces are
 // drawn at appointment. Opening the roster and reading a save never reroll.

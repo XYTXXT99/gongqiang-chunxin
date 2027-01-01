@@ -1,7 +1,7 @@
-import {standing,prestige,grant} from './rank.js?v=1100'
-import {fineOf,pregnancyChance} from './traits.js?v=1100'
-import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered} from './lantern-lines.js?v=1100'
-import {tierOf,moveHeart} from './heart.js?v=1100'
+import {standing,prestige,grant} from './rank.js?v=1200'
+import {fineOf,pregnancyChance} from './traits.js?v=1200'
+import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered} from './lantern-lines.js?v=1200'
+import {tierOf,moveHeart} from './heart.js?v=1200'
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v))
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b
@@ -37,7 +37,7 @@ export const greetingOf=stage=>stage===7?
   stage>=4?['接过披风，替他斟上常喝的茶','笑问他今日怎么来得这样迟','把软枕垫在他身后，陪他歇一歇']:welcomes
 const manner=[0,4,3]
 export const arts=['抚琴','起舞','吟诗','呈绣','添茶闲叙']
-const favoredArt=[1,2,3,0,1,2]
+export const favoredArt=[1,2,3,0,1,2]
 const grade=v=>v<-.55?0:v>.6?2:1
 export const initialFavor=r=>({
   honor:r.honor,impression:clamp(Math.round((r.royal-5)*3),-10,10),

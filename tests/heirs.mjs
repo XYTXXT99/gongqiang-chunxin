@@ -28,7 +28,11 @@ function court(){
 const base=court(),h=household(base),me=h.me,peer=me?0:1
 const son={mother:me,born:27,boy:true,name:'景安'}
 const daughter={mother:peer,born:28,boy:false,name:'静宜'}
-const clock=(c,t)=>{c.life.turn=t;c.life.schemeMonth=initialMonth(h,t)}
+const clock=(c,t)=>{
+  c.life.turn=t;c.life.schemeMonth=initialMonth(h,t)
+  // This fixture skips all banquets up to and including the target day.
+  c.life.festival.entries=c.life.festival.entries.filter(e=>e.turn>t)
+}
 clock(base,28)
 base.life.links[me][peer]=base.life.links[peer][me]=30
 base.life.children=[newChild(h,son),newChild(h,daughter)]
