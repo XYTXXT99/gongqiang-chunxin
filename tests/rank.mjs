@@ -46,7 +46,7 @@ for(const p of old.life.people){
 }
 Object.assign(person(old),{demotions:1,honor:14})
 const migrated=reload(old)
-assert.equal(migrated.life.v,10)
+assert.equal(migrated.life.v,11)
 assert.equal(person(reload(migrated)).office,h.rows[me].level-1)
 assert.equal(person(migrated).honor,14)
 

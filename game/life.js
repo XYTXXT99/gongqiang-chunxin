@@ -1,22 +1,24 @@
-import {beginCourt,ministryMorning,npcPetition,petition,restoreCourt} from './ministry.js?v=1400'
-import {startFestival,festivalMorning,festivalStage,attendFeast,deskAction,npcFestival,closePending,restoreFestival} from './festival.js?v=1400'
-import {buildStaff,restoreStaff,staffStage,staffSceneAction,staffMorning,cold} from './retinue.js?v=1400'
-import {buildService,restoreService,npcService} from './service.js?v=1400'
-import {workAtHome,npcMaid} from './maid.js?v=1400'
-import {startRank,restoreRank,restoreWrits,residence,payScale,prestige,reviewRanks,atDesk,awaiting,accept,npcTask,task} from './rank.js?v=1400'
-import {record} from './records.js?v=1400'
-import {pregnancyNews} from './bulletins.js?v=1400'
-import {nurseryAct,promptChild,nurseryMorning,npcParent,restoreBook,mendHousehold,offerOpen} from './heirs.js?v=1400'
-import {roll,attributes} from './character.js?v=1400'
-import {fineOf,effectsOf} from './traits.js?v=1400'
-import {results,courtOf,restoreCharacter,ranks} from './selection.js?v=1400'
-import {encounters,response} from './exchanges.js?v=1400'
+import {newSuccession,successionMorning,npcCounsel,restoreSuccession} from './succession.js?v=1500'
+import {weddingMorning,restoreWeddings} from './weddings.js?v=1500'
+import {beginCourt,ministryMorning,npcPetition,petition,restoreCourt} from './ministry.js?v=1500'
+import {startFestival,festivalMorning,festivalStage,attendFeast,deskAction,npcFestival,closePending,restoreFestival} from './festival.js?v=1500'
+import {buildStaff,restoreStaff,staffStage,staffSceneAction,staffMorning,cold} from './retinue.js?v=1500'
+import {buildService,restoreService,npcService} from './service.js?v=1500'
+import {workAtHome,npcMaid} from './maid.js?v=1500'
+import {startRank,restoreRank,restoreWrits,residence,payScale,prestige,reviewRanks,atDesk,awaiting,accept,npcTask,task} from './rank.js?v=1500'
+import {record} from './records.js?v=1500'
+import {pregnancyNews} from './bulletins.js?v=1500'
+import {nurseryAct,promptChild,nurseryMorning,npcParent,restoreBook,mendHousehold,offerOpen} from './heirs.js?v=1500'
+import {roll,attributes} from './character.js?v=1500'
+import {fineOf,effectsOf} from './traits.js?v=1500'
+import {results,courtOf,restoreCharacter,ranks} from './selection.js?v=1500'
+import {encounters,response} from './exchanges.js?v=1500'
 
-import {initialFavor,beginNight,continueNight,canRise,restoreNight,restoreFavor,COURT,audience} from './lantern.js?v=1400'
-import {places} from './outings.js?v=1400'
+import {initialFavor,beginNight,continueNight,canRise,restoreNight,restoreFavor,COURT,audience} from './lantern.js?v=1500'
+import {places} from './outings.js?v=1500'
 
-import {initialHeart,restoreHeart,restoreRoyal,royalMorning,npcMail,tryGarden,royalAct} from './heart.js?v=1400'
-import {initialMonth,restoreMonth,initialPlots,confined,schemeAction,duskActor,duskPlot,restorePlots,restoreScheme} from './intrigue.js?v=1400'
+import {initialHeart,restoreHeart,restoreRoyal,royalMorning,npcMail,tryGarden,royalAct} from './heart.js?v=1500'
+import {initialMonth,restoreMonth,initialPlots,confined,schemeAction,duskActor,duskPlot,restorePlots,restoreScheme} from './intrigue.js?v=1500'
 
 const pick=a=>a[roll(a.length)]
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi))
@@ -87,7 +89,7 @@ function seedFriend(a,b){
 export function begin(c){
   const h=household(c),{rows,me}=h
   if(me===-1)throw Error('尚未留牌。')
-  const d={v:10,important:[],writs:[],nursery:null,royal:null,beloved:-1,children:[],scheme:null,affair:null,planner:[],schemeMonth:initialMonth(h,0),night:null,at:HOME,trip:null,story:null,news:'',years:[],ids:rows.map(r=>r.index),turn:0,ap:points,
+  const d={v:11,important:[],writs:[],nursery:null,royal:null,beloved:-1,children:[],scheme:null,affair:null,planner:[],schemeMonth:initialMonth(h,0),night:null,at:HOME,trip:null,story:null,news:'',years:[],ids:rows.map(r=>r.index),turn:0,ap:points,
     people:rows.map(r=>{
       const favor=initialFavor(r)
       return {...favor,...initialHeart(favor),...initialPlots(),...startRank(r,favor),energy:90,silver:stipend(r)+r.e.silver,gains:Array(10).fill(0),
@@ -95,6 +97,8 @@ export function begin(c){
     }),
     links:rows.map(()=>rows.map(()=>0)),log:[],event:null,met:false,rumor:false}
   d.staff=buildStaff(h,d,buildService)
+  d.weddings={}
+  d.succession=newSuccession(h)
   beginCourt(h,d)
   startFestival(h,d)
   const self=rows[me]
@@ -247,7 +251,7 @@ const rumorLines=[
 function npcAction(h,d,r,busy){
   const {rows,me}=h,i=r.i,s=d.people[i],nature=r.nature
   if(s.energy<16 || s.energy<45&&roll(4)===0){pastime(d,r,4);return}
-  if(npcPetition(h,d,r)||npcFestival(h,d,r)||npcParent(h,d,r,record)||npcMail(h,d,r,record)||npcTask(h,d,r)||npcService(h,d,i)||npcMaid(h,d,i))return
+  if(npcPetition(h,d,r)||npcFestival(h,d,r)||npcCounsel(h,d,r)||npcParent(h,d,r,record)||npcMail(h,d,r,record)||npcTask(h,d,r)||npcService(h,d,i)||npcMaid(h,d,i))return
   if(roll(100)<[17,26,24,30,25][nature]){
     const peer=partner(h,d,i,busy)
     if(peer){
@@ -341,6 +345,8 @@ function nextTurn(h,d){
   royalMorning(h,d,record)
   nurseryMorning(h,d,record)
   ministryMorning(h,d)
+  weddingMorning(h,d)
+  successionMorning(h,d)
   reviewRanks(h,d)
   festivalMorning(h,d)
   return t.stamp+'　'+(grant||'辰时')
@@ -579,7 +585,7 @@ export function restoreGame(raw){
   }
   if(!raw.life && raw.version<4){c.life=begin(c);return c}
   const h=household(c),{rows,me}=h,n=rows.length,d=raw.life
-  if(!d||![1,2,3,4,5,6,7,8,9,10].includes(d.v)||!int(d.turn,0,1000000)||!int(d.ap,0,points)||
+  if(!d||![1,2,3,4,5,6,7,8,9,10,11].includes(d.v)||!int(d.turn,0,1000000)||!int(d.ap,0,points)||
     !vector(d.ids,n)||!d.ids.every((id,i)=>id===rows[i].index)||
     !vector(d.links,n)||!vector(d.people,n)||!Array.isArray(d.log)||d.log.length>400||
     typeof d.rumor!=='boolean'||typeof d.met!=='boolean')invalid()
@@ -600,7 +606,8 @@ export function restoreGame(raw){
   })
   const clean=l=>{
     if(!l||!int(l.turn,0,d.turn)||!short(l.text)||!int(l.kind,0,6))invalid()
-    return {turn:l.turn,text:d.v<7?l.text.replace(/荣宠(?=\s*[+−－-]?\d)/g,'威望'):l.text,kind:l.kind}
+    return {turn:l.turn,text:d.v<7?l.text.replace(/荣宠(?=\s*[+−－-]?\d)/g,'威望'):l.text,kind:l.kind,
+      ...(l.kind===6&&l.heirs===true?{heirs:true}:{})}
   }
   const e=d.event
   if(e!=null&&(!int(e.peer,0,n-1)||e.peer===me||!int(e.id,0,encounters.length-1)||encounters[e.id].when==='gate'))invalid()
@@ -611,7 +618,7 @@ export function restoreGame(raw){
     !short(t.result)||!int(t.spot,HOME,VISITING)||!['gate','out','no','met','done'].includes(t.phase)))invalid()
   if(!old&&(!short(d.news)||!Array.isArray(d.years)||d.years.length>100||
     !vector(d.base,4)||!d.base.every(g=>int(g,0,999))))invalid()
-  c.life={v:10,important:[],writs:[],nursery:null,royal:null,beloved:-1,children:[],scheme:null,affair:null,planner:[],
+  c.life={v:11,important:[],writs:[],nursery:null,royal:null,beloved:-1,children:[],scheme:null,affair:null,planner:[],
     schemeMonth:restoreMonth(h,d,d.turn),turn:d.turn,ap:d.ap,ids:d.ids.slice(),rumor:d.rumor,met:d.met,people,links,log:d.log.map(clean),
     event:e?{peer:e.peer,id:e.id}:null,at,news:old?'':d.news,years:old?[]:d.years.map(clean),
     base:old?people[me].gains.slice(6):d.base.slice(),story:story?{id:story.id}:null,
@@ -633,12 +640,14 @@ export function restoreGame(raw){
     })
   }
   restoreRoyal(c.life,d,me,h)
-  restoreBook(h,c.life,d)
   c.life.night=legacy?null:restoreNight(c.life,d.night,me)
-  if(c.life.night&&[d.night.first,d.night.rival,d.night.target].some(i=>i>=0&&(people[i].dead||people[i].banUntil>d.turn)))invalid()
-  if(!legacy&&!d.ap&&!t&&!story&&!e&&!d.night&&!c.life.affair&&!c.life.royal&&!c.life.nursery&&!people[me].dead)invalid()
+  restoreWeddings(h,c.life,d)
+  restoreBook(h,c.life,d)
   c.life.staff=d.v<8?buildStaff(h,c.life,buildService):restoreStaff(h,c.life,d.staff,restoreService)
   restoreCourt(h,c.life,d)
+  restoreSuccession(h,c.life,d)
+  if(c.life.night&&[d.night.first,d.night.rival,d.night.target].some(i=>i>=0&&(people[i].dead||people[i].banUntil>d.turn)))invalid()
+  if(!legacy&&!d.ap&&!t&&!story&&!e&&!d.night&&!c.life.affair&&!c.life.royal&&!c.life.nursery&&!people[me].dead)invalid()
   restoreFestival(h,c.life,d)
   if(d.v<7)pregnancyNews(household(c),c.life,record)
   if(legacy&&!d.ap&&!t&&!story&&!e)beginNight(household(c),c.life,record)

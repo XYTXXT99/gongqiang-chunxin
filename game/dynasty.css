@@ -1,0 +1,58 @@
+.hTabs{gap:clamp(.45em,3.6vw,1.6em)}
+.hTabs button{white-space:nowrap}
+.hCouncil{
+  border-block:1px solid var(--line);padding:.72em .92em;
+  background:linear-gradient(105deg,var(--tint),transparent);margin-bottom:.85em
+}
+.hCouncil h3,.hCouncil b,.hJunior b,.hPeek,.hDebates summary{color:var(--accent)}
+.hCouncil p+p{margin-top:.34em}
+.hCouncil .hSummary b{font-size:1.17em;letter-spacing:.05em}
+.hCouncil .hSummary small,.hDebates small,.hJunior small,.hTerms small{color:var(--muted)}
+.hPrince{position:relative;padding-right:1em}
+.hPrince .hIntro{flex:1}
+.hPrince .heirArt{width:4.9em}
+.hPeek{align-self:flex-start;flex-shrink:0;font-size:.91em}
+.hDebates{padding:.55em .25em;border-top:1px solid var(--line)}
+.hDebates summary{cursor:pointer;letter-spacing:.12em}
+.hDebates article{margin-top:.64em}
+.hDebates p{line-height:1.7}
+.hTerms{display:grid;gap:.5em}
+.hPetition{
+  display:grid;grid-template-columns:6em minmax(0,1fr);gap:.45em;align-items:center;
+  width:100%;white-space:normal;text-align:left;border:1px solid var(--line);
+  background:linear-gradient(95deg,var(--tint),var(--light));border-radius:3px;
+  padding:.62em .74em;line-height:1.55
+}
+.hPetition b{letter-spacing:.06em;color:var(--accent)}
+.hPetition span{font-size:.95em}
+.hPetition small{display:block;font-size:.92em}
+.hSeal{
+  display:inline-block;color:var(--accent);border:1px solid var(--gold);
+  padding:.06em .45em;font-style:normal;font-size:.8em;letter-spacing:.08em;line-height:1.42
+}
+.hPetition .hSeal{display:table;margin-top:.14em}
+.hPetition:not(:disabled):is(:focus-visible,:hover){border-color:var(--gold)}
+.hJunior{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.3em;padding:.32em 0;border-bottom:1px solid var(--line)}
+@media(max-width:420px){
+  .hTerms{gap:.46em}
+  .hPetition{grid-template-columns:5.3em minmax(0,1fr);padding:.56em .65em}
+  .hCouncil{margin-bottom:.6em}
+  .hPeek{font-size:.82em}
+  .hPrince .heirArt{width:4.25em}
+  .hTabs{gap:.75em}
+}
+@media(max-height:570px) and (orientation:landscape){
+  .hCouncil{padding:.34em .7em;margin-bottom:.48em}
+  .hPetition{padding:.32em .68em}
+  .hPrince{gap:.75em}
+  .hPrince .heirArt{width:4em}
+  .hTerms{gap:.3em}
+}
+@media(min-width:740px) and (orientation:landscape){
+  .hNames{grid-template-columns:repeat(3,minmax(0,1fr));gap:.5em}
+  .hNames .hPetition{display:block;text-align:center;padding:.6em .22em}
+  .hNames .hPetition b{display:block;margin-bottom:.22em}
+  .hNames .hSeal{display:inline-block;margin-left:.4em;font-size:.72em}
+  .hNames .hPetition span{font-size:.87em}
+  .hNames+.hRow{margin-top:.6em}
+}

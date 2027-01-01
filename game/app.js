@@ -1,25 +1,26 @@
-import {scenesFor} from './album-hooks.js?v=1400'
-import {readAlbum,mergeAlbum,backfill,collect,modes} from './album.js?v=1400'
-import {showScene,openAlbum} from './album-view.js?v=1400'
-import {ministryView} from './ministry-view.js?v=1400'
-import {clanLabel} from './clans.js?v=1400'
-import {festivalStage,office,feast,entryFor,giftName,proposal} from './festival.js?v=1400'
-import {festivalBook,registry,guestRoll} from './festival-view.js?v=1400'
-import {staffStage} from './retinue.js?v=1400'
-import {rankBook} from './rank-view.js?v=1400'
-import {awaiting} from './rank.js?v=1400'
-import './skins.js?v=1400'
-import { listSaves, readSave, writeSave, resumeManual, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=1400'
+import {candidates} from './weddings.js?v=1500'
+import {scenesFor} from './album-hooks.js?v=1500'
+import {readAlbum,mergeAlbum,backfill,collect,modes} from './album.js?v=1500'
+import {showScene,openAlbum} from './album-view.js?v=1500'
+import {ministryView} from './ministry-view.js?v=1500'
+import {clanLabel} from './clans.js?v=1500'
+import {festivalStage,office,feast,entryFor,giftName,proposal} from './festival.js?v=1500'
+import {festivalBook,registry,guestRoll} from './festival-view.js?v=1500'
+import {staffStage} from './retinue.js?v=1500'
+import {rankBook} from './rank-view.js?v=1500'
+import {awaiting} from './rank.js?v=1500'
+import './skins.js?v=1500'
+import { listSaves, readSave, writeSave, resumeManual, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=1500'
 import { portraits, attributes, townOf, story, drawFamily, cost, base, two, picture, family,
-  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=1400'
-import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=1400'
-import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=1400'
-import { restoreGame, begin, act, HOME, sceneDate, household } from './life.js?v=1400'
-import { drugs,plots,scenes } from './intrigue.js?v=1400'
-import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=1400'
-import { renderPalace, registerOf, visitor } from './palace.js?v=1400'
-import { parentOf } from './travel.js?v=1400'
-import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=1400'
+  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=1500'
+import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=1500'
+import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=1500'
+import { restoreGame, begin, act, HOME, sceneDate, household } from './life.js?v=1500'
+import { drugs,plots,scenes } from './intrigue.js?v=1500'
+import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=1500'
+import { renderPalace, registerOf, visitor } from './palace.js?v=1500'
+import { parentOf } from './travel.js?v=1500'
+import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=1500'
 
 const $ = s => document.querySelector(s)
 const root = document.documentElement, overlay=$('#overlay'), confirmBox=$('#confirm')
@@ -430,7 +431,7 @@ async function loadSlot(slot,rev){
   pending=Promise.resolve(true)
   dirty=false
   present(data)
-  if(!slot&&(entry.data.version<4 || entry.data.life?.v<10)) schedule()
+  if(!slot&&(entry.data.version<4 || entry.data.life?.v<11)) schedule()
   note(slot?'已读取'+entryName(slot):'已续上回')
 }
 const device=window.frameElement?.id==='installed-game'?window.frameElement:null
@@ -618,6 +619,12 @@ async function turn(action,n){
     if(n===4&&!await ask('责问','当面训诫'+m.name+'会折损好感与忠诚。仍要责问吗？','责问'))return
   }
   if(action==='heirSeason'&&!await ask('静度一季','放下手中事务，最多度过九旬。日常照料照旧，轮到你伴驾、抉择、听到暗市警讯或遇到宫中大事时停下。每旬未用的行动不会保留。','静养'))return
+  if(action==='heirWed'){
+    const d=c.life,k=d.children[d.nursery.index],list=candidates(household(c),d,k),pick=list[n]
+    const warning=list.some(p=>p.liked)&&!pick.liked?'孩子另有所属，恐怕会伤心。':''
+    if(!await ask('定下婚事','为'+k.name+'和'+pick.name+'赐婚？'+warning+'用 1 点行动，成婚后不能另择。','赐婚'))return
+  }
+  if(action==='heirChoose'&&!await ask('自择良缘','由孩子自己从三张名帖里挑选，选定便成婚。用 1 点行动，成婚后不能另择。','依孩子的心意'))return
   if(action==='heirMove'){
     const d=c.life,h=household(c),k=d.children[d.nursery.index],target=h.rows[n]
     const fee=k.offer>=0&&n===h.me?'':'用 1 点行动、4 点精力。'
@@ -673,7 +680,7 @@ const actions={
   courtChoice:n=>turn('courtMove',{i:openClan,n}),courtLady:i=>neighbor(i,1),ladyPage:n=>neighbor(openLady,n),
   profile,neighbor,journal:n=>profile(4,n),royalJournal:()=>profile(4,5),
   ...Object.fromEntries(['Open','Back','Home','Tab','Select','Study','Plan','Care','Notes','Foster','Move',
-    'Decline','Answer','Season'].map(v=>['heir'+v,n=>turn('heir'+v,n)])),
+    'Decline','Answer','Season','Contest','Counsel','Marriage','Wed','Choose','Visit'].map(v=>['heir'+v,n=>turn('heir'+v,n)])),
   heirJournal:()=>profile(4,6),
   ...Object.fromEntries(['Pick','Select','Open','Listen','Answer','Hear','Tab','Work','Back'].map(v=>['retinue'+v,n=>turn('retinue'+v,n)])),
   feastCalendar:()=>{

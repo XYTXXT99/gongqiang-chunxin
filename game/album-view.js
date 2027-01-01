@@ -1,9 +1,10 @@
-import {cards,artURL} from './album.js?v=1400'
-import {calendar} from './life.js?v=1400'
+import {cards,artURL} from './album.js?v=1500'
+import {calendar} from './life.js?v=1500'
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const number=id=>String(id).padStart(3,'0')
 const previewURL=new URL('./art/cg/previews.webp',import.meta.url).href
+const kinURL=new URL('./art/cg/kin.webp',import.meta.url).href
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x))
 
 // The game's normal overlay can stay open underneath, including a choice the
@@ -22,8 +23,9 @@ function thumbnail(card,entry){
   const title=entry?esc(card.title):'未收录'
   const serial=number(card.id)
   if(!entry)return '<div class="cgTile cgLocked"><div class="cgMini"><i></i></div><span>'+serial+'　'+title+'</span></div>'
-  // One contact sheet, no individual requests until the player opens a scene.
-  const position=(i%10)*100/9+'% '+Math.floor(i/10)*100/9+'%'
+  // The original 10×10 sheet stays cached when a new volume comes out.
+  const position=i<100?(i%10)*100/9+'% '+Math.floor(i/10)*100/9+'%':
+    (i-100)%3*50+'% '+Math.floor((i-100)/3)*100+'%;background-size:300% 200%;background-image:url('+kinURL+')'
   return '<button type="button" class="cgTile" data-cg="'+card.id+'"><span class="cgMini" style="background-position:'+position+'"></span>'+
     '<span><small>'+serial+'</small>'+title+'</span></button>'
 }

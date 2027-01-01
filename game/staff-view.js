@@ -1,10 +1,10 @@
-import {feast} from './festival.js?v=1400'
-import {staffStage,nextTale,abilities,duties,natures,skills,specialty,coldStory,cold} from './retinue.js?v=1400'
-import {tasksFor} from './maid.js?v=1400'
-import {storyFor} from './maid-tales.js?v=1400'
-import {serviceList} from './service.js?v=1400'
-import {calendar} from './life.js?v=1400'
-import {highlight} from './journal.js?v=1400'
+import {feast} from './festival.js?v=1500'
+import {staffStage,nextTale,abilities,duties,natures,skills,specialty,coldStory,cold} from './retinue.js?v=1500'
+import {tasksFor} from './maid.js?v=1500'
+import {storyFor} from './maid-tales.js?v=1500'
+import {serviceList} from './service.js?v=1500'
+import {calendar} from './life.js?v=1500'
+import {highlight} from './journal.js?v=1500'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const art=(dir,n)=>'assets/portraits/'+dir+'/'+String(n).padStart(3,'0')+'.png'

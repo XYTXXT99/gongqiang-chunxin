@@ -40,7 +40,7 @@ const old=structuredClone(base)
 old.life.v=9
 delete old.life.court
 const migrated=reload(old)
-assert.equal(migrated.life.v,10)
+assert.equal(migrated.life.v,11)
 assert.deepEqual(migrated.life.court.clans,clans)
 assert.deepEqual(reload(migrated).life.court,migrated.life.court)
 assert.deepEqual(reload(old).life.court.clans,clans)

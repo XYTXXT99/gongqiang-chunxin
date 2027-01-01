@@ -1,8 +1,9 @@
-import {family,towns} from './character.js?v=1400'
-import {clanLabel,postTitle} from './clans.js?v=1400'
-import {caseTitle,father,moveOptions} from './ministry.js?v=1400'
-import {COURT} from './lantern.js?v=1400'
-import {calendar} from './life.js?v=1400'
+import {family,towns} from './character.js?v=1500'
+import {clanLabel,postTitle} from './clans.js?v=1500'
+import {caseTitle,father,moveOptions} from './ministry.js?v=1500'
+import {COURT} from './lantern.js?v=1500'
+import {calendar} from './life.js?v=1500'
+import {atDesk} from './rank.js?v=1500'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const btn=(action,label,i=0,cls='link',attr='')=>'<button data-do="'+action+'" data-v="'+i+'" class="'+cls+'" '+attr+'>'+label+'</button>'
@@ -34,7 +35,10 @@ function hearing(h,d){
   const note=done?'本月已托过话，且等下月。':heard?'本旬听过朝，递话更有把握。':'辰时去宣政殿听朝，本旬行事更稳妥。'
   const aside='<aside>'+peer+(hint?'<p class="courtNote">'+esc(hint)+'</p>':'')+
     (a&&!done?btn('courtPetition',q?'斟酌干预':'为日后筹谋',i,'btn main'):'')+'<p class="courtHint">'+note+'</p></aside>'
-  return steps+'<div class="courtColumns">'+lead+aside+'</div>'+
+  const latest=d.succession?.news[0]
+  const succession=d.children.some(k=>k.boy&&k.destiny)?'<div class="courtNote">'+
+    (atDesk(d)?btn('heirOpen','东宫议册 ›',2):'东宫议册')+'　'+esc(latest?.text||'礼部将于下季议储。')+'</div>':''
+  return steps+'<div class="courtColumns">'+lead+aside+'</div>'+succession+
     (later.length?'<details class="courtPast"><summary>往月定议　'+later.length+' 则</summary>'+stories(d,later,true)+'</details>':'')
 }
 function officials(h,d){
@@ -51,11 +55,13 @@ function householdPage(h,d,i){
   const familyTitle=r?father(a):'姓名'
   const [title,name]=a.mother.split(' ')
   const publicNote=a.echo?line('近况',esc(a.echo)):''
+  const voice=d.succession?.voices.find(v=>v.clan===i)
+  const signed=voice?line('荐疏',date(d.succession.last)+'，曾上疏举荐皇子'+esc(d.children[voice.i].name)+'。'):''
   return '<div class="courtColumns"><div>'+heading(esc(towns[a.town].name)+'　'+(r?'家世':'家眷'))+
     line(familyTitle,esc(a.name)+'　'+(a.age+calendar(d.turn).years)+' 岁')+line('现职',esc(postTitle(a)))+
     line(esc(title),esc(name))+line(r?'手足':'儿女',esc(a.siblings))+
     (r?line('宫中',person)+(family(r.p)===clanLabel(a)?line('出身',esc(clanLabel(a))):line('入宫',esc(family(r.p)))+line('如今',esc(clanLabel(a)))):'')+'</div>'+
-    '<aside><p class="clanOrigin">'+esc(a.origin)+'</p>'+publicNote+btn('courtPetition','斟酌干预',i,'btn main')+'</aside></div>'+
+    '<aside><p class="clanOrigin">'+esc(a.origin)+'</p>'+publicNote+signed+btn('courtPetition','斟酌干预',i,'btn main')+'</aside></div>'+
     (related.length?stories(d,related):'<p class="courtHint">尚无涉及此家的奏报。</p>')
 }
 function intervention(h,d,i){

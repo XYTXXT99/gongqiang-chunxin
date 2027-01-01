@@ -1,10 +1,10 @@
-import {QUEEN,awaiting} from './rank.js?v=1400'
-import {condition} from './lantern.js?v=1400'
-import {tierOf} from './heart.js?v=1400'
-import {childTale} from './heir-tales.js?v=1400'
-import {feast} from './festival.js?v=1400'
-import {gradeOf} from './tribute.js?v=1400'
-import {staffStage} from './retinue.js?v=1400'
+import {QUEEN,awaiting} from './rank.js?v=1500'
+import {condition} from './lantern.js?v=1500'
+import {tierOf} from './heart.js?v=1500'
+import {childTale} from './heir-tales.js?v=1500'
+import {feast} from './festival.js?v=1500'
+import {gradeOf} from './tribute.js?v=1500'
+import {staffStage} from './retinue.js?v=1500'
 
 const gardens={1:26,3:27,7:28}
 const outings={2:97,6:98,9:99}
@@ -59,12 +59,19 @@ function imperial(d,before,action,me,add){
 }
 
 function family(d,before,me,add){
+  if(d.succession.crown>=0&&before.succession.crown<0)add(101)
   // A new birth has its own scene. For older children, care can also pass
   // automatically to a surviving parent. Neither a proposal nor opening
   // the nursery counts as actually entrusting a child.
   d.children.forEach((k,i)=>{
     const old=before.children[i]
     if(!old||k.mother!==me&&old.guardian!==me&&k.guardian!==me)return
+    const home=d.weddings[i],was=before.weddings[i]
+    if(home&&!was)add(k.boy?103:104)
+    if(home&&was){
+      if(home.children.length>was.children.length)add(105)
+      if(home.lastVisit!==was.lastVisit&&home.children.some(b=>d.turn-b.born>=108))add(106)
+    }
     if(k.stage>old.stage){
       // The game sends the same tale title home when a foster mother
       // answers. Only the final tale needs the court to compute a career.
@@ -118,6 +125,7 @@ export function scenesFor(c,action,n,before){
   imperial(d,before,action,me,add)
   decrees(d,before,action,me,add)
   family(d,before,me,add)
+  if(action==='heirCounsel'&&before.nursery?.page==='contest'&&d.nursery?.page==='result')add(102)
 
   if(action==='feastAttend'&&d.festival.stage==='play')add(celebrations[feast(d.turn)?.month])
   if(action==='feastOffer'&&d.festival.stage==='result'){

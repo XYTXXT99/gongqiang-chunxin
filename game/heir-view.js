@@ -1,9 +1,10 @@
-import {calendar} from './life.js?v=1400'
-import {highlight} from './journal.js?v=1400'
-import {ageLabel,identity,familyOf,offerOpen,moveBlock,careBlock,costsOfCare} from './heirs.js?v=1400'
-import {statNames,natures,subjects,likeness} from './upbringing.js?v=1400'
-import {childTale} from './heir-tales.js?v=1400'
-import {heirPortrait} from './heir-art.js?v=1400'
+import {calendar} from './life.js?v=1500'
+import {highlight} from './journal.js?v=1500'
+import {ageLabel,identity,familyOf,offerOpen,moveBlock,careBlock,costsOfCare} from './heirs.js?v=1500'
+import {statNames,natures,subjects,likeness} from './upbringing.js?v=1500'
+import {childTale} from './heir-tales.js?v=1500'
+import {heirPortrait} from './heir-art.js?v=1500'
+import {debate,consultation,marriage} from './dynasty-view.js?v=1500'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const btn=(a,label,n=0,cls='hBtn',reason='')=>'<button class="'+cls+'" data-do="heir'+a+'" data-v="'+n+'"'+
@@ -26,11 +27,12 @@ function roster(h,d){
   const filter=d.nursery.filter
   const all=d.children.map((k,i)=>({k,i,invited:offerOpen(d,k)})).reverse()
   const mine=all.filter(r=>r.invited||familyOf(r.k,h.me)).sort((a,b)=>Number(b.invited)-Number(a.invited))
-  const nav='<nav class="hTabs">'+['膝下与来信　'+mine.length,'宫中皇嗣　'+all.length].map((s,n)=>
+  const nav='<nav class="hTabs">'+['膝下 '+mine.length,'宫中皇嗣 '+all.length,'夺嫡'].map((s,n)=>
     '<button aria-pressed="'+(filter===n)+'" data-do="heirTab" data-v="'+n+'">'+s+'</button>').join('')+'</nav>'
+  if(filter===2)return nav+'<div class="hScroll">'+debate(h,d)+'</div>'
   const cards=(filter?all:mine).map(({k,i,invited})=>{
     const family=familyOf(k,h.me)
-    const tag=invited?'托养来信':k.destiny?'已成年':family?natures[k.nature]:''
+    const tag=invited?'托养来信':d.succession.crown===i?'太子':d.weddings[i]?'已婚':k.destiny?family?'可议亲':'已成年':family?natures[k.nature]:''
     const line=invited?'请你代为抚养':keep(h,k)
     return btn('Select',heirPortrait(k,d.turn)+'<span class="hIntro"><strong>'+named(k)+'</strong>'+
       (tag?'<em>'+tag+'</em>':'')+small(title(d,k)+' · '+ageLabel(d,k))+
@@ -70,7 +72,12 @@ function file(h,d,k){
     if(raising&&young)tools.push(btn('Study','定教养'))
     tools.push(btn('Notes','成长记'))
   }
-  if(young){
+  if(!young){
+    const index=d.children.indexOf(k),w=d.weddings[index]
+    if(w||family)tools.push(btn('Marriage',w?'婚后家眷':'议亲'))
+    if(d.succession.crown===index)html+='<p class="hLetter">'+calendar(d.succession.appointed).stamp+'，册立为皇太子。</p>'
+    else if(k.boy&&family&&d.succession.crown<0)tools.push(btn('Contest','商议储位',index))
+  }else{
     if(own&&raising)tools.push(btn('Foster','托人抚养'))
     else if(!raising||!d.people[k.mother].dead){
       const to=raising?k.mother:me
@@ -103,6 +110,8 @@ function homes(h,d,k){
     }).join('')+'</div>'
 }
 function content(h,d,k,page,scene){
+  if(page==='marriage')return marriage(h,d,k)
+  if(page==='contest')return consultation(h,d,k)
   if(page==='notes'){
     const keeps=k.notes.filter(e=>e.kept)
     const diary=k.notes.filter(e=>!e.kept)
@@ -122,7 +131,8 @@ function content(h,d,k,page,scene){
 export function nurseryView(h,d,t){
   const a=d.nursery,page=a.page,k=d.children[a.index],list=page==='list'
   const scene=page==='story'?childTale(h,d,k,k.stage):null
-  const name=scene?.title||({list:'皇嗣名册',file:'生辰小传',move:'择人托养',study:'教养安排',notes:'成长记',result:'儿女近事'})[page]
+  const name=scene?.title||({list:'皇嗣名册',file:'生辰小传',move:'择人托养',study:'教养安排',notes:'成长记',result:'儿女近事',
+    marriage:d.weddings[a.index]?'婚后家眷':'婚配名帖',contest:'东宫议事'})[page]
   const label=list?'回寝宫':page==='file'?'回名册':page==='result'?'继续':'返回'
   const head='<header><b>'+esc(name)+'</b><span>'+t.stamp+' · '+t.phase+'</span></header>'
   const foot=scene?'':'<footer>'+btn('Back',label,0,page==='result'?'btn main':'link')+

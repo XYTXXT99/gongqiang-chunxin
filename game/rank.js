@@ -1,7 +1,7 @@
-import {report} from './retinue.js?v=1400'
-import {halls,ranks} from './selection.js?v=1400'
-import {fineOf} from './traits.js?v=1400'
-import {record,publicDeed,familyEcho} from './records.js?v=1400'
+import {report} from './retinue.js?v=1500'
+import {halls,ranks} from './selection.js?v=1500'
+import {fineOf} from './traits.js?v=1500'
+import {record,publicDeed,familyEcho} from './records.js?v=1500'
 
 // Costs are local to the present office. Keep the audience's 0–100 scale
 // independent of the increasingly long progress bars at higher ranks.

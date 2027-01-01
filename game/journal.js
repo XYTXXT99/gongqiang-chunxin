@@ -1,5 +1,5 @@
-import {calendar} from './life.js?v=1400'
-import {latestImportant} from './bulletins.js?v=1400'
+import {calendar} from './life.js?v=1500'
+import {latestImportant} from './bulletins.js?v=1500'
 
 const labels=['全部','日常','往来','耳闻','宫斗','御前','皇嗣','岁记','重要']
 const tabOrder=[0,8,1,2,3,4,5,6,7]
@@ -45,7 +45,7 @@ export function journal(d,filter=0){
   const recent=latestImportant(d)
   const nav=tabOrder.map(i=>`<button data-do="journal" data-v="${i}" aria-pressed="${i===filter}"${i===8&&recent?' class="recentNotice"':''}>${labels[i]}</button>`).join('')
   const book=filter===7?d.years:filter===8?d.important??d.log.filter(e=>e.kind===6):
-    d.log.filter(row=>!filter||row.kind===filter-1)
+    d.log.filter(row=>!filter||row.kind===filter-1||filter===6&&row.heirs)
   const entries=grouped(book)
   let lastTurn=-1
   const notes=entries.map(row=>{

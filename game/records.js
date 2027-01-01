@@ -1,5 +1,6 @@
-export function record(d,text,kind=0){
+export function record(d,text,kind=0,heirs=false){
   const entry={turn:d.turn,text:text.slice(0,600),kind}
+  if(kind===6&&heirs===true)entry.heirs=true
   d.log.unshift(entry)
   if(d.log.length>400)d.log.length=400
   if(kind===6){

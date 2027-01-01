@@ -1,13 +1,13 @@
-import {attributes,grades,townOf} from './character.js?v=1400'
-import {clanLabel,postTitle} from './clans.js?v=1400'
-import {natures,tier,tiers} from './exchanges.js?v=1400'
-import {confined} from './intrigue.js?v=1400'
-import {condition} from './lantern.js?v=1400'
-import {calendar} from './life.js?v=1400'
-import {portraitOf} from './palace.js?v=1400'
-import {cold} from './retinue.js?v=1400'
-import {childrenBook} from './royal-view.js?v=1400'
-import {fineOf} from './traits.js?v=1400'
+import {attributes,grades,townOf} from './character.js?v=1500'
+import {clanLabel,postTitle} from './clans.js?v=1500'
+import {natures,tier,tiers} from './exchanges.js?v=1500'
+import {confined} from './intrigue.js?v=1500'
+import {condition} from './lantern.js?v=1500'
+import {calendar} from './life.js?v=1500'
+import {portraitOf} from './palace.js?v=1500'
+import {cold} from './retinue.js?v=1500'
+import {childrenBook} from './royal-view.js?v=1500'
+import {fineOf} from './traits.js?v=1500'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const button=(action,label,cls,i,more='')=>`<button data-do="${action}" data-v="${i}" class="${cls}" ${more}>${label}</button>`

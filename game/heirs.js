@@ -1,6 +1,8 @@
-import {roll} from './character.js?v=1400'
-import {inherited,restoreGrowth,growMonth,interact,subjects,siblingVisit} from './upbringing.js?v=1400'
-import {milestones,childTale,taleChoice,applyTale,grownDestiny} from './heir-tales.js?v=1400'
+import {counsel} from './succession.js?v=1500'
+import {wed,chooseMatch,familyVisit} from './weddings.js?v=1500'
+import {roll} from './character.js?v=1500'
+import {inherited,restoreGrowth,growMonth,interact,subjects,siblingVisit} from './upbringing.js?v=1500'
+import {milestones,childTale,taleChoice,applyTale,grownDestiny} from './heir-tales.js?v=1500'
 
 const valid=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b
 const invalid=()=>{throw Error('皇嗣名册不完整，无法读取。')}
@@ -224,6 +226,7 @@ export function nurseryAct(h,d,action,n,record){
   if(!a){
     if(action!=='heirOpen'||!d.ap||d.at!==-1||!alive(d,i))refuse()
     openBook(h,d)
+    if(n===2)d.nursery.filter=2
     return false
   }
   const k=d.children[a.index]
@@ -238,14 +241,28 @@ export function nurseryAct(h,d,action,n,record){
   }
   if(action==='heirBack'||action==='heirHome'){
     if(!d.ap||action==='heirHome'||a.page==='list'||a.automatic)d.nursery=null
-    else if(a.page==='file')go('list',-1)
+    else if(a.page==='file'||a.page==='contest'&&a.filter===2)go('list',-1)
     else go('file')
     if(!d.nursery)promptChild(h,d)
     return false
   }
   if(!d.ap)refuse()
-  if(a.page==='list'){
-    if(action==='heirTab'&&valid(n,0,1))a.filter=n
+  if(action==='heirContest'&&(a.page==='file'&&n===a.index||a.page==='list'&&a.filter===2)){
+    const prince=d.children[n]
+    if(!valid(n,0,d.children.length-1)||!prince.boy||!prince.destiny||!familyOf(prince,i))refuse()
+    go('contest',n)
+  }else if(a.page==='contest'&&action==='heirCounsel'){
+    return show(counsel(h,d,a.index,n),true)
+  }else if(a.page==='file'&&action==='heirMarriage'&&k.destiny&&(familyOf(k,i)||d.weddings[a.index])){
+    go('marriage')
+  }else if(a.page==='marriage'&&action==='heirWed'){
+    return show(wed(h,d,k,n),true)
+  }else if(a.page==='marriage'&&action==='heirChoose'){
+    return show(chooseMatch(h,d,k),true)
+  }else if(a.page==='marriage'&&action==='heirVisit'){
+    return show(familyVisit(h,d,k),true)
+  }else if(a.page==='list'){
+    if(action==='heirTab'&&valid(n,0,2))a.filter=n
     else if(action==='heirSelect'&&valid(n,0,d.children.length-1))go('file',n)
     else refuse()
   }else if(a.page==='file'&&action==='heirNotes'&&familyOf(k,i))go('notes')
@@ -308,9 +325,11 @@ export function restoreBook(h,d,raw){
   if(raw.v<6||a===null)return
   if(!a||d.people[h.me].dead||d.royal||raw.night||d.affair||d.scheme||d.story||d.event||d.trip||d.at!==-1)invalid()
   const {page,index,filter,text,paid,automatic}=a
-  if(!['list','file','move','study','notes','story','result'].includes(page)||!valid(filter,0,1)||
+  if(!['list','file','move','study','notes','story','result','contest','marriage'].includes(page)||!valid(filter,0,2)||
     (page==='list'?index!==-1:!valid(index,0,d.children.length-1))||!d.ap&&page!=='result')invalid()
   const k=d.children[index]
+  if(page==='contest'&&(!k.boy||!k.destiny||!familyOf(k,h.me))||
+    page==='marriage'&&(!k.destiny||!familyOf(k,h.me)&&!d.weddings[index]))invalid()
   if(page==='story'&&(d.ap!==5||!due(d,k)||k.guardian!==h.me)||
     page==='study'&&(k.guardian!==h.me||!active(k))||
     page==='notes'&&!familyOf(k,h.me)||

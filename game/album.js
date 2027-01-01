@@ -1,5 +1,5 @@
-import {cards} from './album-lines.js?v=1400'
-import {QUEEN} from './rank.js?v=1400'
+import {cards} from './album-lines.js?v=1500'
+import {QUEEN} from './rank.js?v=1500'
 export {cards}
 export const artURL=id=>'game/art/cg/'+String(id).padStart(3,'0')+'.webp'
 export const modes=['随剧情','仅初见','每次展示','只收藏']
@@ -61,12 +61,20 @@ export function backfill(d){
     add(37)
     add(k.boy?39:40,k.born)
   }
+  if(d.succession.crown>=0)add(101,d.succession.appointed)
+  for(const [i,w] of Object.entries(d.weddings)){
+    const k=d.children[i]
+    if(k.mother!==me&&k.guardian!==me)continue
+    add(k.boy?103:104,w.turn)
+    if(w.children.length)add(105,w.children[0].born)
+    if(w.children.some(b=>w.lastVisit-b.born>=108))add(106,w.lastVisit)
+  }
   if(p.confirmed>=0&&(p.confirmed<d.turn||d.night?.stage==='pulse'))add(37,p.confirmed)
   if(changed)save(book)
   return changed
 }
 
-const major=new Set([3,4,2,1,39,40,37,55,56,91,92,71,72,74,33,34,35,36])
+const major=new Set([3,4,101,103,104,105,2,1,39,40,37,55,56,91,92,71,72,74,33,34,35,36])
 export function collect(ids,turn,mode,shownThisTurn=false){
   const book=readAlbum(),hits=[...new Set(ids)].filter(id=>valid.has(id))
   const fresh=hits.filter(id=>!book[id])
