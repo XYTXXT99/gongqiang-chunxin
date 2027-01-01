@@ -1,8 +1,10 @@
-import { listSaves, readSave, writeSave, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=200'
+import { listSaves, readSave, writeSave, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=300'
 import { portraits, attributes, grades, story, drawFamily, cost, base, two, picture, family,
-  nameOf, left, randomName, fresh, allocate, randomize, validName, validate } from './character.js?v=200'
-import { positives, effectsOf, lowBirth } from './traits.js?v=200'
-import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=200'
+  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=300'
+import { positives, effectsOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=300'
+import { startSelection, advance, restoreCharacter, labelOf } from './selection.js?v=300'
+import { renderPalace, registerOf, visitor, ownProfile } from './palace.js?v=300'
+import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=300'
 
 const $ = s => document.querySelector(s)
 const root = document.documentElement, overlay=$('#overlay'), confirmBox=$('#confirm')
@@ -83,7 +85,7 @@ function time(ms) {
   return `${d.getFullYear()}.${two(d.getMonth()+1)}.${two(d.getDate())}　${two(d.getHours())}:${two(d.getMinutes())}`
 }
 function summary(data){
-  return {name:nameOf(data),family:family(data),face:data.face,custom:!!data.custom,stage:data.stage,age:data.age}
+  return {label:labelOf(data),name:nameOf(data),family:family(data),face:data.face,custom:!!data.custom,stage:data.stage,age:data.age}
 }
 function schedule(){
   dirty=true
@@ -121,6 +123,7 @@ async function refreshHome(){
 async function home(){
   if(c && !(await flush()) && !(await ask('自动保存失败','本次修改未能保存。建议取消返回并手动存档，仍要回首页吗？','仍然返回'))) return
   c=null;dirty=false;photoMemory=null
+  $('#selection').replaceChildren()
   $('#editor').hidden=true
   $('#home').hidden=false
   $('#portrait').removeAttribute('src')
@@ -154,17 +157,31 @@ function refreshFigure(){
 }
 function showEditor(keepScroll=false){
   const done=c.stage==='done'
-  $('#editor').classList.toggle('finished',done)
+  const active=!!c.selection
+  $('.desk').hidden=active
+  $('#selection').hidden=!active
+  $('#editor').classList.toggle('inCourt',active)
+  $('#editor').classList.toggle('finished',done && !active)
+  $('#editor').setAttribute('aria-label',active?'初次选秀':'自定义主控')
+  if(active){
+    const {title,bg,html}=renderPalace(c)
+    $('#screenTitle').textContent=title
+    $('.scene').style.backgroundImage='linear-gradient(0deg,#31141155,transparent 68%),url("'+bg+'"),url("game/art/room.webp")'
+    $('#selection').innerHTML=html
+    return
+  }
+  $('.scene').style.backgroundImage=''
+  $('#selection').replaceChildren()
   $('#screenTitle').textContent=done?'秀女名册':'自定主控'
   refreshFigure()
   const pos=keepScroll?$('#content').scrollTop:0
-  $('#tabs').innerHTML=done?'<h2>入选名册</h2>':tabs.map((s,i)=>
+  $('#tabs').innerHTML=done?'<h2>待选名册</h2>':tabs.map((s,i)=>
     button('tab',s,'tab'+(i===c.tab?' current':''),i,'aria-pressed="'+(i===c.tab)+'"')).join('')
   $('#content').innerHTML=done?review():[identity,faces,abilities,talents][c.tab]()
   $('#content').scrollTop=pos
   $('#actions').innerHTML=done?
-    button('edit','继续修改','btn sub')+button('save','保存名册','btn main'):
-    button('random','随机人物','btn sub')+button('finish','完成创建','btn main')
+    button('edit','继续修改','btn sub')+button('enter','入殿应选','btn main'):
+    button('random','随机人物','btn sub')+button('finish','入殿应选','btn main')
 }
 function changed(keep=true){
   schedule()
@@ -187,19 +204,19 @@ function identity(){
       ${button('reroll','重抽家世','link')}</div>
     <p>${story(c)}</p>
     <div class="allowance"><span>可分配 <b>${c.budget}</b> 点</span>
-      ${lowBirth(c)?'<small>家世低微 · 初始关注 −8</small>':''}
+      ${familyTrait(c)?'<small>'+familyTrait(c).name+' · '+familyTrait(c).detail+'</small>':''}
     </div>
   </section>
   <div class="footnote">初封位分还要看殿选时的表现。</div></div>`
 }
 async function reroll(){
   const next=drawFamily(c)
-  const over=c.budget-left(c)-next.budget
-  if(over>0){
-    if(!await ask('重抽家世','新家世的点数少于已用点数。继续将重置属性，已选特质优先保留，点数不足时从最后一项退回。','重抽'))return
-    c.stats=[...base]
-    c.traits=c.traits.slice(0,Math.floor(next.budget/cost))
-  }
+  const over=left({...c,...next})<0
+  const removed=c.traits.length-next.traits.length
+  const tip=(removed?'新出身占用一项特质，将退回最后所选的 '+removed+' 项特质。':'')+
+    (over?'新家世的点数不足，将重置属性点。':'')
+  if(tip && !await ask('重抽家世',tip,'重抽'))return
+  if(over)c.stats=[...base]
   Object.assign(c,next)
   changed()
 }
@@ -236,11 +253,12 @@ function talents(){
   const selected=i=>c.traits.includes(i)
   const options=positives.map((t,i)=>({...t,i})).filter(t=>group===4?selected(t.i):categories[group]===t.group)
   return `<div class="talents">
-    <div class="tools">${points()}<div class="spacer"></div><small>每项 ${cost} 点 · 可多选</small></div>
+    <div class="tools">${points()}<div class="spacer"></div><small>每项 ${cost} 点　特质 ${ordinaryCount(c)} / ${traitLimit}</small></div>
     <div class="groups">${[...categories,'已选 '+c.traits.length].map((label,i)=>radio('group',i,label,i===group)).join('')}</div>
+    ${group===4?`<div class="giftCount">自选 ${c.traits.length}　·　${familyTrait(c)?.name||"出身 0"}　·　隐性 ${c.hidden.length}</div>`:""}
     <div class="traits">${options.map(t=>radio('trait',t.i,`<b>${t.name}</b><small>${t.detail}</small>`,selected(t.i))).join('')}
-    ${!options.length?'<p class="blank">尚未选取特质</p>':''}</div>
-    <div class="footnote">再点一次即可退回点数。未用完也可入册。</div>
+    ${!options.length?'<p class="blank">暂无自选特质</p>':''}</div>
+    <div class="footnote">出身、隐性特质也占名额。再点已选项可退回点数。</div>
   </div>`
 }
 function review(){
@@ -250,16 +268,30 @@ function review(){
   <p>${c.age} 岁　·　${family(c)}</p><div class="ornament"></div>
   <div class="summaryStats">${attributes.map((s,i)=>`<span>${s} <b>${e.stats[i]}</b></span>`).join('')}</div>
   <p class="chosenLine">${names.length?names.join(' · '):'未选特质'}</p>
-  <small>属性已计入特质　·　余 ${left(c)} 点${lowBirth(c)?'　·　家世低微':''}</small>
-  <blockquote>掌事姑姑蘸了墨，在你的名字旁画了个圈。<br>「姑娘且回去等信。」</blockquote>
-  <small>试玩至此，殿选前仍可修改。</small></div>`
+  <small>属性已计入特质　·　余 ${left(c)} 点${familyTrait(c)?'　·　'+familyTrait(c).name:''}</small>
+  <blockquote>掌事姑姑合上册子。「下一位，该你了。」</blockquote>
+  <small>入殿后便不能改动名册了。</small></div>`
 }
 async function finish(){
   if(!validName(c.name.trim())){
     tab(0);$('#name').focus();note('请填写 1 至 8 个字的姓名。');return
   }
-  if(left(c) && !await ask('还剩 '+left(c)+' 点','仍有点数未用完，先将姓名录入名册吗？之后还可以修改。','录入')) return
-  c.name=c.name.trim();c.stage='done';changed(false)
+  if(left(c) && !await ask('还剩 '+left(c)+' 点','入殿后无法改动姓名、家世与加点。余下点数暂不分配，照此入殿吗？','入殿')) return
+  c.name=c.name.trim()
+  c.selection=startSelection(c)
+  c.stage='done'
+  changed(false)
+  await flush()
+}
+async function playMove(n){
+  c.selection=advance(c,n)
+  changed(false)
+  await flush()
+}
+async function retry(){
+  if(!await ask('再试一局','保留你的人物与加点，另抽皇帝、太后与同届秀女。原局自动进度会被替换，手动存档保留。','再试')) return
+  c.selection=startSelection(c,true)
+  changed(false)
   await flush()
 }
 
@@ -271,7 +303,7 @@ function saveGrid(reset=false){
     const entry=listed.find(e=>e.slot===slot)
     const s=entry?.summary
     const text=entry?`<i class="avatar${s.custom?' userPic':''}">${s.custom?'绘':`<img src="${picture(s,true)}" alt="">`}</i>
-      <span class="slotInfo"><b>${escape(s.name)}</b><small>${s.stage==='done'?'待选':'创建中'} · ${escape(s.family)}</small>
+      <span class="slotInfo"><b>${escape(s.name)}</b><small>${escape(s.label || (s.stage==='done'?'待选':'创建中'))} · ${escape(s.family)}</small>
       <time><span>${time(entry.updatedAt).slice(0,5)}</span>${time(entry.updatedAt).slice(5)}</time></span>`:'<span class="empty">空档</span>'
     return button('slot',`<em>${pad(slot)}</em>${text}`,'slot'+(entry?' occupied':''),slot,
       (entry?'':(mode==='load'||deleting?'disabled':'')))
@@ -316,12 +348,12 @@ async function loadSlot(slot,rev){
     else await refreshHome()
     return note('存档已更改，请重新选择。',true)
   }
-  const data=validate(entry.data)
+  const data=restoreCharacter(entry.data)
   if(slot && (autoRev||c) && !(await ask('读取存档','读取「'+nameOf(data)+'」将替换当前自动进度，所有手动档不变。','读取'))) return
   if(c) await flush()
   if(overlay.open) closeModal()
   present(data)
-  if(slot || entry.data.version===1) schedule()
+  if(slot || entry.data.version<3) schedule()
   note(slot?'已读取'+entryName(slot):'已续上回')
 }
 const device=window.frameElement?.id==='installed-game'?window.frameElement:null
@@ -379,7 +411,7 @@ async function importFile(file){
     new Set(input.entries.map(e=>e.slot)).size!==input.entries.length)
     throw new Error('备份中存在无效或重复的存档位。')
   const list=input.entries.map(({slot,updatedAt,data})=>{
-    const cleaned=validate(data)
+    const cleaned=restoreCharacter(data)
     return {slot,updatedAt,data:cleaned,summary:summary(cleaned)}
   })
   if(c) await flush()
@@ -420,6 +452,11 @@ async function importPicture(file){
   }
   throw new Error('图片过大，请换一张尺寸较小的图片。')
 }
+// Keep the dialogue usable if a portrait hasn't been cached yet.
+document.addEventListener('error',event=>{
+  const image=event.target
+  if(image.tagName==='IMG' && image.closest('.onstage,.visitor')) image.hidden=true
+},true)
 function chooseFace(n){c.face=n;c.custom=null;changed()}
 const actions={
   new:start,home,continue:()=>loadSlot(0,autoRev),load:()=>openBank('load'),save:()=>openBank('save'),
@@ -428,6 +465,10 @@ const actions={
   settings,direction:toggleDevice,update:()=>{checkUpdates(true)},theme:n=>{theme(n);setPref('theme',n);settings()},
   motion:()=>{setPref('still',root.classList.toggle('still')?'1':'0');settings()},
   export:exportFile,import:()=>$('#backup').click(),
+  enter:finish,answer:playMove,proclaim:()=>playMove(),settle:()=>playMove(),retry,
+  profile:()=>modal('profile','我的名笺',ownProfile(c)),
+  register:()=>modal('register','留牌名册',registerOf(c)),
+  lady:n=>{const v=visitor(c,n);modal('lady',v.name,v.body,v.footer)},
   tab,finish,edit:()=>{c.stage='edit';changed(false)},
   name:()=>{c.name=randomName();changed()},
   random:async()=>{
@@ -445,6 +486,8 @@ const actions={
   trait:n=>{
     if(c.traits.includes(n)) c.traits=c.traits.filter(i=>i!==n)
     else {
+      if(ordinaryCount(c)>=traitLimit)return note('常规特质最多六项，出身和隐性特质也占名额。')
+      if(!canPick(c,n))return note('与已有特质相冲，无法兼得。')
       if(left(c)<cost) return note('点数不足，请先退回一些属性点或特质。')
       c.traits=[...c.traits,n]
     }

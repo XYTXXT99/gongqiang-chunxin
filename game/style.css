@@ -1,4 +1,4 @@
-@font-face{font-family:Chunxin;src:url(song.woff?v=200) format("woff");font-display:swap;font-weight:400 900}
+@font-face{font-family:Chunxin;src:url(song.woff?v=300) format("woff");font-display:swap;font-weight:400 900}
 :root{
   --ink:#502d25;--accent:#8d3028;--muted:#84604e;--paper:#fff8ec;--shade:#f4e3ce;
   --light:#fff9ef;--gold:#b5824d;--line:#c0986e83;--tint:#b85f3112;--btnText:#fff0c6;
@@ -501,4 +501,3 @@ dialog::backdrop{background:#30191480;backdrop-filter:blur(5px);-webkit-backdrop
 }
 .turnScreen{position:absolute;top:max(calc(var(--safeT) + 5px),4%);left:max(4%,calc(var(--safeL) + 8px));color:#6e3d29;font-size:14px;min-height:34px;padding:.2em .85em;border:1px solid #aa7e4d82;background:#fff5deb5;border-radius:2px}
 @media(orientation:portrait){.turnScreen{top:auto;bottom:calc(var(--safeB) + 18px);left:5%}}
-

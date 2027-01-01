@@ -1,0 +1,203 @@
+import {roll, makeCandidate, drawCourt, validate} from './character.js?v=300'
+import {effectsOf} from './traits.js?v=300'
+import {kings,mothers,questions} from './audience.js?v=300'
+
+// The only random draws happen when the court is created, before any decision.
+// Replay uses the same court, the same turns of luck and the same order of presentation.
+const reigns='景和 昭宁 承熙 显庆 延祐 瑞安 永熹 庆元 元嘉 启平'.split(' ')
+const princes='萧珩 沈琰 姜承颐 裴琅 赵景昀 李衡 周行简 谢桓 楚廷之 宋昶 顾怀瑾 许晏之'.split(' ')
+const elders='陆 裴 姜 温 崔 许 杜 沈 韦 卢 柳 卫 阮 徐 秦 谢'.split(' ')
+const natures='娴静 伶俐 直爽 温柔 明艳'.split(' ')
+export const ranks=['答应','常在','贵人','美人','婕妤']
+export const halls='绮春宫 含章宫 昭华宫 棠华宫 栖云宫 望舒宫 琼芳宫 明瑟宫 兰台宫 延和宫 清晖宫 采薇宫 玉照宫 承恩宫 芷阳宫 景初宫 宜安宫 霁华宫'.split(' ')
+const wings=['正殿','东偏殿','西偏殿','后殿']
+export const bows=[
+  {label:'敛袖，依次向两宫行礼',skill:2,style:0},
+  {label:'抬眼含笑，落落大方地请安',skill:3,style:4},
+  {label:'等身旁的秀女站稳，一同行礼',skill:4,style:3}
+]
+export const performances=[
+  {label:'抚琴',skill:6,style:0},
+  {label:'起舞',skill:7,style:4},
+  {label:'题诗',skill:8,style:1},
+  {label:'呈绣',skill:9,style:3}
+]
+const choose=xs=>xs[roll(xs.length)]
+const clamp=(x,lo=0,hi=10)=>Math.min(hi,Math.max(lo,x))
+const seq=n=>Array.from({length:n},(_,i)=>i)
+function shuffled(n){
+  const a=seq(n)
+  for(let i=n-1;i>0;i--){const j=roll(i+1);[a[i],a[j]]=[a[j],a[i]]}
+  return a
+}
+function npcPick(list,p,style){
+  const stats=effectsOf(p).stats
+  const values=list.map(q=>stats[q.skill]*.75+(q.style===style?1.4:0)+Math.random()*2.5)
+  return values.indexOf(Math.max(...values))
+}
+export function startSelection(c,again=false){
+  if(again) c.court=drawCourt(c.name)
+  const q=roll(questions.length)
+  const spots=shuffled(100)
+  const faces=shuffled(100)
+  const seen=new Set([c.name])
+  const entrants=seq(14+roll(6)).map(i=>{
+    const profile=makeCandidate(c,spots[i])
+    // Store the final name even if the player just renamed herself to match a candidate.
+    if(seen.has(profile.name)){
+      let j=i+1
+      while(seen.has(profile.name)&&j<spots.length)profile.name=c.court[spots[j++]].name
+    }
+    seen.add(profile.name)
+    const nature=roll(natures.length)
+    const moves=[bows,performances,questions[q].options].map(list=>npcPick(list,profile,nature))
+    return {slot:spots[i],face:faces[i]+1,name:profile.name,nature,moves}
+  })
+  entrants.splice(roll(entrants.length+1),0,{slot:-1,face:0,nature:-1,moves:[]})
+  // No pre-existing consorts. The household opens on the first proclamation.
+  return {version:1,step:0,q,year:roll(reigns.length),mood:Math.random(),rooms:shuffled(halls.length),
+    king:{id:roll(kings.length),face:roll(20)+1,age:18+roll(9),who:roll(princes.length),health:3+roll(6)},
+    mother:{id:roll(mothers.length),face:roll(20)+1,who:roll(elders.length)},
+    entrants:entrants.map(p=>({...p,dice:seq(8).map(()=>Math.random())}))}
+}
+export function courtOf(s){
+  return {era:reigns[s.year],king:kings[s.king.id],mother:mothers[s.mother.id],question:questions[s.q],
+    kingName:princes[s.king.who],motherName:elders[s.mother.who]+'氏',age:s.king.age,
+    emperor:{name:princes[s.king.who],age:s.king.age,stats:[s.king.health],face:s.king.face,personality:kings[s.king.id].name}}
+}
+const idOf=s=>s.entrants.findIndex(e=>e.slot===-1)
+export const mine=s=>s.entrants[idOf(s)]
+export function advance(c,move){
+  const s=c.selection, index=idOf(s)
+  if(s.step>=5) return s
+  if(s.step===4 && !results(c).self.rank)return s
+  if(s.step<3 && (!Number.isInteger(move)||move<0||move>=[3,4,3][s.step]))return s
+  const entrants=s.entrants.map((e,i)=>i!==index||s.step>=3?e:{...e,moves:e.moves.concat(move)})
+  return {...s,step:s.step+1,entrants}
+}
+
+function standing(p){
+  if(p.job===2) return 2.2
+  if(p.job===3) return 4.1
+  if(p.job===4) return 5.4
+  return 8.6-(p.rank-1)*.76-[0,.55,.35][p.birth]
+}
+export function artMark(p,entry){
+  const e=effectsOf(p)
+  const slot=performances[entry.moves[1]].skill
+  const stage=(entry.dice[1]-.5)*1.7
+  return clamp(.9*e.stats[slot]+.1*e.stats[2]+e.performance+stage)
+}
+const weighted=(f,w)=>f.reduce((total,v,i)=>total+v*w[i],0)/w.reduce((a,b)=>a+b,0)
+const bond=n=>n<.08?-1.38:n>.92?1.44:(n-.5)*1.18
+
+// Called for every entrant, with no bonus for input, order, name or portrait.
+export function assess(p,entry,session){
+  const {king,mother,question}=courtOf(session)
+  const [walk,act,answer]=entry.moves
+  const pose=bows[walk], dance=performances[act], reply=question.options[answer]
+  const e=effectsOf(p), a=e.stats, d=entry.dice
+  const luck=(a[5]-5)*.085 + (d[0]-.5)*1.28
+  const face=clamp(a[1]*.78+a[3]*.22)
+  const art=artMark(p,entry)
+  const house=standing(p)
+  const etiquette=clamp(.52*a[2]+.36*a[pose.skill]+.12*a[0]+e.etiquette+(d[2]-.5)*1.35)
+  const response=clamp(.53*a[reply.skill]+.27*a[4]+.20*a[3]+e.response+(d[3]-.5)*1.4)
+  const features=[face,art,house,etiquette,response]
+  const impression=person=>weighted(features,person.taste)+luck+
+    .25*person.style[pose.style]+.14*person.style[dance.style]+.40*person.style[reply.style]
+  const royal=impression(king)+bond(d[4])+(e.initialAttention-20)*.042+
+    (king.name==='花心'&&face>=5.8?.8:0)-(king.name==='冷漠'?.62:0)
+  const senior=impression(mother)+bond(d[5])+e.dowagerFavor*.11
+  const preference=royal*.65+senior*.35
+  const merit=preference*.63+house*.19+etiquette*.09+art*.05+response*.04
+  const honor=clamp(Math.round(17+(royal-5.2)*11),0,85)
+  const regard=clamp(Math.round(18+(senior-5.2)*10),0,80)
+  return {royal,senior,preference,merit,honor,regard,art,etiquette,response}
+}
+
+function apartments(sorted,order){
+  const used=[]
+  for(const r of sorted){
+    const d=r.entry.dice, senior=r.level>=3, exclusive=r.level===4 || senior && d[7]<.24
+    // A small chance of a separate residence even at a modest rank.
+    const alone=exclusive || d[6]<.045
+    const head=senior || r.level===2&&d[6]<.44
+    let home
+    if(!alone && !head){
+      home=used.filter(h=>!h.alone && h.spaces.length)
+        .sort((a,b)=>b.spaces.length-a.spaces.length)[0]
+    }
+    if(!home){
+      home={palace:order[used.length],alone,spaces:[1,2,3]}
+      used.push(home)
+    }
+    const main=alone||head
+    // An unoccupied principal hall stays vacant. It is not awarded by default.
+    const wing=main?0:home.spaces.splice(Math.floor(d[7]*home.spaces.length),1)[0]
+    r.palace=home.palace
+    r.wing=wing
+    r.alone=alone
+    r.place=halls[r.palace]+' · '+(alone?'独居':wings[wing])
+    r.scene=alone?11:main?9:wing===3?1:17
+  }
+}
+export function results(c){
+  const s=c.selection, {king}=courtOf(s)
+  if(s.step<3) throw Error('尚未应答。')
+  const list=s.entrants.map((entry,i)=>{
+    const p=entry.slot===-1?c:{...c.court[entry.slot],name:entry.name}
+    return {entry,index:i,name:p.name,age:p.age,nature:natures[entry.nature],...assess(p,entry,s)}
+  })
+  const cutoff=5.07-king.many*.91+(s.mood-.5)*.88
+  const limit=king.many===-1 ? 1+Math.floor(s.mood*5) : king.many===1 ? 18 : 13+Math.floor((king.many+.5)*4)
+  const byPreference=[...list].sort((a,b)=>b.preference-a.preference||b.entry.dice[6]-a.entry.dice[6])
+  const accepted=byPreference.filter((r,i)=>i===0||i<limit && r.preference>=cutoff)
+  accepted.sort((a,b)=>b.merit-a.merit)
+  for(const r of accepted){
+    r.level=[4.82,5.37,6.03,6.96].filter(v=>r.merit>=v).length
+    r.rank=ranks[r.level]
+  }
+  apartments(accepted,s.rooms)
+  const self=list[idOf(s)]
+  return {self,accepted,list}
+}
+export function labelOf(c){
+  const s=c.selection
+  if(!s)return c.stage==='done'?'待选':'创建中'
+  if(s.step<=3)return ['行礼','献艺','应答','候旨'][s.step]
+  return results(c).self.rank||'归家'
+}
+
+// Only store stable inputs, never accept derived ranks or UI strings from a backup.
+const inRange=(n,size)=>Number.isInteger(n)&&n>=0&&n<size
+const unit=n=>Number.isFinite(n)&&n>=0&&n<1
+const unique=list=>new Set(list).size===list.length
+function invalid(){throw new Error('殿选记录不完整，无法读取这份存档。')}
+export function restoreCharacter(raw){
+  const c=validate(raw)
+  const s=raw.selection
+  if(s==null)return c
+  const k=s.king, m=s.mother
+  if(c.stage!=='done'||s.version!==1||!inRange(s.step,6)||!inRange(s.q,questions.length)||
+    !inRange(s.year,reigns.length)||!unit(s.mood)||!Array.isArray(s.rooms)||s.rooms.length!==halls.length||
+    !unique(s.rooms)||s.rooms.some(n=>!inRange(n,halls.length))||
+    !k||!m||!inRange(k.id,kings.length)||!inRange(m.id,mothers.length)||
+    !inRange(k.who,princes.length)||!inRange(m.who,elders.length)||
+    !inRange(k.age-18,9)||!inRange(k.health-3,6)||![k,m].every(p=>inRange(p.face-1,20))||
+    !Array.isArray(s.entrants)||s.entrants.length<15||s.entrants.length>20)invalid()
+  const entrants=s.entrants.map(r=>{
+    const own=r?.slot===-1
+    if(!r||!Array.isArray(r.dice)||r.dice.length!==8||r.dice.some(n=>!unit(n))||
+       !Array.isArray(r.moves)||r.moves.length!==(own?Math.min(3,s.step):3)||
+       r.moves.some((x,i)=>!inRange(x,[3,4,3][i])))invalid()
+    if(!own&&(!inRange(r.slot,100)||!inRange(r.face-1,100)||!inRange(r.nature,5)||
+       typeof r.name!=='string'||r.name.length>16||!r.name.trim()))invalid()
+    return {slot:r.slot,name:own?undefined:r.name,face:own?0:r.face,nature:own?-1:r.nature,moves:r.moves,dice:r.dice}
+  })
+  if(!entrants.some(r=>r.slot===-1)||!unique(entrants.map(r=>r.slot))||!unique(entrants.map(r=>r.face)))invalid()
+  c.selection={version:1,step:s.step,q:s.q,year:s.year,mood:s.mood,rooms:s.rooms,
+    king:{id:k.id,age:k.age,who:k.who,face:k.face,health:k.health},mother:{id:m.id,who:m.who,face:m.face},entrants}
+  if(s.step===5&&!results(c).self.rank)invalid()
+  return c
+}

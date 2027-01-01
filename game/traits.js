@@ -20,52 +20,138 @@ export const positives = [
   gift('thrift','精打细算','处世','日常采买开销 −15%',{purchaseRate:-.15}),
   gift('reserve','谨言慎行','处世','流言造成的声望损失 −20%',{rumorLossRate:-.2}),
   gift('dowry','妆奁丰厚','处世','随身银两 +50 两',{silver:50}),
-  gift('resilience','随遇而安','处世','休息时恢复的精力 +20%',{restRate:.2})
+  gift('resilience','随遇而安','处世','休息时恢复的精力 +20%',{restRate:.2}),
+  gift('voice','声如莺啭','天资','献艺表现 +1',{performance:1}),
+  gift('presence','神采照人','天资','入宫时受关注度 +4',{attentionBonus:4}),
+  gift('stamina','精力充沛','天资','晨起额外恢复 2 点精力',{nightEnergy:2}),
+  gift('poise','游刃有余','才艺','献艺表现 +1',{performance:1}),
+  gift('recite','出口成章','才艺','临场应变 +1',{response:1}),
+  gift('ceremony','娴于礼乐','才艺','殿前礼仪 +1',{etiquette:1}),
+  gift('ease','落落大方','交际','殿前礼仪 +1',{etiquette:1}),
+  gift('warmth','和颜悦色','交际','与妃嫔初识时好感 +3',{firstFriendship:3}),
+  gift('elder','敬老承欢','交际','初见太后时好感 +3',{dowagerFavor:3}),
+  gift('composure','处变不惊','处世','临场应变 +1',{response:1}),
+  gift('frugal','量入为出','处世','日常采买开销 −10%',{purchaseRate:-.10}),
+  gift('peace','心宽自安','处世','受冷落时心绪损失减少 20%',{neglectLossRate:-.2})
 ]
 
-// Hidden traits are assigned once, never when opening a tab or reading a save.
+// These ids, not the localized names, are saved. They cannot be picked in the editor.
 export const hiddenTraits = [
   gift('subfertility','珠胎难结','隐性','每旬受孕概率低于 5%',{fertilityCap:.045}),
   gift('fertility','宜子之相','隐性','每次受孕机会提高 20%',{fertilityRate:.2}),
   gift('lightSleep','夜不安枕','隐性','夜间额外耗费 2 点精力',{nightEnergy:-2}),
   gift('earlyBird','晨起神清','隐性','晨起额外恢复 2 点精力',{nightEnergy:2}),
   gift('homesick','思乡情切','隐性','读家书时心绪额外恢复 5 点',{letterMood:5}),
-  gift('sensitive','多愁善感','隐性','受冷落时心绪损失增加 20%',{neglectLossRate:.2})
+  gift('sensitive','多愁善感','隐性','受冷落时心绪损失增加 20%',{neglectLossRate:.2}),
+  gift('fright','怯于人前','隐性','献艺表现 −1',{performance:-1}),
+  gift('restless','心浮气躁','隐性','殿前礼仪 −1',{etiquette:-1}),
+  gift('hesitant','踌躇不决','隐性','临场应变 −1',{response:-1}),
+  gift('silverTongue','口齿伶俐','隐性','临场应变 +1',{response:1}),
+  gift('unsteady','顾此失彼','隐性','献艺表现 −1，殿前礼仪 −1',{performance:-1,etiquette:-1}),
+  gift('stiff','拘于成规','隐性','殿前礼仪 +1，临场应变 −1',{etiquette:1,response:-1}),
+  gift('untamed','不拘小节','隐性','殿前礼仪 −1，临场应变 +1',{etiquette:-1,response:1}),
+  gift('remote','不善言辞','隐性','与妃嫔初识时好感 −4',{firstFriendship:-4}),
+  gift('wasteful','挥金如土','隐性','日常采买开销 +25%',{purchaseRate:.25}),
+  gift('gossip','口无遮拦','隐性','流言造成的声望损失 +25%',{rumorLossRate:.25}),
+  gift('gifted','触类旁通','隐性','练习才艺所得 +15%',{practiceRate:.15}),
+  gift('lazy','三日打鱼','隐性','练习才艺所得 −15%',{practiceRate:-.15})
 ]
-const humble = gift('humble','家世低微','出身','入宫时受关注度 −8',{attentionBonus:-8})
-export const lowBirth = c => c.job===2 || ((c.job===0 || c.job===1) && (c.rank===8 || c.rank===9))
-
-export function rollHidden(c){
-  // One mutually exclusive draw. 76% of characters have no hidden trait.
-  const pick=hiddenTraits[Math.floor(Math.random()*25)]
-  return pick ? [pick.id] : []
+const origins={
+  humble:gift('humble','家世低微','出身','入宫时受关注度 −8',{attentionBonus:-8}),
+  noble:gift('noble','簪缨世家','出身','入宫时受关注度 +4',{attentionBonus:4}),
+  wealthy:gift('wealthy','家资殷实','出身','随身银两 +40 两',{silver:40}),
+  traveler:gift('traveler','行远见广','出身','临场应变 +1',{response:1})
 }
-// Call only for a new consort. Read existing characters with traitsOf or effectsOf.
-export function assignConsortTraits(c={}){
-  const pool=positives.map((_,i)=>i)
-  const r=Math.random()
-  const count=r<.35?0:r<.85?1:2
-  const traits=Array.from({length:count},()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0])
-  return {...c,traits,hidden:rollHidden(c)}
+const pregnancy={...gift('pregnant','身怀有孕','状态','孕期不再判定受孕',{fertilityCap:0}),special:true}
+const recovery={...gift('postpartum','产后调养','状态','调养期不再判定受孕',{fertilityCap:0}),special:true}
+export const lowBirth = c => c.job===2 || ((c.job===0 || c.job===1) && (c.rank===8 || c.rank===9))
+export function familyTrait(c){
+  if(lowBirth(c)) return origins.humble
+  if(c.job===3) return origins.wealthy
+  if(c.job===4) return origins.traveler
+  if((c.job===0||c.job===1) && (c.rank===1||c.rank===2)) return origins.noble
+  return null
+}
+
+export const traitLimit=6
+const hiddenById=new Map(hiddenTraits.map(t=>[t.id,t]))
+const exclusive=[
+  ['subfertility','fertility'],['lightSleep','earlyBird'],['sensitive','peace'],
+  ['hesitant','silverTongue','composure'],['stiff','untamed'],['remote','sociable'],
+  ['fright','poise'],['gossip','reserve'],['gifted','lazy'],['lazy','diligence'],
+  ['wasteful','thrift'],['wasteful','frugal'],['restless','composure']
+]
+const clashes=(a,b)=>exclusive.some(group=>group.includes(a)&&group.includes(b))
+function accepts(active,t){
+  return !!t && active.length<traitLimit && !active.some(a=>a.id===t.id||clashes(a.id,t.id))
+}
+function ordinary(c){
+  const origin=familyTrait(c)
+  const active=origin?[origin]:[]
+  for(const key of c.hidden||[]){
+    const t=hiddenById.get(key)
+    if(accepts(active,t))active.push(t)
+  }
+  for(const index of c.traits||[]){
+    const t=positives[index]
+    if(accepts(active,t))active.push(t)
+  }
+  return active
+}
+export const ordinaryCount=c=>ordinary(c).length
+export const canPick=(c,index)=>Number.isInteger(index)&&accepts(ordinary(c),positives[index])
+// Birth is derived, so changing the family cannot leave a stale rule on the character.
+export function fitChoices(c){
+  const p={...c,traits:[]}
+  for(const index of c.traits||[]) if(canPick(p,index))p.traits.push(index)
+  return p.traits
 }
 export function traitsOf(c){
-  const active=[...new Set(c.traits || [])].map(i=>positives[i]).filter(Boolean)
-  const hidden=hiddenTraits.find(t=>c.hidden?.includes(t.id))
-  if(hidden) active.push(hidden)
-  if(lowBirth(c)) active.push(humble)
+  const active=ordinary(c)
+  const pregnant=c.pregnant || (typeof c.pregnancy==='object' ? c.pregnancy?.active || c.pregnancy?.weeks>0 : c.pregnancy)
+  if(pregnant)active.push(pregnancy)
+  else if(c.postpartum)active.push(recovery)
   return active
 }
 
-// Additions are flat unless suffixed Rate. Checks can exceed the allocation cap by one.
+// Draw only at creation. Conditional and hidden traits occupy ordinary places but cost no points.
+export function rollHidden(c={}){
+  const r=Math.random()
+  const count=r<.49?0:r<.89?1:2
+  const active=ordinary({...c,hidden:[]})
+  const hidden=[]
+  for(let n=0;n<count;n++){
+    const options=hiddenTraits.filter(t=>accepts(active,t))
+    if(!options.length)break
+    const t=options[Math.floor(Math.random()*options.length)]
+    hidden.push(t.id)
+    active.push(t)
+  }
+  return hidden
+}
+export function assignConsortTraits(c={}){
+  const p={...c,traits:[],hidden:rollHidden({...c,traits:[]})}
+  const r=Math.random()
+  const count=[.24,.48,.68,.83,.92,.97,1].findIndex(cut=>r<cut)
+  for(let n=0;n<count;n++){
+    const options=positives.map((_,i)=>i).filter(i=>canPick(p,i))
+    if(!options.length) break
+    p.traits.push(options[Math.floor(Math.random()*options.length)])
+  }
+  return p
+}
+
+// Stats show the final check value. Rate fields are multipliers, all other bonuses additive.
 export function effectsOf(c){
   const stats=Array.from({length:10},(_,i)=>c.stats?.[i]??(i<6?3:1))
   const e={stats,attentionBonus:0,firstFriendship:0,dowagerFavor:0,attendantLoyalty:0,
     practiceRate:1,visitRate:1,purchaseRate:1,rumorLossRate:1,restRate:1,silver:0,
-    fertilityRate:1,fertilityCap:1,nightEnergy:0,letterMood:0,neglectLossRate:1}
+    fertilityRate:1,fertilityCap:1,nightEnergy:0,letterMood:0,neglectLossRate:1,
+    etiquette:0,response:0,performance:0}
   for(const {bonus} of traitsOf(c)){
     for(const [key,value] of Object.entries(bonus)){
-      if(key==='stat') stats[value]++
-      else if(key==='fertilityCap') e.fertilityCap=value
+      if(key==='stat')stats[value]++
+      else if(key==='fertilityCap')e.fertilityCap=Math.min(e.fertilityCap,value)
       else e[key]+=value
     }
   }
@@ -73,7 +159,6 @@ export function effectsOf(c){
   return e
 }
 
-// One turn, returned as a probability in [0, 1]. No roll takes place here.
 export function pregnancyChance(c,emperor,visits){
   if(!Number.isFinite(visits) || visits<1) return 0
   const a=effectsOf(c), b=effectsOf(emperor)
