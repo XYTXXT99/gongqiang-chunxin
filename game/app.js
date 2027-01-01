@@ -1,6 +1,8 @@
-import { listSaves, readSave, writeSave, deleteSave, getAllSaves, restoreSaves } from './storage.js'
-import { portraits, attributes, grades, traits, jobs, births, ranks, base, two, picture, family,
-  nameOf, left, randomName, fresh, allocate, randomize, validName, validate } from './character.js'
+import { listSaves, readSave, writeSave, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=200'
+import { portraits, attributes, grades, story, drawFamily, cost, base, two, picture, family,
+  nameOf, left, randomName, fresh, allocate, randomize, validName, validate } from './character.js?v=200'
+import { positives, effectsOf, lowBirth } from './traits.js?v=200'
+import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=200'
 
 const $ = s => document.querySelector(s)
 const root = document.documentElement, overlay=$('#overlay'), confirmBox=$('#confirm')
@@ -28,11 +30,13 @@ function theme(n) {
 }
 theme([1,2].includes(+getPref('theme'))?+getPref('theme'):0)
 root.classList.toggle('still',getPref('still')==='1')
-$('#petals').innerHTML=Array.from({length:17},(_,i)=>
+$('#petals').innerHTML=Array.from({length:10},(_,i)=>
   `<i style="--x:${(i*31+6)%103}%;--t:${10+i%8}s;--d:-${i*3.78}s;--s:${6+i%6}px"></i>`).join('')
 
 let c=null, autoTimer, toastTimer, pending=Promise.resolve(true), listed=[], mode='', page=1, activeSlot=null
 let autoRev=null, dirty=false, busy=false, photoMemory=null
+const categories=['天资','才艺','交际','处世']
+let group=0
 const tabs=['家世','立绘','属性','特质']
 const button=(action,txt,cls='',v='',other='')=>
   `<button class="${cls}" data-do="${action}" data-v="${v}" ${other}>${txt}</button>`
@@ -89,7 +93,7 @@ function schedule(){
 function flush(){
   clearTimeout(autoTimer)
   if(!c || !dirty) return pending
-  const data={...c,stats:c.stats.slice()}
+  const data={...c,stats:c.stats.slice(),traits:c.traits.slice()}
   dirty=false
   pending=pending.then(async()=>{
     try{
@@ -122,9 +126,11 @@ async function home(){
   $('#portrait').removeAttribute('src')
   $('#content').replaceChildren()
   await refreshHome()
+  if(updateStatus().startsWith('发现新版')) checkUpdates(false)
 }
 function present(data){
   c=data
+  group=0
   photoMemory=c.custom
   $('#home').hidden=true
   $('#editor').hidden=false
@@ -176,10 +182,26 @@ function identity(){
   <div class="line"><label for="age">年龄</label>
     <select id="age">${Array.from({length:18},(_,i)=>`<option value="${i+18}" ${c.age===i+18?'selected':''}>${i+18} 岁</option>`).join('')}</select>
     <span class="muted ageHint">年满十八，方可应选</span></div>
-  <div class="line"><b>家世</b><div class="options">${jobs.map((s,i)=>radio('job',i,s,c.job===i)).join('')}</div></div>
-  ${c.job===2?'':`<div class="line"><b>父职</b><select aria-label="父职品级" id="rank">${[...ranks].map((s,i)=>`<option value="${i+1}" ${c.rank===i+1?'selected':''}>${s}品</option>`).join('')}</select><div class="rankset">${[...ranks].map((s,i)=>radio('rank',i+1,s+'品',c.rank===i+1)).join('')}</div></div>`}
-  <div class="line"><b>出身</b><div class="options">${births.map((s,i)=>c.job===2&&i===1?'':radio('birth',i,c.job===2&&i===0?'亲女':s,c.birth===i)).join('')}</div></div>
-  <div class="footnote">初封位分将由家世与殿选表现共同决定。</div></div>`
+  <section class="lineage">
+    <div class="origin"><span>家世</span><strong>${family(c)}</strong>
+      ${button('reroll','重抽家世','link')}</div>
+    <p>${story(c)}</p>
+    <div class="allowance"><span>可分配 <b>${c.budget}</b> 点</span>
+      ${lowBirth(c)?'<small>家世低微 · 初始关注 −8</small>':''}
+    </div>
+  </section>
+  <div class="footnote">初封位分还要看殿选时的表现。</div></div>`
+}
+async function reroll(){
+  const next=drawFamily(c)
+  const over=c.budget-left(c)-next.budget
+  if(over>0){
+    if(!await ask('重抽家世','新家世的点数少于已用点数。继续将重置属性，已选特质优先保留，点数不足时从最后一项退回。','重抽'))return
+    c.stats=[...base]
+    c.traits=c.traits.slice(0,Math.floor(next.budget/cost))
+  }
+  Object.assign(c,next)
+  changed()
 }
 function faces(){
   return `<div class="faces">
@@ -193,8 +215,9 @@ function faces(){
       <small>锁定后，随机人物保留当前立绘。</small></div>
     </div>`
 }
-function points() {return `<span class="points">剩余 <strong>${left(c)}</strong> 点</span>`}
+function points() {return `<span class="points">余 <strong>${left(c)}</strong> / ${c.budget} 点</span>`}
 function abilities(){
+  const stats=effectsOf(c).stats
   return `<div class="abilities">
     <div class="tools">${points()}<div class="spacer"></div>${button('reset','重置','link')+button('allocate','随机加点','link')}</div>
     <div class="stats">${attributes.map((s,i)=>{
@@ -202,25 +225,34 @@ function abilities(){
       return `<div class="stat">
         <div class="statName"><b>${s}</b><small>${grades[i][val-1]}</small></div>
         ${button('minus','','circle minus',i,`aria-label="减少${s}" ${val===min?'disabled':''}`)}
-        <strong>${val}</strong>
+        <strong>${val}${stats[i]>val?'<sup class="boost">+1</sup>':''}</strong>
         ${button('plus','','circle plus',i,`aria-label="增加${s}" ${val===8||left(c)===0?'disabled':''}`)}
       </div>`
     }).join('')}</div>
-    <div class="footnote">每项上限 8 点 · 特质与属性共用 20 点</div>
+    <div class="footnote">每项可加至 8 点 · 特质另计加成</div>
   </div>`
 }
 function talents(){
-  return `<div class="talents"><div class="tools">${points()}<div class="spacer"></div><small>限选一项 · 消耗 2 点</small></div>
-    <div class="traits">${traits.map(([s,txt],i)=>radio('trait',i,`<b>${s}</b><small>${txt}</small>`,i===c.trait)).join('')}</div>
-    <div class="footnote">轻点已选特质，可取消并返还点数。</div></div>`
+  const selected=i=>c.traits.includes(i)
+  const options=positives.map((t,i)=>({...t,i})).filter(t=>group===4?selected(t.i):categories[group]===t.group)
+  return `<div class="talents">
+    <div class="tools">${points()}<div class="spacer"></div><small>每项 ${cost} 点 · 可多选</small></div>
+    <div class="groups">${[...categories,'已选 '+c.traits.length].map((label,i)=>radio('group',i,label,i===group)).join('')}</div>
+    <div class="traits">${options.map(t=>radio('trait',t.i,`<b>${t.name}</b><small>${t.detail}</small>`,selected(t.i))).join('')}
+    ${!options.length?'<p class="blank">尚未选取特质</p>':''}</div>
+    <div class="footnote">再点一次即可退回点数。未用完也可入册。</div>
+  </div>`
 }
 function review(){
+  const e=effectsOf(c)
+  const names=c.traits.map(i=>positives[i].name)
   return `<div class="review"><div class="scriptName">${escape(c.name)}</div>
   <p>${c.age} 岁　·　${family(c)}</p><div class="ornament"></div>
-  <div class="summaryStats">${attributes.map((s,i)=>`<span>${s} <b>${c.stats[i]}</b></span>`).join('')}</div>
-  <p>特质　${c.trait<0?'无':traits[c.trait][0]}　·　余 ${left(c)} 点</p>
-  <blockquote>檐下的海棠落了一瓣，恰巧停在你的名字旁。<br>名册已封，只待宫中传来殿选的日子。</blockquote>
-  <small>本次试玩至此，名册仍可修改。</small></div>`
+  <div class="summaryStats">${attributes.map((s,i)=>`<span>${s} <b>${e.stats[i]}</b></span>`).join('')}</div>
+  <p class="chosenLine">${names.length?names.join(' · '):'未选特质'}</p>
+  <small>属性已计入特质　·　余 ${left(c)} 点${lowBirth(c)?'　·　家世低微':''}</small>
+  <blockquote>掌事姑姑蘸了墨，在你的名字旁画了个圈。<br>「姑娘且回去等信。」</blockquote>
+  <small>试玩至此，殿选前仍可修改。</small></div>`
 }
 async function finish(){
   if(!validName(c.name.trim())){
@@ -289,14 +321,36 @@ async function loadSlot(slot,rev){
   if(c) await flush()
   if(overlay.open) closeModal()
   present(data)
-  if(slot) schedule()
+  if(slot || entry.data.version===1) schedule()
   note(slot?'已读取'+entryName(slot):'已续上回')
 }
+const device=window.frameElement?.id==='installed-game'?window.frameElement:null
+function directionLabel(){
+  return device?.classList.contains('wide')?'随设备旋转':'横屏优先'
+}
+function syncDevice(){
+  const key=$('#direction')
+  key.hidden=!device
+  key.textContent=device?.classList.contains('wide')?'转竖屏':'转横屏'
+}
+function toggleDevice(){
+  if(!device) return
+  const wide=device.classList.toggle('wide')
+  setPref('upright',wide?'0':'1')
+  syncDevice()
+  if(overlay.open) settings()
+}
+syncDevice()
 function settings(){
   modal('settings','设置',`<div class="prefs"><h3>界面样式</h3>
     <div class="styles">${themeNames.map((s,i)=>radio('theme',i,`<i class="swatch hue${i}"></i>${s}`,i===+root.dataset.theme)).join('')}</div>
+    ${device?`<div class="tools"><b>画面方向</b><div class="spacer"></div>${button('direction',directionLabel(),'link')}</div>`:''}
     <div class="tools"><b>首页落花</b><div class="spacer"></div>
       ${button('motion',root.classList.contains('still')?'已关闭':'已开启','link')}</div>
+    <div class="release">
+      <div class="tools"><h3>版本 ${VERSION}</h3><div class="spacer"></div>${button('update','检查更新','link')}</div>
+      <small id="updateStatus" aria-live="polite">${escape(updateStatus())}</small>
+    </div>
     <h3>本机存档</h3>
     <p>自动记录最近一次进度，另有 8 页手动存档，每页 20 位。清理网站数据或使用无痕浏览，可能丢失存档。</p>
     <p>换设备前请导出备份。备份会包含已保存的自选图片，请妥善保管。</p>
@@ -371,7 +425,7 @@ const actions={
   new:start,home,continue:()=>loadSlot(0,autoRev),load:()=>openBank('load'),save:()=>openBank('save'),
   deleteMode:()=>{activeSlot=activeSlot?null:'delete';saveGrid()},
   page:n=>{page=n;setPref('page',n);saveGrid(true)},slot:useSlot,close:closeModal,
-  settings,theme:n=>{theme(n);setPref('theme',n);settings()},
+  settings,direction:toggleDevice,update:()=>{checkUpdates(true)},theme:n=>{theme(n);setPref('theme',n);settings()},
   motion:()=>{setPref('still',root.classList.toggle('still')?'1':'0');settings()},
   export:exportFile,import:()=>$('#backup').click(),
   tab,finish,edit:()=>{c.stage='edit';changed(false)},
@@ -380,8 +434,7 @@ const actions={
     if(!await ask('随机人物','重新抽取姓名、年龄、出身、属性与特质。'+(c.locked?'已锁定当前立绘。':'立绘也会随机更换。'),'随机'))return
     randomize(c);changed()
   },
-  job:n=>{c.job=n;if(n===2 && c.birth===1)c.birth=0;changed()},
-  rank:n=>{c.rank=n;changed()},birth:n=>{c.birth=n;changed()},
+  reroll,group:n=>{group=n;showEditor(false)},
   pictures:()=>tab(1),face:chooseFace,prev:()=>chooseFace((c.face+8)%10+1),next:()=>chooseFace(c.face%10+1),
   zoom:()=>{modal('zoom',c.custom?'自选小像':portraits[c.face-1],'<img id="full" alt="完整立绘">');$('#full').src=picture(c)},
   lock:()=>{c.locked=!c.locked;changed()},
@@ -390,8 +443,11 @@ const actions={
   minus:n=>{if(c.stats[n]>base[n]){c.stats[n]--;changed()}},
   plus:n=>{if(left(c)>0 && c.stats[n]<8){c.stats[n]++;changed()}},
   trait:n=>{
-    if(c.trait===-1 && left(c)<2)return note('点数不足，请在属性页留出 2 点。')
-    c.trait=c.trait===n?-1:n
+    if(c.traits.includes(n)) c.traits=c.traits.filter(i=>i!==n)
+    else {
+      if(left(c)<cost) return note('点数不足，请先退回一些属性点或特质。')
+      c.traits=[...c.traits,n]
+    }
     changed()
   }
 }
@@ -414,7 +470,6 @@ document.addEventListener('input',e=>{
   }
 })
 document.addEventListener('change',e=>{
-  if(e.target.id==='rank'){c.rank=+e.target.value;changed()}
   if(e.target.id==='age'){c.age=+e.target.value;changed()}
   if(e.target.id==='name'){c.name=e.target.value;schedule()}
   const file=e.target.files?.[0]
@@ -424,3 +479,12 @@ document.addEventListener('change',e=>{
 })
 refreshHome()
 
+
+initUpdates({
+  beforeReload:async manual=>!confirmBox.open && (c ? manual && await flush() : !overlay.open || manual),
+  onStatus:(message,manual)=>{
+    const out=$('#updateStatus')
+    if(out)out.textContent=message
+    if(manual || message.startsWith('发现新版')) note(message)
+  }
+})

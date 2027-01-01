@@ -6,27 +6,30 @@
   <meta name="theme-color" content="#f8e9d6">
   <meta name="description" content="宫墙春信 · 入宫前夕。选一幅小像，写下自己的姓名与身世。">
   <title>宫墙春信</title>
-  <link rel="icon" href="assets/ui/01_玉兰朱砂/21_团扇.svg">
-  <link rel="preload" href="game/art/garden.webp" as="image">
-  <link rel="preload" href="game/art/P01.webp" as="image">
-  <link rel="preload" href="game/song.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="game/style.css?v=103">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="宫墙春信">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="game/art/app-180.png">
+  <link rel="icon" type="image/png" href="game/art/app-192.png">
+  <link rel="preload" href="game/art/cover.webp" media="(orientation:landscape)" as="image">
+  <link rel="preload" href="game/art/cover-tall.webp" media="(orientation:portrait)" as="image">
+  <link rel="preload" href="game/art/brand.webp" as="image">
+  <link rel="preload" href="game/song.woff?v=200" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="game/style.css?v=200">
 </head>
 <body>
   <main id="stage">
     <section id="home" aria-label="宫墙春信">
-      <div class="mist"></div>
-      <img class="hero" alt="" src="game/art/P01.webp" fetchpriority="high">
+      <picture class="painting">
+        <source media="(orientation:portrait)" srcset="game/art/cover-tall.webp">
+        <img alt="" src="game/art/cover.webp" fetchpriority="high">
+      </picture>
       <div class="edge"></div>
       <div id="petals" aria-hidden="true"></div>
       <div class="cover">
-        <h1 aria-label="宫墙春信">
-          <span class="stem" aria-hidden="true"></span>
-          <span class="word g">宫</span><span class="word q">墙</span>
-          <span class="word c">春</span><span class="word x">信</span>
-          <i class="seal">春<br>序</i>
-        </h1>
-        <div class="ornament"></div>
+        <h1><img src="game/art/brand.webp" alt="宫墙春信" fetchpriority="high"></h1>
         <nav class="homeMenu" aria-label="游戏菜单">
           <button data-do="new" class="btn main">新建游戏</button>
           <button data-do="load" class="btn sub">读取存档</button>
@@ -34,6 +37,7 @@
         </nav>
       </div>
       <button class="circle gear" data-do="settings" aria-label="设置" title="设置"></button>
+      <button id="direction" class="turnScreen" data-do="direction" hidden></button>
     </section>
     <section id="editor" hidden aria-label="自定义主控">
       <div class="scene"></div>
@@ -85,6 +89,25 @@
   <input type="file" id="upload" accept="image/png,image/jpeg,image/webp" hidden>
   <input type="file" id="backup" accept=".json,application/json" hidden>
   <noscript>请开启 JavaScript 后再进入《宫墙春信》。</noscript>
-  <script type="module" src="game/app.js?v=103"></script>
+  <script type="module">
+    // A standalone iPhone may ignore a requested initial screen orientation.
+    // Give the installed game its own responsive viewport without locking the device.
+    const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches
+    if (installed && window.self===window.top) {
+      const screen = document.createElement('iframe')
+      screen.title='宫墙春信'
+      screen.id='installed-game'
+      let portrait=false
+      try { portrait=localStorage.getItem('cx.upright')==='1' } catch {}
+      screen.classList.toggle('wide',!portrait)
+      const gameURL=new URL('index.html',location.href)
+      gameURL.search=location.search
+      gameURL.searchParams.set('cx-frame','1')
+      screen.src=gameURL.href
+      document.body.replaceChildren(screen)
+    } else {
+      import('./game/app.js?v=200')
+    }
+  </script>
 </body>
 </html>
