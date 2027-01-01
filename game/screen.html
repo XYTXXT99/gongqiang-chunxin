@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>宫墙春信 · 手机画幅预览</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-rows:56px 1fr;background:#392526;color:#fae8d0;font:16px "Songti SC",serif}
+nav{display:flex;gap:1.2em;align-items:center;justify-content:center}
+button,a{cursor:pointer;font:inherit;background:none;border:none;text-decoration:none;color:inherit;padding:5px}
+button[aria-pressed=true]{border-bottom:1px solid #ddac72;color:#fbd49b}
+section{position:relative}
+iframe{border:none;position:absolute;left:50%;top:49%;transform:translate(-50%,-50%) scale(var(--fit));outline:1px solid #d2a36c;box-shadow:0 0 50px #1d070698}
+</style></head>
+<body>
+<nav><button aria-pressed="true">竖屏</button><button aria-pressed="false">横屏</button><a href="../">进入游戏</a></nav>
+<section><iframe title="宫墙春信" src="../" width="390" height="844"></iframe></section>
+<script>
+const frame=document.querySelector('iframe'), controls=document.querySelectorAll('button')
+function fit(){
+  const box=frame.parentElement
+  frame.style.setProperty('--fit',Math.min(1,(box.clientWidth-8)/frame.width,(box.clientHeight-22)/frame.height))
+}
+controls.forEach((button,i)=>button.onclick=()=>{
+  controls.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+  frame.width=i?844:390
+  frame.height=i?390:844
+  fit()
+})
+window.addEventListener('resize',fit)
+fit()
+</script></body></html>
