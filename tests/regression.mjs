@@ -273,14 +273,41 @@ for (const fifth of [false, true]) {
     if (!test.life.event) continue
     assert.match(test.life.news, /才学/)
     const back = restoreGame(test)
+    const visitor = back.life.event.peer
     act(back, 'resolve', 0)
+    assert.equal(restoreGame(back).life.people[visitor].at, HOME)
     assert.match(back.life.news, /情谊/)
     if (fifth) {
       assert(back.life.night)
       assert.match(back.life.news, /才学/)
+    }
+    if (!fifth) {
+      act(back, 'call', { invite: false, peer: visitor })
+      act(back, 'knock')
+      assert.notEqual(back.life.trip.phase, 'out')
     }
     seen = true
   }
   assert(seen)
 }
 console.log('PASS day and fifth-action door continuity through saves')
+
+for (const invite of [true, false]) {
+  const base = newGame(0)
+  const peer = household(base).rows.find((r) => r.i !== household(base).me).i
+  let done = false
+  for (let i = 0; i < 50 && !done; i++) {
+    const data = restoreGame(base)
+    act(data, 'call', { invite, peer })
+    act(data, 'knock')
+    if (data.life.trip.phase !== 'met') continue
+    const restored = restoreGame(data)
+    act(restored, 'dismiss')
+    assert.match(restored.life.log[0].text, invite ? /送客/ : /告辞/)
+    assert.equal(restored.life.people[peer].at, HOME)
+    assert.equal(restored.life.ap, 4)
+    done = true
+  }
+  assert(done)
+}
+console.log('PASS reciprocal visits, guest departure and host/visitor narratives')

@@ -85,7 +85,7 @@ async function openStorage() {
   }
 }
 
-function indexedOperation(db, { action, slot, entries, expectedRev, revisions }) {
+function indexedOperation(db, { action, slot, entries, expectedRev, revisions, source }) {
   const kind = action === 'list' ? META : FULL
   return new Promise((resolve, reject) => {
     const tx = entries ? db.transaction([FULL, META], 'readwrite') : db.transaction(kind)
@@ -136,13 +136,21 @@ function indexedOperation(db, { action, slot, entries, expectedRev, revisions })
       }
     } else if (action === 'restore') apply()
     else {
+      // A load confirms both the selected manual slot and the autosave it replaces.
+      // Read both revisions inside this transaction, before modifying either store.
+      const guard = source && meta.get(source.slot)
       const request = meta.get(slot)
-      request.onsuccess = () => apply(request.result)
+      request.onsuccess = () => {
+        try {
+          if (guard) checkRevision(guard.result, source.rev, source.slot)
+          apply(request.result)
+        } catch (error) { failure = error; tx.abort() }
+      }
     }
   })
 }
 
-function localOperation({ action, slot, entries, expectedRev, revisions }) {
+function localOperation({ action, slot, entries, expectedRev, revisions, source }) {
   function run() {
     const raw = localStorage.getItem(NAME)
     const bank = new Map()
@@ -163,6 +171,7 @@ function localOperation({ action, slot, entries, expectedRev, revisions }) {
       return action === 'list' ? all.map(summaryOf) : all
     }
     if (action === 'restore' && revisions) checkImport([...bank.values()], entries, revisions)
+    if (source) checkRevision(bank.get(source.slot), source.rev, source.slot)
     if (action !== 'restore') checkRevision(bank.get(slot), expectedRev, slot)
     if (action === 'delete') bank.delete(slot)
     for (const row of entries) bank.set(row.slot, row)
@@ -192,6 +201,12 @@ export async function readSave(slot) {
 export async function writeSave(slot, data, summary, expectedRev) {
   const entry = prepare({ slot, data, summary, updatedAt: Date.now() })
   return execute({ action: 'write', slot, expectedRev, entries: [entry] })
+}
+export async function resumeManual(slot, rev, data, summary, expectedRev) {
+  checkSlot(slot)
+  if (!slot || !rev || expectedRev === undefined) throw new SaveError('请重新选择手动存档。')
+  const entry = prepare({ slot: 0, data, summary, updatedAt: Date.now() })
+  return execute({ action: 'write', slot: 0, source: { slot, rev }, expectedRev, entries: [entry] })
 }
 export async function deleteSave(slot, expectedRev) {
   checkSlot(slot)

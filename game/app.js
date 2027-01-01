@@ -1,14 +1,14 @@
-import './skins.js?v=602'
-import { listSaves, readSave, writeSave, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=602'
+import './skins.js?v=603'
+import { listSaves, readSave, writeSave, resumeManual, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=603'
 import { portraits, attributes, townOf, story, drawFamily, cost, base, two, picture, family,
-  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=602'
-import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=602'
-import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=602'
-import { restoreGame, begin, act, HOME, sceneDate } from './life.js?v=602'
-import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=602'
-import { renderPalace, registerOf, visitor } from './palace.js?v=602'
-import { parentOf } from './travel.js?v=602'
-import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=602'
+  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=603'
+import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=603'
+import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=603'
+import { restoreGame, begin, act, HOME, sceneDate } from './life.js?v=603'
+import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=603'
+import { renderPalace, registerOf, visitor } from './palace.js?v=603'
+import { parentOf } from './travel.js?v=603'
+import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=603'
 
 const $ = s => document.querySelector(s)
 const root = document.documentElement, overlay=$('#overlay'), confirmBox=$('#confirm')
@@ -115,12 +115,15 @@ function flush(){
   })
   return pending
 }
-document.addEventListener('visibilitychange',()=>{ if(document.hidden) flush() })
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden) flush()
+  else if(!c&&!overlay.open&&!confirmBox.open) refreshHome()
+})
 window.addEventListener('pagehide',flush)
 window.addEventListener('pageshow',()=>{if(!c) refreshHome()})
-async function refreshHome(){
-  const auto=(await listSaves().catch(e=>{failure(e);return []})).find(r=>r.slot===0)
-  if(c) return
+async function refreshHome(snapshot){
+  const auto=(snapshot??await listSaves().catch(e=>{failure(e);return []})).find(r=>r.slot===0)
+  if(c||confirmBox.open) return
   autoRev=auto?.rev??null
   $('#resume').hidden=!auto
   $('#resume').textContent=auto?'继续上回 · '+auto.summary.name:''
@@ -338,6 +341,11 @@ async function openBank(type){
   if(c && !await flush() && type==='load')
     return note('自动档未能保存。请先手动保存到空档位，再返回首页读取。',true)
   listed=await listSaves()
+  if(!c)await refreshHome(listed)
+  else if(type==='load' && (listed.find(e=>e.slot===0)?.rev??null)!==autoRev){
+    if(overlay.open)closeModal()
+    return note('另一页已保存新进度。可先存入空档位，回首页再读取。',true)
+  }
   mode=type
   activeSlot=null
   page=Math.min(8,Math.max(1,parseInt(getPref('page'),10)||1))
@@ -370,11 +378,26 @@ async function loadSlot(slot,rev){
     return note('存档已更改，请重新选择。',true)
   }
   const data=restoreGame(entry.data)
+  const previous=autoRev
   if(slot && (autoRev||c) && !(await ask('读取存档','读取「'+nameOf(data)+'」将替换当前自动进度，所有手动档不变。','读取'))) return
   if(c && !await flush())return note('自动档未能保存，已保留当前进度。请先另存到空档位，再返回首页读取。',true)
+  if(slot){
+    try{
+      const saved=await resumeManual(slot,rev,data,summary(data),previous)
+      autoRev=saved.rev
+    }catch(e){
+      if(overlay.open){
+        await openBank('load')
+        if(!overlay.open)return
+      }else if(!c)await refreshHome()
+      throw e
+    }
+  }
   if(overlay.open) closeModal()
+  pending=Promise.resolve(true)
+  dirty=false
   present(data)
-  if(slot || entry.data.version<4 || entry.data.life?.v<3) schedule()
+  if(!slot&&(entry.data.version<4 || entry.data.life?.v<3)) schedule()
   note(slot?'已读取'+entryName(slot):'已续上回')
 }
 const device=window.frameElement?.id==='installed-game'?window.frameElement:null
@@ -414,7 +437,13 @@ async function exportFile(){
   if(c && !await flush()) return note('自动档更新失败，请先尝试手动存档。',true)
   const entries=await getAllSaves()
   if(!entries.length) return note('还没有可以导出的存档。')
-  const blob=new Blob([JSON.stringify({game:'gongqiang-chunxin',version:1,entries})],{type:'application/json'})
+  // Keep the existing backup format, but avoid one giant string for the entire bank.
+  const chunks=['{"game":"gongqiang-chunxin","version":1,"entries":[']
+  for(const entry of entries){
+    if(chunks.length>1)chunks.push(',')
+    chunks.push(new Blob([JSON.stringify(entry)]))
+  }
+  const blob=new Blob([...chunks,']}'],{type:'application/json'})
   const link=document.createElement('a')
   link.href=URL.createObjectURL(blob)
   link.download='宫墙春信-'+time(Date.now()).slice(0,10).replaceAll('.','-')+'.json'
@@ -422,7 +451,7 @@ async function exportFile(){
   setTimeout(()=>URL.revokeObjectURL(link.href),60000)
 }
 async function importFile(file){
-  if(file.size>265000000) throw new Error('备份文件过大。')
+  if(file.size>161*2200000) throw new Error('备份文件过大。')
   let input
   try {input=JSON.parse(await file.text())} catch{}
   if(!input || input.game!=='gongqiang-chunxin' || input.version!==1 || !Array.isArray(input.entries) ||
@@ -435,6 +464,21 @@ async function importFile(file){
     const cleaned=restoreGame(data)
     return {slot,updatedAt,data:cleaned,summary:summary(cleaned)}
   })
+  // Older exports can hold the same portrait in many slots. Decode it just once,
+  // before the user can authorize any overwrite. A base64 prefix isn't enough.
+  const checked=new Set()
+  for(const {slot,data} of list){
+    if(!data.custom||checked.has(data.custom))continue
+    const img=new Image()
+    try{
+      img.src=data.custom
+      await img.decode()
+      if(!img.naturalWidth||!img.naturalHeight)throw Error()
+      checked.add(data.custom)
+    }catch{
+      throw new Error(entryName(slot)+'的自选小像无法读取，未导入任何存档。')
+    }finally{img.removeAttribute('src')}
+  }
   if(c && !await flush())return note('自动档未能保存，导入已暂停。请先另存到空档位。',true)
   const existing=await listSaves()
   const count=list.filter(e=>existing.some(p=>p.slot===e.slot)).length

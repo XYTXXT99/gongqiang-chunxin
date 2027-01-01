@@ -1,5 +1,5 @@
 // Offline resources are scoped to this game. Never touch saves or sibling sites.
-const BUILD = '602'
+const BUILD = '603'
 importScripts('./game/skins.js?v='+BUILD)
 const ROOT = self.registration.scope
 const PREFIX = 'gongqiang-chunxin:' + new URL(ROOT).pathname + ':'
@@ -21,8 +21,22 @@ const shell = [
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE)
-    // Do not take control until an entire working shell has been received.
-    await cache.addAll(shell.map(url => new Request(url, {cache:'reload'})))
+    // Limit parallel downloads on mobile. Retry only the missing resource.
+    // The current worker stays in charge until the new shell is complete.
+    const queue = shell.slice()
+    async function download() {
+      while (queue.length) {
+        const url = queue.shift()
+        const fetchOne = () => cache.add(new Request(url, {cache:'reload'}))
+        try { await fetchOne() }
+        catch (error) {
+          if (self.navigator.onLine === false || error.name === 'QuotaExceededError') throw error
+          await new Promise(resolve => setTimeout(resolve, 450))
+          await fetchOne()
+        }
+      }
+    }
+    await Promise.all(Array.from({length:8}, download))
     await self.skipWaiting()
   })())
 })

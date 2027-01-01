@@ -1,10 +1,10 @@
-import {roll,attributes} from './character.js?v=602'
-import {fineOf,effectsOf} from './traits.js?v=602'
-import {results,courtOf,restoreCharacter} from './selection.js?v=602'
-import {encounters,response} from './exchanges.js?v=602'
+import {roll,attributes} from './character.js?v=603'
+import {fineOf,effectsOf} from './traits.js?v=603'
+import {results,courtOf,restoreCharacter} from './selection.js?v=603'
+import {encounters,response} from './exchanges.js?v=603'
 
-import {initialFavor,beginNight,continueNight,canRise,restoreNight,restoreFavor,COURT,audience} from './lantern.js?v=602'
-import {places} from './outings.js?v=602'
+import {initialFavor,beginNight,continueNight,canRise,restoreNight,restoreFavor,COURT,audience} from './lantern.js?v=603'
+import {places} from './outings.js?v=603'
 
 const pick=a=>a[roll(a.length)]
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi))
@@ -216,11 +216,11 @@ function partner(h,d,i,busy){
   return pick(pool)
 }
 const rumorLines=[
-  (a,b)=>a+'去找'+b+'说话，茶都续了两回。',
+  (a,b,invite)=>a+(invite?'请了':'去找')+b+(invite?'来':'')+'说话，茶都续了两回。',
   (a,b)=>a+'给'+b+'送了盒点心。',
   (a,b)=>a+'和'+b+'在一处切磋才艺。',
   (a,b)=>a+'同'+b+'拌了几句嘴，隔着院墙都听得见。',
-  (a,b)=>a+'亲自上门，向'+b+'赔了礼。',
+  (a,b,invite)=>invite?a+'把'+b+'请到宫里，当面赔了礼。':a+'亲自上门，向'+b+'赔了礼。',
   (a,b)=>a+'和'+b+'一道赴了茶会。',
   (a,b)=>a+'当众数落了'+b+'，惹得满院子的人都不敢出声。'
 ]
@@ -246,7 +246,7 @@ function npcAction(h,d,r,busy){
       socialize(d,r,peer,n)
       if(!d.rumor&&(n>=5||n===3||roll(3)===0)){
         d.rumor=true
-        record(d,'听说'+rumorLines[n](r.name,peer.name),2)
+        record(d,'听说'+rumorLines[n](r.name,peer.name,invite),2)
       }
       return
     }
@@ -385,6 +385,7 @@ export function act(c,action,n){
     if(action!=='resolve')throw Error('眼前的事还没了结。')
     const {id,peer}=d.event,choice=encounters[id].options[n]
     if(!choice)throw Error('请重新选择。')
+    if(encounters[id].when==='door')d.people[peer].at=HOME
     const delta=change(d,me,peer,ordinaryImpact(choice.delta))
     info.message=choice.after+'　与'+rows[peer].name+'情谊 '+bruise(delta)
     record(d,info.message,1);d.event=null;report(d,info.message)
@@ -399,7 +400,7 @@ export function act(c,action,n){
   }else if(d.trip){
     const tr=d.trip
     if(action==='dismiss'){
-      if(tr.phase==='met')record(d,'与'+rows[tr.peer].name+'略一寒暄，便告辞了。',1)
+      if(tr.phase==='met')record(d,'与'+rows[tr.peer].name+'略一寒暄，'+(tr.invite?'便起身送客。':'便告辞了。'),1)
       // Withdrawing before the messenger leaves must not move either party.
       if(tr.phase!=='gate'){
         d.at=HOME;d.people[me].at=HOME;d.news=''

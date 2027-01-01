@@ -1,10 +1,10 @@
-import {COURT} from './lantern.js?v=602'
-import {courtView} from './night-view.js?v=602'
-import {places} from './outings.js?v=602'
-import {household,sceneDate,region,HOME,CITY,LAKE,HILL,calls,giftPrice,activityCost} from './life.js?v=602'
-import {greet,tiers,tier} from './exchanges.js?v=602'
-import {portraitOf} from './palace.js?v=602'
-import {highlight} from './journal.js?v=602'
+import {COURT} from './lantern.js?v=603'
+import {courtView} from './night-view.js?v=603'
+import {places} from './outings.js?v=603'
+import {household,sceneDate,region,HOME,CITY,LAKE,HILL,calls,giftPrice,activityCost} from './life.js?v=603'
+import {greet,tiers,tier} from './exchanges.js?v=603'
+import {portraitOf} from './palace.js?v=603'
+import {highlight} from './journal.js?v=603'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const b=(key,label,cls='link',n=0,extra='')=>`<button data-do="${key}" data-v="${n}" class="${cls}" ${extra}>${label}</button>`
@@ -59,7 +59,7 @@ const traces=['案上的琴还没收，弦上搭着一方帕子。','她刚练�
 // The guest is speaking on arrival. The hostess uses the separate visit lines.
 const arrival=[
   ['有事便在这里说吧。','叨扰了。方才那张帖子，字写得好。','正巧我也想见你，便带了本新书来。'],
-  ['你的帖子，我可看了两遍才敢来。','来得巧，茶刚沏好。','我就猜着你嫌闷，特地来给你说件趣事。'],
+  ['你的帖子，我可看了两遍才敢来。','看来我来得巧，赶上了头一道茶。','我就猜着你嫌闷，特地来给你说件趣事。'],
   ['有话直说，咱们也别绕弯子了。','我来得急，没叫你久等吧？','人还没进门，就闻见你这里的茶香了。'],
   ['我坐一会儿就走，你别忙。','劳你惦记。外头凉，快些进去吧。','你下回只管叫人捎句话，不必费心写帖。'],
   ['难得你肯请我，来听听也好。','你瞧，我连衣裳都没来得及换。','我新得了支簪子，正想戴来给你瞧呢。']

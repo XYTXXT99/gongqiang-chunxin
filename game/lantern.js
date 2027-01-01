@@ -1,5 +1,5 @@
-import {fineOf,pregnancyChance} from './traits.js?v=602'
-import {council,evenings} from './lantern-lines.js?v=602'
+import {fineOf,pregnancyChance} from './traits.js?v=603'
+import {council,evenings} from './lantern-lines.js?v=603'
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v))
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b
