@@ -358,3 +358,96 @@ dialog::backdrop{background:#30191480;backdrop-filter:blur(5px);-webkit-backdrop
   .tile{aspect-ratio:2/3}
 }
 
+
+/* Compact folios for phones. Keep all twenty places on a single sheet when height permits. */
+#rank{display:none}
+@media(max-aspect-ratio: 2/3) {
+  h1{font-size:.89em;left:1.5%;top:max(10%,calc(var(--safeT) + 22px))}
+}
+@media(max-width:590px), (min-aspect-ratio:1/1) and (max-height:610px), (min-width:591px) and (max-width:820px) {
+  .slots{gap:5px;grid-auto-rows:minmax(57px,1fr)}
+  .slot.occupied{padding:3px 5px;gap:5px}
+  .slot.occupied .avatar{width:25%;max-width:38px;margin-top:9px}
+  .slot.occupied em{font-size:10px;top:2px;left:8px}
+  .slotInfo{gap:1px;line-height:1.22}
+  .slotInfo b{font-size:14px}
+  .slotInfo small{font-size:11px}
+  .slotInfo time{font-size:11px}
+  .slotInfo time span{display:none}
+  .slot:after{width:6px;height:6px}
+}
+@media (max-width:590px) and (orientation:portrait){
+  [data-kind="bank"] .window{height:calc(var(--h) - var(--safeT) - var(--safeB) - 14px);padding:9px 2% 7px}
+  [data-kind="bank"] #windowContent{padding:6px 4px}
+  [data-kind="bank"] .windowHead{min-height:41px;padding-bottom:4px}
+  .pages{padding-top:6px}
+  .bankBar{height:31px}
+}
+@media(min-aspect-ratio:1/1) and (max-height:610px){
+  .slots{grid-template-columns:repeat(5,minmax(0,1fr))}
+  [data-kind="bank"] .window{height:calc(var(--h) - var(--safeT) - var(--safeB) - 10px)}
+  [data-kind="bank"] #windowContent{padding:5px}
+  [data-kind="bank"] .pages{gap:clamp(5px,1.2vw,12px)}
+  [data-kind="bank"] .number{max-width:34px}
+  .slot.occupied .avatar{max-width:33px}
+  .slotInfo small{font-size:10px}
+  .gallery{width:100%;max-width:calc((var(--h) - var(--safeB) - var(--safeT) - 211px)*2.11);min-width:min(100%,318px);margin-inline:auto}
+  .gallery .tile{aspect-ratio:1/1.1}
+  .gallery .tile img{object-position:center 0}
+  .faces .tools{min-height:26px}
+  .faces .tools .link{padding:.2em}
+  .faces,.identity,.talents,.abilities{gap:4px}
+  .traits{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .traits .choice{padding:6px;gap:2px;line-height:1.35}
+  .traits b{font-size:15px}
+  .traits small{font-size:12px}
+  .talents .footnote{margin-top:0;font-size:12px}
+  .talents .tools,.abilities .tools{min-height:27px}
+  .tools .link{padding-block:.25em}
+  .stat .circle{--round:34px}
+  .stat{padding:0}
+  .review{display:grid;grid-template-columns:auto auto;justify-content:space-evenly;align-items:center;gap:4px}
+  .review>*{grid-column:1/-1}
+  .review .scriptName,.review .scriptName+p{grid-column:auto}
+  .review .scriptName{font-size:1.22em}
+  .review .ornament{display:none}
+  .summaryStats{row-gap:4px}
+  blockquote{line-height:1.55;font-size:.86em}
+  .review p{font-size:.88em}
+  .identity{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 15px;align-content:space-evenly}
+  .identity>*{grid-column:1/-1}
+  .identity .line:nth-child(-n+2){grid-column:auto}
+  .identity .line{gap:.58em;min-height:32px}
+  .identity input,.identity select{height:34px}
+  .identity #age{width:5.35em}
+  .identity #name{max-width:none;width:5em}
+  .identity .ageHint{display:none}
+  .identity .choice{min-height:33px}
+  .identity .link{padding:.18em 0}
+  .identity .footnote{font-size:12px;margin:0}
+}
+@media (max-height:475px) and (min-aspect-ratio:1/1){
+  #rank{display:block;flex:1}
+  .rankset{display:none}
+}
+@media (min-aspect-ratio:1/1) and (max-height:429px){
+  .abilities .footnote{display:none}
+  .statName{font-size:15px}
+  .talents .choice{padding:5px}
+  .talents .footnote{display:none}
+}
+@media (max-width:730px) and (min-aspect-ratio:1/1){
+  .slot.occupied .avatar{display:none}
+  .slot.occupied{padding-top:10px}
+  .slot.occupied .slotInfo{text-align:center}
+  .identity{gap:5px}
+  .identity .line{gap:.33em}
+  .identity .line>b,.identity .line>label{letter-spacing:.02em}
+  .identity .link{font-size:12px}
+  .identity #age{width:5em}
+  .traits{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:365px) and (orientation:portrait){
+  .slot.occupied{padding-top:11px}
+}
+

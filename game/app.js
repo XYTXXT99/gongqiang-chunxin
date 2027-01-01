@@ -18,6 +18,12 @@ function theme(n) {
   const dir='assets/ui/0'+(n+1)+'_'+themeNames[n]+'/'
   for(const [key,file] of Object.entries(skinParts))
     root.style.setProperty('--img-'+key, 'url("'+new URL(dir+file+'.svg', document.baseURI).href+'")')
+  // Warm up the smaller controls before the first visit to the editor.
+  for (const name of ['plus','minus','back','save','book','arrow','tab','active','close']){
+    const asset=new Image()
+    asset.fetchPriority='low'
+    asset.src=dir+skinParts[name]+'.svg'
+  }
   $('meta[name=theme-color]').content=['#f8e9d6','#d7eee7','#192339'][n]
 }
 theme([1,2].includes(+getPref('theme'))?+getPref('theme'):0)
@@ -171,7 +177,7 @@ function identity(){
     <select id="age">${Array.from({length:18},(_,i)=>`<option value="${i+18}" ${c.age===i+18?'selected':''}>${i+18} 岁</option>`).join('')}</select>
     <span class="muted ageHint">年满十八，方可应选</span></div>
   <div class="line"><b>家世</b><div class="options">${jobs.map((s,i)=>radio('job',i,s,c.job===i)).join('')}</div></div>
-  ${c.job===2?'':`<div class="line"><b>父职</b><div class="rankset">${[...ranks].map((s,i)=>radio('rank',i+1,s+'品',c.rank===i+1)).join('')}</div></div>`}
+  ${c.job===2?'':`<div class="line"><b>父职</b><select aria-label="父职品级" id="rank">${[...ranks].map((s,i)=>`<option value="${i+1}" ${c.rank===i+1?'selected':''}>${s}品</option>`).join('')}</select><div class="rankset">${[...ranks].map((s,i)=>radio('rank',i+1,s+'品',c.rank===i+1)).join('')}</div></div>`}
   <div class="line"><b>出身</b><div class="options">${births.map((s,i)=>c.job===2&&i===1?'':radio('birth',i,c.job===2&&i===0?'亲女':s,c.birth===i)).join('')}</div></div>
   <div class="footnote">初封位分将由家世与殿选表现共同决定。</div></div>`
 }
@@ -234,7 +240,7 @@ function saveGrid(reset=false){
     const s=entry?.summary
     const text=entry?`<i class="avatar${s.custom?' userPic':''}">${s.custom?'绘':`<img src="${picture(s,true)}" alt="">`}</i>
       <span class="slotInfo"><b>${escape(s.name)}</b><small>${s.stage==='done'?'待选':'创建中'} · ${escape(s.family)}</small>
-      <time>${time(entry.updatedAt)}</time></span>`:'<span class="empty">空档</span>'
+      <time><span>${time(entry.updatedAt).slice(0,5)}</span>${time(entry.updatedAt).slice(5)}</time></span>`:'<span class="empty">空档</span>'
     return button('slot',`<em>${pad(slot)}</em>${text}`,'slot'+(entry?' occupied':''),slot,
       (entry?'':(mode==='load'||deleting?'disabled':'')))
   }).join('')
@@ -408,6 +414,7 @@ document.addEventListener('input',e=>{
   }
 })
 document.addEventListener('change',e=>{
+  if(e.target.id==='rank'){c.rank=+e.target.value;changed()}
   if(e.target.id==='age'){c.age=+e.target.value;changed()}
   if(e.target.id==='name'){c.name=e.target.value;schedule()}
   const file=e.target.files?.[0]
