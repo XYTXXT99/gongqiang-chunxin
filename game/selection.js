@@ -1,7 +1,7 @@
-import {roll, makeCandidate, drawCourt, validate, validName} from './character.js?v=603'
-import {encounters,natures} from './exchanges.js?v=603'
-import {effectsOf,fineOf} from './traits.js?v=603'
-import {kings,mothers,questions} from './audience.js?v=603'
+import {roll, makeCandidate, drawCourt, validate, validName} from './character.js?v=700'
+import {encounters,natures} from './exchanges.js?v=700'
+import {effectsOf,fineOf} from './traits.js?v=700'
+import {kings,mothers,questions} from './audience.js?v=700'
 
 // The only random draws happen when the court is created, before any decision.
 // Replay uses the same court, the same turns of luck and the same order of presentation.
@@ -180,7 +180,9 @@ export function labelOf(c){
   const s=c.selection
   if(!s)return c.stage==='done'?'待选':'创建中'
   if(s.step<=3)return ['行礼','献艺','应答','候旨'][s.step]
-  return results(c).self.rank||'归家'
+  const {accepted,self}=results(c)
+  const p=c.life?.people[accepted.indexOf(self)]
+  return p?.dead?'旧影':p?ranks[self.level-(p.demotions??0)]:self.rank||'归家'
 }
 
 // Only store stable inputs, never accept derived ranks or UI strings from a backup.

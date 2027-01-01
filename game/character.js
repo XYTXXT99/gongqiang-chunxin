@@ -1,4 +1,4 @@
-import { positives, hiddenTraits, rollHidden, assignConsortTraits, fitChoices, ordinaryCount, traitLimit, familyTrait } from './traits.js?v=603'
+import { positives, hiddenTraits, rollHidden, assignConsortTraits, fitChoices, ordinaryCount, traitLimit, familyTrait } from './traits.js?v=700'
 export const portraits = '海棠照水 金铃逐风 春山初见 霁月流光 紫藤晚照 丹阙惊鸿 杏雨初晴 沧海明珠 墨竹疏影 绛雪凝香'.split(' ')
 export const attributes = '体质 容貌 气质 魅力 心计 福缘 音律 舞艺 才学 刺绣'.split(' ')
 export const grades = [

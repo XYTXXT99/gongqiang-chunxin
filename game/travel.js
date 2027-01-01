@@ -1,10 +1,10 @@
-import {COURT} from './lantern.js?v=603'
-import {courtView} from './night-view.js?v=603'
-import {places} from './outings.js?v=603'
-import {household,sceneDate,region,HOME,CITY,LAKE,HILL,calls,giftPrice,activityCost} from './life.js?v=603'
-import {greet,tiers,tier} from './exchanges.js?v=603'
-import {portraitOf} from './palace.js?v=603'
-import {highlight} from './journal.js?v=603'
+import {COURT} from './lantern.js?v=700'
+import {courtView} from './night-view.js?v=700'
+import {places} from './outings.js?v=700'
+import {household,sceneDate,region,HOME,CITY,LAKE,HILL,calls,giftPrice,activityCost} from './life.js?v=700'
+import {greet,tiers,tier} from './exchanges.js?v=700'
+import {portraitOf} from './palace.js?v=700'
+import {highlight} from './journal.js?v=700'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const b=(key,label,cls='link',n=0,extra='')=>`<button data-do="${key}" data-v="${n}" class="${cls}" ${extra}>${label}</button>`
@@ -42,7 +42,7 @@ function premises(d,t,s){
     return b(ev?'story':'explore',`<span>${a.label}</span><small>${fee}</small>`,'answer',k,blocked?'disabled':'')
   }).join('')
   const inner=at===11?b('go','入内 · 绣春堂 ›','answer innerDoor',6):
-    at===13?b('roster','前往各宫拜访 ›','answer innerDoor'):''
+    at===8?b('schemeShop','药匣 · 私下采买 ›','answer innerDoor'):at===13?b('roster','前往各宫拜访 ›','answer innerDoor'):''
   const budget=poor?d.ap?'精力不足，可回宫休息。':'本旬的行动已经用完。':'每次用 1 点行动、'+activityCost+' 点精力'
   const summary=d.news?`<p class="travelReport">${highlight(d.news)}</p>`:`<p class="description">${p.intro}</p>`
   return {title:p.name,bg:scene(p.scene,t),layout:'site',html:

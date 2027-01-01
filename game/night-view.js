@@ -1,8 +1,8 @@
-import {portraitOf} from './palace.js?v=603'
-import {fineOf} from './traits.js?v=603'
-import {highlight} from './journal.js?v=603'
-import {evenings} from './lantern-lines.js?v=603'
-import {welcomes,arts,condition,dateOf,audience,questionOf,replyGrade} from './lantern.js?v=603'
+import {portraitOf} from './palace.js?v=700'
+import {fineOf} from './traits.js?v=700'
+import {highlight} from './journal.js?v=700'
+import {evenings} from './lantern-lines.js?v=700'
+import {welcomes,arts,condition,dateOf,audience,questionOf,replyGrade} from './lantern.js?v=700'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const three=n=>String(n).padStart(3,'0')

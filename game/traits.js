@@ -1,6 +1,6 @@
 // Keep the order stable: save files refer to selectable traits by index.
 // Leave old picks in place when loading, but never roll a dormant effect.
-const pendingIds = new Set(['kindness','reserve','peace','homesick','sensitive','gossip'])
+const pendingIds = new Set(['peace','homesick','sensitive'])
 function gift(id,name,group,detail,bonus){
   const pending=pendingIds.has(id)
   return {id,name,group,detail:detail+(pending?'（暂未生效）':''),bonus,pending}
@@ -20,10 +20,10 @@ export const positives = [
   gift('diligence','勤学不倦','才艺','练习才艺所得 +20%',{practiceRate:.2}),
   gift('radiance','明眸善睐','交际','入宫时受关注度 +6',{attentionBonus:6}),
   gift('courtesy','知书达礼','交际','初见太后时好感 +5',{dowagerFavor:5}),
-  gift('kindness','宽厚待下','交际','贴身宫女初始忠心 +6',{attendantLoyalty:6}),
+  gift('kindness','宽厚待下','交际','贴身宫女代买跑腿费少 3 两',{attendantLoyalty:6}),
   gift('tact','善解人意','交际','探望他人所得好感 +20%',{visitRate:.2}),
   gift('thrift','精打细算','处世','日常采买开销 −15%',{purchaseRate:-.15}),
-  gift('reserve','谨言慎行','处世','流言造成的声望损失 −20%',{rumorLossRate:-.2}),
+  gift('reserve','谨言慎行','处世','流言、进谗与离间造成的损失 −20%',{rumorLossRate:-.2}),
   gift('dowry','妆奁丰厚','处世','随身银两 +50 两',{silver:50}),
   gift('resilience','随遇而安','处世','休息时恢复的精力 +20%',{restRate:.2}),
   gift('voice','声如莺啭','天资','献艺表现 +1',{performance:1}),
@@ -57,7 +57,7 @@ export const hiddenTraits = [
   gift('untamed','不拘小节','隐性','殿前礼仪 −1，临场应变 +1',{etiquette:-1,response:1}),
   gift('remote','不善言辞','隐性','与妃嫔初识时好感 −4',{firstFriendship:-4}),
   gift('wasteful','挥金如土','隐性','日常采买开销 +25%',{purchaseRate:.25}),
-  gift('gossip','口无遮拦','隐性','流言造成的声望损失 +25%',{rumorLossRate:.25}),
+  gift('gossip','口无遮拦','隐性','流言、进谗与离间造成的损失 +25%',{rumorLossRate:.25}),
   gift('gifted','触类旁通','隐性','练习才艺所得 +15%',{practiceRate:.15}),
   gift('lazy','三日打鱼','隐性','练习才艺所得 −15%',{practiceRate:-.15}),
   gift('frail','体弱多病','隐性','体质 −60',{offset:[0,-60]}),
@@ -120,6 +120,7 @@ export function traitsOf(c){
   const pregnant=c.pregnant || (typeof c.pregnancy==='object' ? c.pregnancy?.active || c.pregnancy?.weeks>0 : c.pregnancy)
   if(pregnant)active.push(pregnancy)
   else if(c.postpartum)active.push(recovery)
+  else if(c.recovering)active.push({...recovery,id:'recuperating',name:'小产静养'})
   return active
 }
 

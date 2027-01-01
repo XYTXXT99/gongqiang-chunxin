@@ -1,0 +1,180 @@
+import {fineOf} from './traits.js?v=700'
+import {ranks} from './selection.js?v=700'
+
+// 按 audience.js 中的皇帝次序。看不看得出、看出来后肯不肯护短、
+// 真要问罪时罚得多重，分开判断。口谕分别对应存疑、偏护、问罪。
+const emperors=[
+  {strict:-5,mercy:18,
+    doubt:'几句闲话就能定人的罪？散了罢。',
+    spare:'朕知道是你。把帘子放下，今儿的事，谁也不许再提。',
+    blame:'朕是喜欢听好话，可也没糊涂到这份上。'},
+  {strict:9,mercy:-15,
+    doubt:'凭据不够。退下。',
+    spare:'朕心里有数。今日免了，别让朕后悔。',
+    blame:'供词留下，不必再说了。'},
+  {strict:-6,mercy:12,
+    doubt:'来龙去脉尚未弄清，怎好先罚了人？',
+    spare:'此事确是你做的。朕念着旧情，饶你这一回。',
+    blame:'朕若只顾你，受委屈的那一个，又该去求谁？'},
+  {strict:0,mercy:4,
+    doubt:'这几处前后接不上，搁笔吧。',
+    spare:'朕替你揭过这一页。你做过的事，朕可没忘。',
+    blame:'好端端一张纸，偏要落这么个墨点。'},
+  {strict:6,mercy:-6,
+    doubt:'拿不出实据，就别来讨朕的旨意。',
+    spare:'朕看得清楚，偏要保你这一回。退下吧。',
+    blame:'朕把话放在前头，谁再求情也没用。'},
+  {strict:10,mercy:-10,
+    doubt:'案情未明，依例不议罚。',
+    spare:'朕明知你有过，今日破例免罚。下不为例。',
+    blame:'宫规写得明白。宣给各宫听。'}
+]
+
+export const defenses=[
+  {label:'据理分辩',desc:'凭心计驳证词。强辩恐加罚。'},
+  {label:'请人作保',desc:'求亲友开口。无人作保则不利。'},
+  {label:'陈情求恕',desc:'凭魅力与旧情求皇帝宽宥。'},
+  {label:'认错领罚',desc:'认下过错，争取从轻发落。'}
+]
+const challenges={
+  rumor:'同一句话传了几道，怎知头一个开口的是谁？',
+  slander:'还请陛下把那前后几句话，一并问清楚。',
+  frame:'既说有人动了手脚，倒请把经手的人都叫来对一对。',
+  divide:'一人听了一半，不如请两人当面对一对。',
+  poison:'请陛下细查来历，莫凭一面之词定妾的罪。'
+}
+// 妃嫔没有目击事实就只陈情或要求追查，不能凭交情造出一份实证。
+const intercede=[
+  '妾同她素有往来，愿为她说一句公道话。',
+  '她有几分急性子，陛下何妨慢些问？',
+  '妾知道旁人不肯出头。这句话，妾替她说！',
+  '妾求陛下给她留一分余地。',
+  '今日妾既站了出来，也就不怕落个偏心的名声。'
+]
+const insist=[
+  '事关宫规，求陛下明察。',
+  '若只顾着替她开脱，受委屈的人该向谁讨公道？',
+  '求陛下查到底！这口气，妾都咽不下。',
+  '陛下也想一想，受苦的是谁呀。',
+  '这么多双眼睛瞧着，今日可得有个说法。'
+]
+const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n))
+const chance=p=>Math.random()*100<p
+
+// 一场问话至多让一人出面。玩家不会在不知情时自动替旁人说话。
+function voices(h,d,{actor,target}){
+  const list=[]
+  for(const r of h.rows){
+    const i=r.i,s=d.people[i]
+    if(i===actor||i===target||i===h.me||s.dead||s.banUntil>d.turn)continue
+    const a=d.links[i][actor],b=d.links[i][target]
+    if(a===b||Math.max(a,b)<10)continue
+    const will=Math.max(a,b)+Math.abs(a-b)/2+[0,4,12,9,6][r.nature]
+    list.push({r,ally:a>b,will})
+  }
+  return list.sort((a,b)=>b.will-a.will)
+}
+function speaker(list,defense,evidence){
+  const front=defense===1?list.find(v=>v.ally):null
+  const person=front||list[0]
+  if(!person)return null
+  const {will,ally}=person
+  const odds=24+will+(front?32:0)+(ally?-1:1)*(evidence-50)/3
+  return chance(odds)?person:null
+}
+function npcDefense(h,d,k,list,stats){
+  const r=h.rows[k.actor],s=d.people[k.actor]
+  const confess=k.evidence>=85 || k.evidence>=62&&r.nature===2
+  if(confess)return s.honor>=50&&[3,4].includes(r.nature)?2:3
+  if(list.some(v=>v.ally)&&(r.nature===0||r.nature===3||list[0].will>=60))return 1
+  if(r.nature===4||s.honor>45&&stats[3]>stats[4])return 2
+  return k.evidence>69?3:0
+}
+// 受害人可以选择追究或原谅。NPC 记的是事发前的情分，避免重复计算本案的损失。
+function petitionOf(h,d,k){
+  if(d.people[k.target].dead)return 0
+  if(k.target===h.me)return k.petition===1||k.petition===-1?k.petition:0
+  const old=k.prior??d.links[k.actor][k.target]
+  const temper=[0,-3,-14,17,-9][h.rows[k.target].nature]
+  const sympathy=old*.68+temper-9*(k.severity-1)+(k.success?-4:8)+(Math.random()-.5)*26
+  return sympathy>20?-1:sympathy< -18?1:0
+}
+function punish(d,r,weight){
+  const p=d.people[r.i],notes=[]
+  const grade=[25,41,57,74].filter(t=>weight>=t).length
+  const loss=Math.min(r.level,[0,0,0,1,2][grade])
+  if(loss){
+    p.demotions=(p.demotions||0)+loss
+    notes.push('降为'+ranks[r.level-loss])
+  }
+  if(grade>=2){
+    p.banUntil=Math.max(p.banUntil||0,d.turn+grade+1)
+    p.at=-1
+    notes.push('禁足 '+(p.banUntil-d.turn)+' 旬（含本旬）')
+  }
+  if(grade===0||grade===1&&!p.silver)notes.push('当面申诫')
+  const deduct=(key,n,minimum,label)=>{
+    const before=p[key]
+    p[key]=before-Math.min(n,Math.max(0,before-minimum))
+    if(before>p[key])notes.push(label+' −'+(before-p[key]))
+  }
+  deduct('silver',[0,6,10,16,24][grade],0,'银两')
+  deduct('honor',[3,6,10,16,24][grade],0,'荣宠')
+  deduct('impression',2+grade*2,-25,'皇帝印象')
+  deduct('elder',1+grade*2,-r.initialRegard,'太后好感')
+  return r.name+'受罚，'+notes.join('，')+'。'
+}
+
+export function judge(h,d,k,choice){
+  const {actor,target,evidence,severity}=k
+  const r=h.rows[actor],t=h.rows[target],a=d.people[actor],b=d.people[target]
+  const voicesHere=voices(h,d,k),stats=fineOf(r.p,a.gains)
+  const defense=choice===undefined?npcDefense(h,d,k,voicesHere,stats):choice
+  if(!Number.isInteger(defense)||!defenses[defense])throw Error('请选一句回话。')
+  const plea=[challenges[k.kind],'若陛下肯听，妾想请一人作保。',
+    '陛下从前肯听妾说心里话，今日可还念着那点情分？','是妾一时糊涂，甘愿领罚。'][defense]
+  const lines=[r.name+' · '+defenses[defense].label+'「'+plea+'」']
+  const witness=speaker(voicesHere,defense,evidence)
+  let help=0
+  if(witness){
+    const {r:w,ally}=witness,s=d.people[w.i]
+    const influence=7+w.level+s.honor*.08+w.e.response*2
+    help=ally?influence:-influence
+    const value=clamp(d.links[actor][w.i]+(ally?3:-3),-100,100)
+    d.links[actor][w.i]=d.links[w.i][actor]=value
+    lines.push(w.name+(ally?'替她美言':'请旨严查')+'「'+(ally?intercede:insist)[w.nature]+'」')
+  }
+  if(defense===1&&!witness?.ally)lines.push('殿里静了片刻，无人作保。')
+  const petition=petitionOf(h,d,k)
+  if(petition)lines.push(t.name+(petition>0?'请求彻查。':'开口求情。'))
+  else if(target===h.me&&!b.dead)lines.push(t.name+'只把知道的事说了一遍。')
+  const king=emperors[h.emperorId]
+  const favor=a.honor-b.honor+.8*(a.impression-b.impression)
+  const elder=(r.initialRegard+a.elder)-(t.initialRegard+b.elder)
+  const repeat=Math.min(a.offenses||0,4)
+  const skill=(stats[4]-500)/40+r.e.response*4
+  const charm=(stats[3]-500)/60+a.honor/6
+  const style=h.world.king.style[[1,0,3,2][defense]]
+  const argument=[skill+25-evidence*.38,help>0?9:-7,charm*.6,0][defense]+style*3
+  const burden=20+evidence*.86+king.strict+petition*9+repeat*5-
+    argument-help-favor*.13-elder*.06
+  const finish=(verdict,quote,result)=>{
+    lines.push('皇帝「'+quote+'」',result)
+    return {text:lines.join('\n'),verdict,defense}
+  }
+  if(defense!==3&&evidence<85&&!chance(clamp(burden,5,97)))
+    return finish('clear',king.doubt,'证据不足，暂不追究。')
+
+  // 偏袒不会抹去前过。算入的是裁决前两方各自的荣宠和印象。
+  a.offenses=Math.min(999,(a.offenses||0)+1)
+  const gravity=severity*11+(k.success?5:0)
+  const mitigation=[evidence>=70?-9:0,0,charm*.6,10][defense]
+  const mercy=.45*a.honor+.54*favor+.09*elder+king.mercy+help*.7+
+    mitigation-petition*10-gravity*.68-repeat*13-12
+  if(chance(clamp(mercy,0,98)))
+    return finish('pardon',king.spare,'罪已坐实，皇帝免了'+r.name+'的处罚。')
+  const family=r.p.job<2?(5-r.p.rank):r.p.job===2?-3:0
+  const weight=gravity+evidence*.1+king.strict+petition*8+repeat*7-
+    favor*.16-elder*.08-family-r.level-help*.65-mitigation
+  return finish('punish',king.blame,punish(d,r,weight))
+}

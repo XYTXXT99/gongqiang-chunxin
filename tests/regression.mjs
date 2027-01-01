@@ -82,7 +82,7 @@ function run(king, length) {
       assert.equal(sceneDate(d).phase, '亥时')
     }
     if (d.event || d.story) assert.equal(sceneDate(d).phase, calendar(d.turn, d.ap + 1).phase)
-    if (d.ap === 0) assert(d.trip || d.night || d.story || d.event)
+    if (d.ap === 0) assert(d.trip || d.night || d.story || d.event || d.affair || p().dead)
     if (d.turn < 3 || steps % 19 === 0) {
       const json = JSON.stringify(c)
       const restored = restoreGame(JSON.parse(json))
@@ -104,6 +104,17 @@ function run(king, length) {
     while (!c.life.night) {
       const d = c.life,
         s = p()
+      if (d.affair) {
+        bump(events, d.affair.stage)
+        if (d.affair.stage === 'plead') go('schemePlead', 0)
+        else if (d.affair.stage === 'defend') go('schemeDefend', 0)
+        else go('schemeFinish')
+        continue
+      }
+      if (s.dead) {
+        assert.match(renderChamber(c).html, /旧档/)
+        return
+      }
       if (d.story) {
         bump(events, 'story')
         go('story', roll(places[d.at].events[d.story.id].options.length))
@@ -131,9 +142,10 @@ function run(king, length) {
         continue
       }
       if (d.at !== HOME) go('go', HOME)
-      const candidate = choose(others.filter((r) => !s.seen.includes(r.i)))
+      const candidate = choose(others.filter((r) => !s.seen.includes(r.i) && !d.people[r.i].dead && d.people[r.i].banUntil <= t))
       const choice = roll(100)
-      if (d.ap === 5 && choice < 9) {
+      if (s.banUntil > t) go('do', 4)
+      else if (d.ap === 5 && choice < 9) {
         go('go', 14)
         go('observe')
       } else if (choice < 30 && s.energy >= 8 && candidate)
@@ -247,9 +259,9 @@ for (let i = 0; i < 2000; i++) {
   assert(traitsOf(tc).length <= 6)
 }
 const check = { job: 0, rank: 3, traits: [14, 17, 31], hidden: ['homesick'], stats: [5] }
-assert.equal(traitsOf(check).filter((t) => t.pending).length, 4)
-assert.equal(positives.filter((t) => t.pending).length, 3)
-assert.equal(hiddenTraits.filter((t) => t.pending).length, 3)
+assert.equal(traitsOf(check).filter((t) => t.pending).length, 2)
+assert.equal(positives.filter((t) => t.pending).length, 1)
+assert.equal(hiddenTraits.filter((t) => t.pending).length, 2)
 assert.equal(pregnancyChance({ ...check, pregnant: true }, { stats: [5] }, 3), 0)
 assert(pregnancyChance({ ...check, hidden: ['subfertility'] }, { stats: [8] }, 3) < 0.05)
 assert(pregnancyChance(check, { stats: [4] }, 2) > pregnancyChance(check, { stats: [4] }, 1))

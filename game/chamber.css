@@ -189,3 +189,5 @@
   .spoken{line-height:1.45;padding:.32em 0}
   .spoken>small{margin-bottom:.2em}
 }
+.visitBody .disposition{font-size:.92em;color:var(--muted)}
+.visitBody .schemeEntry{display:block;margin:.35em auto 0;min-height:40px;color:var(--accent)}

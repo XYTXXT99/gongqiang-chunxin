@@ -1,10 +1,12 @@
-import {roll,attributes} from './character.js?v=603'
-import {fineOf,effectsOf} from './traits.js?v=603'
-import {results,courtOf,restoreCharacter} from './selection.js?v=603'
-import {encounters,response} from './exchanges.js?v=603'
+import {roll,attributes} from './character.js?v=700'
+import {fineOf,effectsOf} from './traits.js?v=700'
+import {results,courtOf,restoreCharacter,ranks} from './selection.js?v=700'
+import {encounters,response} from './exchanges.js?v=700'
 
-import {initialFavor,beginNight,continueNight,canRise,restoreNight,restoreFavor,COURT,audience} from './lantern.js?v=603'
-import {places} from './outings.js?v=603'
+import {initialFavor,beginNight,continueNight,canRise,restoreNight,restoreFavor,COURT,audience} from './lantern.js?v=700'
+import {places} from './outings.js?v=700'
+
+import {initialPlots,confined,schemeAction,duskActor,duskPlot,restorePlots,restoreScheme} from './intrigue.js?v=700'
 
 const pick=a=>a[roll(a.length)]
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi))
@@ -43,7 +45,7 @@ export function calendar(turn,ap=points){
 // While a paid action still has a choice pending, it belongs to the hour
 // when it began. The next slot is shown only after resolving that choice.
 export function sceneDate(d){
-  const working=d.event||d.story||(d.trip&&d.trip.phase!=='gate')
+  const working=d.affair||d.event||d.story||(d.trip&&d.trip.phase!=='gate')
   return calendar(d.turn,Math.min(points,d.ap+(working?1:0)))
 }
 // Index every resident, including the player, by the order of the edict.
@@ -55,7 +57,8 @@ export function household(c){
     const nature=r.entry.slot<0?a.question.options[r.entry.moves[2]].style:r.entry.nature
     const resident=c.life?.people[i]
     const regard=clamp(r.regard+(resident?.elder??0),0,100)
-    return {...r,i,p,nature,regard,initialRegard:r.regard,honor:resident?.honor??r.honor,e:effectsOf(p)}
+    const level=r.level-(resident?.demotions??0)
+    return {...r,level,rank:ranks[level],i,p,nature,regard,initialRegard:r.regard,honor:resident?.honor??r.honor,e:effectsOf(p)}
   })
   return {rows,me:accepted.indexOf(self),era:a.era,world:a,emperorId:c.selection.king.id,seed:Math.floor(c.selection.mood*4294967296)>>>0}
 }
@@ -78,8 +81,8 @@ function seedFriend(a,b){
 export function begin(c){
   const {rows,me}=household(c)
   if(me===-1)throw Error('尚未留牌。')
-  const d={v:3,night:null,at:HOME,trip:null,story:null,news:'',years:[],ids:rows.map(r=>r.index),turn:0,ap:points,
-    people:rows.map(r=>({...initialFavor(r),energy:90,silver:stipend(r)+r.e.silver,gains:Array(10).fill(0),
+  const d={v:4,scheme:null,affair:null,planner:-1,night:null,at:HOME,trip:null,story:null,news:'',years:[],ids:rows.map(r=>r.index),turn:0,ap:points,
+    people:rows.map(r=>({...initialFavor(r),...initialPlots(),energy:90,silver:stipend(r)+r.e.silver,gains:Array(10).fill(0),
       last:-1,elder:0,doctor:false,seen:[],at:HOME,practice:[0,0,0,0]})),
     links:rows.map(()=>rows.map(()=>0)),log:[],event:null,met:false,rumor:false}
   const self=rows[me]
@@ -208,7 +211,7 @@ const others=(rows,i)=>rows.filter(r=>r.i!==i)
 function partner(h,d,i,busy){
   const p=d.people[i],pool=[]
   for(const r of others(h.rows,i)){
-    if(busy.has(r.i)||p.seen.includes(r.i))continue
+    if(busy.has(r.i)||p.seen.includes(r.i)||d.people[r.i].dead||confined(d,r.i))continue
     const val=d.links[i][r.i]
     let weight=2+(h.rows[i].palace===r.palace?2:0)+(h.rows[i].p.town===r.p.town?1:0)+Math.floor(Math.abs(val)/25)
     while(weight-->0)pool.push(r)
@@ -266,11 +269,18 @@ function npcAction(h,d,r,busy){
 }
 function step(h,d,allowDoor=true,companion=-1){
   const busy=new Set([companion])
-  if(!allowDoor||d.met||d.event||d.at!==HOME||d.trip||d.story)busy.add(h.me)
-  const crowd=others(h.rows,h.me)
+  if(confined(d,h.me)||!allowDoor||d.met||d.event||d.at!==HOME||d.trip||d.story)busy.add(h.me)
+  if(d.ap===1){
+    d.planner=duskActor(h,d,busy)
+    if(d.planner>=0)busy.add(d.planner)
+  }
+  const crowd=others(h.rows,h.me).filter(r=>!d.people[r.i].dead)
   while(crowd.length){
     const r=crowd.splice(roll(crowd.length),1)[0]
-    if(!busy.has(r.i))npcAction(h,d,r,busy)
+    if(!busy.has(r.i)){
+      if(confined(d,r.i))pastime(d,r,d.people[r.i].energy<20?4:roll(4))
+      else npcAction(h,d,r,busy)
+    }
     busy.add(r.i)
   }
   d.ap--
@@ -283,10 +293,12 @@ function nextTurn(h,d){
   d.at=HOME;d.news=''
   for(const r of h.rows){
     const s=d.people[r.i]
+    if(s.dead){s.visitsMonth=0;continue}
+    if(s.banUntil===d.turn)record(d,r.name+'解了禁足，已可照常走动。',3)
     s.energy=Math.min(100,s.energy+22+r.e.nightEnergy)
     s.doctor=false;s.seen=[];s.practice=[0,0,0,0]
     if(first)s.visitsMonth=0
-    s.at=r.i===h.me||roll(6)!==0?HOME:roll(places.length)
+    s.at=confined(d,r.i)||r.i===h.me||roll(6)!==0?HOME:roll(places.length)
     if(first)s.silver+=stipend(r)
   }
   const grant=first?'本月例银已送到，得 '+stipend(h.rows[h.me])+' 两。':''
@@ -295,7 +307,7 @@ function nextTurn(h,d){
     const curr=d.people[h.me].gains.slice(6)
     const arts=curr.map((g,i)=>g-d.base[i])
     const best=arts.indexOf(Math.max(...arts))
-    const friends=d.links[h.me].filter(x=>x>=30).length
+    const friends=d.links[h.me].filter((x,i)=>x>=30&&!d.people[i].dead).length
     const text=(arts[best]>0?'这一年，'+attributes[best+6]+'进益最多，长了 '+arts[best]+' 点。':'这一年，四艺未见进益。')+
       (friends?'宫中相交的朋友已有 '+friends+' 人。':'')
     d.years.unshift({turn:d.turn-1,text,kind:0})
@@ -338,7 +350,7 @@ function excursion(h,d,r,n){
   s.energy=clamp(s.energy+(opt.effect.energy||0),0,100)
   d.news=opt.line+extras+(initial!==s.energy?'　精力 '+bruise(s.energy-initial):'')
   record(d,place.name+' · '+opt.label+'　'+d.news)
-  const company=others(h.rows,h.me).filter(a=>d.people[a.i].at===d.at)
+  const company=others(h.rows,h.me).filter(a=>!d.people[a.i].dead&&!confined(d,a.i)&&d.people[a.i].at===d.at)
   let peer=-1
   if(company.length&&d.at===0&&roll(2)===0){
     peer=pick(company).i
@@ -378,7 +390,13 @@ export function act(c,action,n){
   const h=household(c),{rows,me}=h,r=rows[me]
   const d=JSON.parse(JSON.stringify(c.life))
   const info={}
-  if(d.night){
+  if(d.affair||d.scheme||(!d.night&&!d.trip&&!d.event&&!d.story&&action.startsWith('scheme'))){
+    const result=schemeAction(h,d,action,n,record)
+    if(confined(d,me))d.at=d.people[me].at=HOME
+    if(result.paid)step(h,d,false)
+    info.message=result.message
+  }else if(d.people[me].dead)throw Error('此生已经落幕。')
+  else if(d.night){
     if(action==='rise'&&canRise(h,d))info.message=nextTurn(h,d)
     else continueNight(h,d,action,n,record)
   }else if(d.event){
@@ -412,12 +430,14 @@ export function act(c,action,n){
     }else if(action==='talk')exchange(h,d,r,n)
     else throw Error('此时不能这样做。')
   }else if(action==='go'){
+    if(n!==HOME&&confined(d,me))throw Error('禁足期间不便出门。')
     if(!int(n,HILL,COURT))throw Error('去处不明。')
     d.at=n;d.news=''
     d.people[me].at=n<0?HOME:n
   }else if(action==='call'){
     const j=n.peer
-    if(!rows[j]||j===me)throw Error('此人不在宫中。')
+    if(confined(d,me)||d.people[j]?.banUntil>d.turn)throw Error('禁足期间不便往来。')
+    if(!rows[j]||d.people[j].dead||j===me)throw Error('此人不在宫中。')
     d.trip={peer:j,invite:!!n.invite,phase:'gate',spot:HOME,quote:'',result:''}
   }else if(action==='observe'){
     if(d.at!==COURT||d.ap!==points)throw Error('宣政殿已散朝，下一旬辰时再来吧。')
@@ -437,8 +457,10 @@ export function act(c,action,n){
       d.news=d.event||!d.ap?info.message:''
     }else throw Error('请到相应的地方再行动。')
   }
-  if(!d.ap&&!d.trip&&!d.story&&!d.event&&!d.night){
-    beginNight(h,d,record)
+  if(!d.ap&&!d.trip&&!d.story&&!d.event&&!d.night&&!d.affair&&!d.people[me].dead){
+    // Resolve a reserved action only once. Use current ranks after the hearing.
+    if(d.planner>=0)duskPlot(household({...c,life:d}),d,record)
+    if(!d.affair&&!d.people[me].dead)beginNight(household({...c,life:d}),d,record)
     info.message=''
   }
   c.life=d
@@ -457,7 +479,7 @@ export function restoreGame(raw){
   }
   if(!raw.life && raw.version<4){c.life=begin(c);return c}
   const {rows,me}=household(c),n=rows.length,d=raw.life
-  if(!d||![1,2,3].includes(d.v)||!int(d.turn,0,1000000)||!int(d.ap,0,points)||
+  if(!d||![1,2,3,4].includes(d.v)||!int(d.turn,0,1000000)||!int(d.ap,0,points)||
     !vector(d.ids,n)||!d.ids.every((id,i)=>id===rows[i].index)||
     !vector(d.links,n)||!vector(d.people,n)||!Array.isArray(d.log)||d.log.length>400||
     typeof d.rumor!=='boolean'||typeof d.met!=='boolean')invalid()
@@ -468,15 +490,15 @@ export function restoreGame(raw){
   const old=d.v===1,legacy=d.v<3
   const people=d.people.map((p,i)=>{
     if(!p||!int(p.energy,0,100)||!int(p.silver,0,20000000)||!vector(p.gains,10)||
-      !p.gains.every(g=>int(g,0,999))||!int(p.last,-1,7)||typeof p.doctor!=='boolean'||
+      !p.gains.every((g,k)=>int(g,k===1&&d.v===4?-999:0,999))||!int(p.last,-1,7)||typeof p.doctor!=='boolean'||
       !Array.isArray(p.seen)||p.seen.length>points||!p.seen.every(x=>int(x,0,n-1)&&x!==i))invalid()
     if(!old&&(!int(p.at,HOME,VISITING)||!vector(p.practice,4)||!p.practice.every(x=>int(x,0,15))||!int(p.elder??0,-100,100)))invalid()
     const favor=legacy?initialFavor(rows[i]):restoreFavor(p,d.turn)
-    return {...favor,energy:p.energy,silver:p.silver,gains:p.gains.slice(),last:p.last,doctor:p.doctor,seen:p.seen.slice(),
+    return {...favor,...restorePlots(p,d.turn,rows[i].level,d.v<4),energy:p.energy,silver:p.silver,gains:p.gains.slice(),last:p.last,doctor:p.doctor,seen:p.seen.slice(),
       at:old?HOME:i!==me&&p.at===COURT?VISITING:p.at,practice:old?[0,0,0,0]:p.practice.slice(),elder:old?0:p.elder||0}
   })
   const clean=l=>{
-    if(!l||!int(l.turn,0,d.turn)||!short(l.text)||!int(l.kind,0,2))invalid()
+    if(!l||!int(l.turn,0,d.turn)||!short(l.text)||!int(l.kind,0,3))invalid()
     return {turn:l.turn,text:l.text,kind:l.kind}
   }
   const e=d.event
@@ -488,12 +510,18 @@ export function restoreGame(raw){
     !short(t.result)||!int(t.spot,HOME,VISITING)||!['gate','out','no','met','done'].includes(t.phase)))invalid()
   if(!old&&(!short(d.news)||!Array.isArray(d.years)||d.years.length>100||
     !vector(d.base,4)||!d.base.every(g=>int(g,0,999))))invalid()
-  c.life={v:3,turn:d.turn,ap:d.ap,ids:d.ids.slice(),rumor:d.rumor,met:d.met,people,links,log:d.log.map(clean),
+  c.life={v:4,scheme:null,affair:null,planner:-1,turn:d.turn,ap:d.ap,ids:d.ids.slice(),rumor:d.rumor,met:d.met,people,links,log:d.log.map(clean),
     event:e?{peer:e.peer,id:e.id}:null,at,news:old?'':d.news,years:old?[]:d.years.map(clean),
     base:old?people[me].gains.slice(6):d.base.slice(),story:story?{id:story.id}:null,
     trip:t?{peer:t.peer,phase:t.phase,invite:t.invite,quote:t.quote,result:t.result,spot:t.spot===COURT?VISITING:t.spot}:null}
+  if(d.v>=4){
+    restoreScheme(c.life,d,me)
+    if((t||e)&&people[(t||e).peer].dead)invalid()
+    if((t||at!==HOME)&&people[me].banUntil>d.turn&&!c.life.affair)invalid()
+  }
   c.life.night=legacy?null:restoreNight(c.life,d.night,me)
-  if(!legacy&&!d.ap&&!t&&!story&&!e&&!d.night)invalid()
+  if(c.life.night&&[d.night.first,d.night.rival,d.night.target].some(i=>i>=0&&(people[i].dead||people[i].banUntil>d.turn)))invalid()
+  if(!legacy&&!d.ap&&!t&&!story&&!e&&!d.night&&!c.life.affair&&!people[me].dead)invalid()
   if(legacy&&!d.ap&&!t&&!story&&!e)beginNight(household(c),c.life,record)
   return c
 }

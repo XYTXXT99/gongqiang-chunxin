@@ -1,5 +1,5 @@
-import {fineOf,pregnancyChance} from './traits.js?v=603'
-import {council,evenings} from './lantern-lines.js?v=603'
+import {fineOf,pregnancyChance} from './traits.js?v=700'
+import {council,evenings} from './lantern-lines.js?v=700'
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v))
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b
@@ -30,7 +30,9 @@ export const initialFavor=r=>({
   visits:0,visitsMonth:0,lastVisit:-1,confirmed:-1
 })
 export function condition(d,p){
-  if(!p||p.confirmed<0)return {}
+  if(!p||p.dead)return {}
+  if(p.recoverUntil>d.turn)return {recovering:true}
+  if(p.confirmed<0)return {}
   const xun=dateOf(d)-p.confirmed
   if(xun>=0&&xun<27)return {pregnant:true}
   if(xun>=27&&xun<30)return {postpartum:true}
@@ -43,7 +45,7 @@ export function nightProfile(d,r){
 function preference(h,d,r,mood){
   const s=d.people[r.i],v=fineOf(r.p,s.gains),king=h.world.king
   const state=condition(d,s)
-  if(state.postpartum)return 0
+  if(s.dead||s.banUntil>d.turn||state.postpartum||state.recovering)return 0
   const tone=king.style[r.nature]
   const art=v[6+favoredArt[h.emperorId]]
   const beauty=(v[1]*.72+v[3]*.28-500)/500
@@ -153,7 +155,7 @@ function npcChoices(h,d,r){
   return {welcome:Math.floor(draw(h,d,25)*3),answer,art}
 }
 export function beginNight(h,d,record){
-  if(d.night||d.ap||d.trip||d.event||d.story)return
+  if(d.night||d.ap||d.trip||d.event||d.story||d.affair||d.people[h.me].dead)return
   d.at=-1;d.people[h.me].at=-1
   const n=d.night={...choose(h,d),stage:'welcome',welcome:-1,answer:-1,art:-1,
     delta:0,show:1,tone:1,companion:false}

@@ -1,0 +1,148 @@
+import {portraitOf} from './palace.js?v=700'
+import {condition} from './lantern.js?v=700'
+import {highlight} from './journal.js?v=700'
+import {plots,scenes,drugs,preview,quote,guardReason,disposition} from './intrigue.js?v=700'
+import {defenses} from './judgment.js?v=700'
+
+const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
+const art=(group,n)=>'assets/portraits/'+group+'/'+String(n).padStart(3,'0')+'.png'
+const b=(action,label,cls='btn main',n=0,attr='')=>
+  `<button data-do="${action}" data-v="${n}" class="${cls}" ${attr}>${label}</button>`
+const pressed=active=>'aria-pressed="'+active+'"'
+const bar=html=>`<div class="storyBar">${html}</div>`
+const hint=text=>text?`<p class="plotHint">${esc(text)}</p>`:''
+const warning=text=>text?`<p class="plotWarning">${esc(text)}</p>`:''
+const panel=(top,body,foot='')=>`<section class="paper script schemePaper">
+  ${top}<div class="plotBody scroll">${body}</div>${foot}</section>`
+const select=(action,title,items,value)=>{
+  const choices=items.map(([n,name])=>`<option value="${n}" ${n===value?'selected':''}>${esc(name)}</option>`).join('')
+  return `<label class="plotField"><span>${title}</span><select data-do="${action}" ${items.length?'':'disabled'}>
+    ${choices||'<option>暂无人选</option>'}</select></label>`
+}
+const leave=()=>b('schemeClose','返回','btn sub')
+const shortNames={rumor:'传谣',slander:'进谗',divide:'离间',frame:'栽赃',poison:'下毒'}
+function status(d,i){
+  const state=d.people[i]
+  const marks=[condition(d,state).pregnant?'有孕':'',state.banUntil>d.turn?'禁足':''].filter(Boolean)
+  return marks.length?' · '+marks.join('、'):''
+}
+
+function plan(h,d,s,p,nav){
+  const rivals=h.rows.filter(r=>r.i!==h.me&&!d.people[r.i].dead)
+  if(!rivals.length)return panel(nav,'<p class="quiet">宫里眼下没有旁的妃嫔。</p>',bar(leave()))
+  const method=plots.find(entry=>entry.id===s.kind)
+  const methods=plots.map((entry,i)=>b('schemeKind',shortNames[entry.id],'choice'+(entry===method?' selected':''),i,
+    pressed(entry===method)+' aria-label="'+esc(entry.label)+'"')).join('')
+  const targets=rivals.map(r=>[r.i,r.name+' · '+r.rank+status(d,r.i)+' · '+disposition(r).tendency])
+  const recipient=select('schemeTarget','对谁',targets,s.target)
+  const scene=select('schemeScene','场合',scenes.map((place,i)=>[i,place.label]),s.scene)
+  const poison=s.kind==='poison'
+  let extra=''
+  if(poison){
+    const items=drugs.map((drug,i)=>[i,drug.label+' · 余 '+p.stock[i]+' 份'])
+    extra=`<div class="plotExtra">${select('schemeDrug','用药',items,s.drug)}${b('schemeTab','去采买','link',1)}</div>`
+  }else if(s.kind==='divide'||s.kind==='slander'){
+    const listeners=rivals.filter(r=>r.i!==s.target).map(r=>[r.i,r.name+' · '+r.rank])
+    if(s.kind==='slander')listeners.unshift([-2,'皇帝 · '+h.world.kingName],[-1,'太后 · '+h.world.motherName])
+    extra=select('schemeListener','说给',listeners,s.listener)
+  }
+  const odds=preview(h,d,s)
+  const description=poison?drugs[s.drug].desc:method.desc
+  const numbers=odds.chance?`<div class="plotOdds"><span>得手 <b>${odds.chance}%</b></span><span>败露 <b>${odds.exposure}%</b></span></div>`:''
+  const body=`<div class="plotFields">${recipient}${scene}</div><div class="plotMethods">${methods}</div>
+    ${extra}<p class="plotDetail"><b>${esc(method.label)}</b>${esc(description)}</p>
+    ${hint(scenes[s.scene].desc+odds.hint)}`
+  const confirm=b('schemeCommit',poison?'用药':'出手','btn main',0,odds.reason?'disabled':'')
+  const cost=warning(odds.reason)||hint('行动 1 · 精力 6'+(poison?' · 药 1 份':'（余 '+p.energy+'）'))
+  return panel(nav,body,`<footer><div class="plotCost">${numbers}${cost}</div>${bar(leave()+confirm)}</footer>`)
+}
+
+function market(h,d,p,nav){
+  const rows=drugs.map((drug,i)=>{
+    const buy=(maid)=>{
+      const {price,reason}=quote(h,d,h.me,i,maid)
+      const label=maid?'代购':'亲购'
+      const attr=reason?'disabled title="'+esc(reason)+'"':''
+      return b(maid?'schemeMaid':'schemeBuy',label+' '+price+'两','choice',i,attr)
+    }
+    return `<div class="plotGoods"><div><b>${esc(drug.label)}</b><small>余 ${p.stock[i]} 份</small>
+      <p>${esc(drug.desc)}</p></div><div class="plotBuy">${buy(false)}${buy(true)}</div></div>`
+  }).join('')
+  const self=p.banUntil>d.turn?'禁足中，不便亲购':'亲购花 1 行动'
+  const maid=p.maid===d.turn?'本旬已托宫女代买':'宫女代买不耗行动，每旬一次'
+  return panel(nav,`<div class="plotShelf">${rows}</div>`,`<footer>${hint(self+'。'+maid+'。')}${bar(leave()+b('schemeTab','去谋划','btn main',0))}</footer>`)
+}
+
+function protect(h,d,p,nav){
+  const reason=guardReason(d,h.me)
+  const left=p.wardUntil-d.turn
+  const body=`<div class="plotGuard"><h3>${left>0?'防备中 · 余 '+left+' 旬':'加强防备'}</h3>
+    <p>你把贴身宫女叫到跟前，叮嘱她这几日多留心院里的动静。</p>
+    ${hint('花 1 点行动，防备从本旬起持续三旬。禁足时也能安排。')}
+    ${hint('对手更难得手，也更容易败露。')}${left>0?'':warning(reason)}</div>`
+  return panel(nav,body,bar(leave()+b('schemeGuard','吩咐下去','btn main',0,reason?'disabled':'')))
+}
+
+function scheme(h,d,p){
+  const page=d.scheme.page
+  const tabs=['谋划','采买','自保'].map((label,i)=>b('schemeTab',label,'mapTab'+(page===i?' shown':''),i,pressed(page===i))).join('')
+  const nav=`<nav class="plotNav" aria-label="宫斗">${tabs}<small>行动 ${d.ap}　银 ${p.silver} 两</small></nav>`
+  if(page===1)return market(h,d,p,nav)
+  if(page===2)return protect(h,d,p,nav)
+  return plan(h,d,d.scheme,p,nav)
+}
+
+const pleas=[
+  ['替她求情','请陛下从轻发落。'],
+  ['据实陈述','只说自己知道的事。'],
+  ['请旨严查','求陛下为你做主。']
+]
+function affair(h,d,t){
+  const {title,text,stage,evidence}=d.affair
+  const speaking=stage!=='result'
+  const info=speaking?'证据 '+evidence+' / 100':t.stamp+' · '+t.phase
+  const top=`<div class="actTitle"><b>${esc(title)}</b><span>${info}</span></div>`
+  let body=`<p class="plotReport">${highlight(text)}</p>`
+  if(!speaking)return panel(top,body,bar(b('schemeFinish','继续')))
+  const defend=stage==='defend'
+  const options=defend?defenses:pleas.map(([label,desc])=>({label,desc}))
+  body+=hint('皇帝性情 · '+h.world.king.name+(evidence>=85?'　证据确凿，仍可争取宽免。':''))
+  body+='<div class="answers plotReplies">'+options.map(({label,desc},i)=>
+    b(defend?'schemeDefend':'schemePlead',`<b>${esc(label)}</b><span>${esc(desc)}</span>`,'answer',defend?i:i-1)).join('')+'</div>'
+  return panel(top,body)
+}
+
+function ending(h,d,t){
+  const self=h.rows[h.me]
+  const top=`<div class="actTitle"><b>宫墙旧影</b><span>${t.stamp}</span></div>`
+  const recent=d.log.slice(0,3).map(e=>`<p class="plotReport">${highlight(e.text)}</p>`).join('')
+  const body=`<p class="plotEpitaph">${esc(self.rank+self.name)}薨逝。宫门落锁，旧日往来都留在了这卷近事里。</p>${recent}`
+  return panel(top,body,bar(b('home','回到首页','btn sub')+b('load','读取旧档')))
+}
+
+export function intrigueView(c,h,t){
+  const d=c.life,p=d.people[h.me],s=d.scheme
+  const hearing=d.affair&&d.affair.stage!=='result'
+  const attendant=!d.affair&&!p.dead&&s.page!==0
+  const target=!d.affair&&!p.dead&&s.page===0?h.rows[s.target]:null
+  const row=target||h.rows[h.me]
+  let name=row.rank+' · '+row.name,src=portraitOf(c,row),scene=row.scene===11?9:row.scene
+  if(hearing){
+    name='皇帝 · '+h.world.kingName
+    src=art('emperors',c.selection.king.face)
+    scene=2
+  }else if(attendant){
+    name='贴身宫女'
+    src=art('maids',h.seed%30+1)
+  }else if(target){
+    name+=status(d,target.i)
+    scene=[scene,3,2][s.scene]
+  }
+  const custom=!hearing&&!attendant&&row.i===h.me&&c.custom
+  const figure=`<div class="cast"><div class="onstage${custom?' imported':''}"><img src="${esc(src)}" alt="${esc(name)}" fetchpriority="high"></div>
+    <span class="speaker">${esc(name)}</span></div>`
+  const content=d.affair?affair(h,d,t):p.dead?ending(h,d,t):scheme(h,d,p)
+  const title=d.affair?'宫中风波':p.dead?'此生终章':'宫斗'
+  const bg='assets/scenes/S'+String(scene).padStart(2,'0')+'/'+t.season+'-'+t.time+'.png'
+  return {title,bg,layout:'intrigue',html:figure+content}
+}
