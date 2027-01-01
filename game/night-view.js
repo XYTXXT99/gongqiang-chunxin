@@ -1,10 +1,10 @@
-import {serviceList} from './service.js?v=1300'
-import {portraitOf} from './palace.js?v=1300'
-import {fineOf} from './traits.js?v=1300'
-import {highlight} from './journal.js?v=1300'
-import {evenings,waiting,waitingWords,partingNotes,gladTidings,besideYou} from './lantern-lines.js?v=1300'
-import {greetingOf,arts,condition,dateOf,audience,questionOf,nightReply} from './lantern.js?v=1300'
-import {tierOf} from './heart.js?v=1300'
+import {serviceList} from './service.js?v=1400'
+import {portraitOf} from './palace.js?v=1400'
+import {fineOf} from './traits.js?v=1400'
+import {highlight} from './journal.js?v=1400'
+import {evenings,waiting,waitingWords,partingNotes,gladTidings,besideYou} from './lantern-lines.js?v=1400'
+import {greetingOf,arts,condition,dateOf,audience,questionOf,nightReply} from './lantern.js?v=1400'
+import {tierOf} from './heart.js?v=1400'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const three=n=>String(n).padStart(3,'0')

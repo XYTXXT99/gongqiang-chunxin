@@ -16,21 +16,22 @@
   <link rel="preload" href="game/art/cover.webp" media="(orientation:landscape)" as="image">
   <link rel="preload" href="game/art/cover-tall.webp" media="(orientation:portrait)" as="image">
   <link rel="preload" href="game/art/brand.webp" as="image">
-  <link rel="preload" href="game/song.woff?v=1300" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="game/style.css?v=1300">
-  <link rel="stylesheet" href="game/palace.css?v=1300">
-  <link rel="stylesheet" href="game/chamber.css?v=1300">
-  <link rel="stylesheet" href="game/journal.css?v=1300">
-  <link rel="stylesheet" href="game/travel.css?v=1300">
-  <link rel="stylesheet" href="game/alignment.css?v=1300">
-  <link rel="stylesheet" href="game/lamps.css?v=1300">
-  <link rel="stylesheet" href="game/intrigue.css?v=1300">
-  <link rel="stylesheet" href="game/heirs.css?v=1300">
-  <link rel="stylesheet" href="game/rank.css?v=1300">
-  <link rel="stylesheet" href="game/staff.css?v=1300">
-  <link rel="stylesheet" href="game/festival.css?v=1300">
-  <link rel="stylesheet" href="game/ministry.css?v=1300">
-  <link rel="stylesheet" href="game/lady.css?v=1300">
+  <link rel="preload" href="game/song.woff?v=1400" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="game/style.css?v=1400">
+  <link rel="stylesheet" href="game/palace.css?v=1400">
+  <link rel="stylesheet" href="game/chamber.css?v=1400">
+  <link rel="stylesheet" href="game/journal.css?v=1400">
+  <link rel="stylesheet" href="game/travel.css?v=1400">
+  <link rel="stylesheet" href="game/alignment.css?v=1400">
+  <link rel="stylesheet" href="game/lamps.css?v=1400">
+  <link rel="stylesheet" href="game/intrigue.css?v=1400">
+  <link rel="stylesheet" href="game/heirs.css?v=1400">
+  <link rel="stylesheet" href="game/rank.css?v=1400">
+  <link rel="stylesheet" href="game/staff.css?v=1400">
+  <link rel="stylesheet" href="game/festival.css?v=1400">
+  <link rel="stylesheet" href="game/ministry.css?v=1400">
+  <link rel="stylesheet" href="game/lady.css?v=1400">
+  <link rel="stylesheet" href="game/album.css?v=1400">
 </head>
 <body>
   <main id="stage">
@@ -49,6 +50,7 @@
           <button data-do="continue" id="resume" class="resume" hidden></button>
         </nav>
       </div>
+      <button class="btn sub cgAccess" data-do="album">画卷</button>
       <button class="circle gear" data-do="settings" aria-label="设置" title="设置"></button>
       <button id="direction" class="turnScreen" data-do="direction" hidden></button>
     </section>
@@ -58,8 +60,9 @@
         <button class="circle back" aria-label="返回首页" title="返回首页" data-do="home"></button>
         <h2 id="screenTitle">自定主控</h2>
         <div class="spacer"></div>
-        <button class="tool" data-do="save"><i class="save"></i>存档</button>
-        <button class="tool" data-do="load"><i class="book"></i>读档</button>
+        <button class="tool cgAccess" data-do="album">画卷</button>
+        <button class="tool" data-do="save" aria-label="存档"><i class="save"></i>存档</button>
+        <button class="tool" data-do="load" aria-label="读档"><i class="book"></i>读档</button>
         <button class="circle gear" data-do="settings" title="设置" aria-label="设置"></button>
       </header>
       <div class="desk">
@@ -120,7 +123,7 @@
       screen.src=gameURL.href
       document.body.replaceChildren(screen)
     } else {
-      import('./game/app.js?v=1300')
+      import('./game/app.js?v=1400')
     }
   </script>
 </body>

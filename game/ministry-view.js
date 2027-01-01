@@ -1,8 +1,8 @@
-import {family,towns} from './character.js?v=1300'
-import {clanLabel,postTitle} from './clans.js?v=1300'
-import {caseTitle,father,moveOptions} from './ministry.js?v=1300'
-import {COURT} from './lantern.js?v=1300'
-import {calendar} from './life.js?v=1300'
+import {family,towns} from './character.js?v=1400'
+import {clanLabel,postTitle} from './clans.js?v=1400'
+import {caseTitle,father,moveOptions} from './ministry.js?v=1400'
+import {COURT} from './lantern.js?v=1400'
+import {calendar} from './life.js?v=1400'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const btn=(action,label,i=0,cls='link',attr='')=>'<button data-do="'+action+'" data-v="'+i+'" class="'+cls+'" '+attr+'>'+label+'</button>'

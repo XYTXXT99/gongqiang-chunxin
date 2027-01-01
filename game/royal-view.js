@@ -1,8 +1,8 @@
-import {progress} from './rank-view.js?v=1300'
-import {stages,tierOf,royalScene,mailBlock} from './heart.js?v=1300'
-import {childTitle} from './private-scenes.js?v=1300'
-import {places} from './outings.js?v=1300'
-import {highlight} from './journal.js?v=1300'
+import {progress} from './rank-view.js?v=1400'
+import {stages,tierOf,royalScene,mailBlock} from './heart.js?v=1400'
+import {childTitle} from './private-scenes.js?v=1400'
+import {places} from './outings.js?v=1400'
+import {highlight} from './journal.js?v=1400'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const button=(action,label,cls,n=0)=>'<button class="'+cls+'" data-do="'+action+'" data-v="'+n+'">'+esc(label)+'</button>'

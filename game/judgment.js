@@ -1,7 +1,7 @@
-import {moveHeart} from './heart.js?v=1300'
-import {fineOf} from './traits.js?v=1300'
-import {prestige,standing,lower} from './rank.js?v=1300'
-import {householdStaff,exile} from './retinue.js?v=1300'
+import {moveHeart} from './heart.js?v=1400'
+import {fineOf} from './traits.js?v=1400'
+import {prestige,standing,lower} from './rank.js?v=1400'
+import {householdStaff,exile} from './retinue.js?v=1400'
 
 // 按 audience.js 中的皇帝次序。看不看得出、看出来后肯不肯护短、
 // 真要问罪时罚得多重，分开判断。口谕分别对应存疑、偏护、问罪。

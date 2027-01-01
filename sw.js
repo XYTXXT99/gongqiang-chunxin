@@ -1,19 +1,20 @@
 // Offline resources are scoped to this game. Never touch saves or sibling sites.
-const BUILD = '1300'
+const BUILD = '1400'
 importScripts('./game/skins.js?v='+BUILD)
 const ROOT = self.registration.scope
 const PREFIX = 'gongqiang-chunxin:' + new URL(ROOT).pathname + ':'
 const CACHE = PREFIX + BUILD
 // Keep location and cast images that the player has actually seen across code releases.
 const GALLERY = PREFIX + 'gallery'
-const isGallery = url => ['portraits','maps','scenes'].some(dir=>url.startsWith(asset('assets/'+dir+'/')))
+const isGallery = url => ['portraits','maps','scenes'].some(dir=>url.startsWith(asset('assets/'+dir+'/'))) ||
+  url.startsWith(asset('game/art/cg/')) && /\/\d{3}\.webp$/.test(url)
 const asset = path => new URL(path, ROOT).href
 const HOME = asset('./?v=' + BUILD)
 const shell = [
   HOME, asset('manifest.webmanifest'), ...self.chunxinSkins.paths.map(asset),
-  ...['clans.js','lady-view.js','lady.css','ministry.js','ministry-view.js','ministry.css','festival.js','festival-view.js','festival-tales.js','tribute.js','festival.css','retinue.js','service.js','maid-tales.js','maid.js','staff-view.js','staff.css','rank.js','rank-view.js','rank.css','records.js','bulletins.js','heirs.js','heir-tales.js','upbringing.js','heir-view.js','heir-art.js','heirs.css','heart.js','royal-view.js','private-scenes.js','garden.js','intrigue.js', 'intrigue-view.js', 'intrigue.css', 'judgment.js', 'skins.js', 'app.js', 'character.js', 'traits.js', 'lantern-lines.js', 'lantern.js', 'night-view.js', 'alignment.css', 'lamps.css', 'journal.js', 'journal.css', 'travel.js', 'travel.css', 'outings.js', 'exchanges.js', 'life.js', 'chamber.js', 'chamber.css', 'selection.js', 'audience.js', 'palace.js', 'palace.css', 'storage.js', 'update.js', 'style.css', 'song.woff']
+  ...['album.js','album-view.js','album-lines.js','album-hooks.js','album.css','clans.js','lady-view.js','lady.css','ministry.js','ministry-view.js','ministry.css','festival.js','festival-view.js','festival-tales.js','tribute.js','festival.css','retinue.js','service.js','maid-tales.js','maid.js','staff-view.js','staff.css','rank.js','rank-view.js','rank.css','records.js','bulletins.js','heirs.js','heir-tales.js','upbringing.js','heir-view.js','heir-art.js','heirs.css','heart.js','royal-view.js','private-scenes.js','garden.js','intrigue.js', 'intrigue-view.js', 'intrigue.css', 'judgment.js', 'skins.js', 'app.js', 'character.js', 'traits.js', 'lantern-lines.js', 'lantern.js', 'night-view.js', 'alignment.css', 'lamps.css', 'journal.js', 'journal.css', 'travel.js', 'travel.css', 'outings.js', 'exchanges.js', 'life.js', 'chamber.js', 'chamber.css', 'selection.js', 'audience.js', 'palace.js', 'palace.css', 'storage.js', 'update.js', 'style.css', 'song.woff']
     .map(name => asset('game/' + name + '?v=' + BUILD)),
-  ...['feast.webp','physician.webp','lake-hd.webp','hill-hd.webp','heirs-girls.webp','heirs-boys.webp','cover.webp','cover-tall.webp','brand.webp','room.webp','city.webp','garden.webp','app-180.png','app-192.png','app-512.png',
+  ...['cg/previews.webp','feast.webp','physician.webp','lake-hd.webp','hill-hd.webp','heirs-girls.webp','heirs-boys.webp','cover.webp','cover-tall.webp','brand.webp','room.webp','city.webp','garden.webp','app-180.png','app-192.png','app-512.png',
     ...Array.from({length:10},(_,i)=>String(i+1).padStart(2,'0')).flatMap(n=>['P'+n+'.webp','t'+n+'.webp'])]
     .map(name => asset('game/art/' + name))
 ]

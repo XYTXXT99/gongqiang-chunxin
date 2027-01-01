@@ -1,22 +1,25 @@
-import {ministryView} from './ministry-view.js?v=1300'
-import {clanLabel} from './clans.js?v=1300'
-import {festivalStage,office,feast,entryFor,giftName,proposal} from './festival.js?v=1300'
-import {festivalBook,registry,guestRoll} from './festival-view.js?v=1300'
-import {staffStage} from './retinue.js?v=1300'
-import {rankBook} from './rank-view.js?v=1300'
-import {awaiting} from './rank.js?v=1300'
-import './skins.js?v=1300'
-import { listSaves, readSave, writeSave, resumeManual, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=1300'
+import {scenesFor} from './album-hooks.js?v=1400'
+import {readAlbum,mergeAlbum,backfill,collect,modes} from './album.js?v=1400'
+import {showScene,openAlbum} from './album-view.js?v=1400'
+import {ministryView} from './ministry-view.js?v=1400'
+import {clanLabel} from './clans.js?v=1400'
+import {festivalStage,office,feast,entryFor,giftName,proposal} from './festival.js?v=1400'
+import {festivalBook,registry,guestRoll} from './festival-view.js?v=1400'
+import {staffStage} from './retinue.js?v=1400'
+import {rankBook} from './rank-view.js?v=1400'
+import {awaiting} from './rank.js?v=1400'
+import './skins.js?v=1400'
+import { listSaves, readSave, writeSave, resumeManual, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=1400'
 import { portraits, attributes, townOf, story, drawFamily, cost, base, two, picture, family,
-  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=1300'
-import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=1300'
-import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=1300'
-import { restoreGame, begin, act, HOME, sceneDate, household } from './life.js?v=1300'
-import { drugs,plots,scenes } from './intrigue.js?v=1300'
-import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=1300'
-import { renderPalace, registerOf, visitor } from './palace.js?v=1300'
-import { parentOf } from './travel.js?v=1300'
-import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=1300'
+  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=1400'
+import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=1400'
+import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=1400'
+import { restoreGame, begin, act, HOME, sceneDate, household } from './life.js?v=1400'
+import { drugs,plots,scenes } from './intrigue.js?v=1400'
+import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=1400'
+import { renderPalace, registerOf, visitor } from './palace.js?v=1400'
+import { parentOf } from './travel.js?v=1400'
+import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=1400'
 
 const $ = s => document.querySelector(s)
 const root = document.documentElement, overlay=$('#overlay'), confirmBox=$('#confirm')
@@ -148,8 +151,26 @@ async function home(){
   await refreshHome()
   if(updateStatus().startsWith('发现新版')) checkUpdates(false)
 }
+let lastPicture=-1
+function flagPictures(on){
+  for(const el of document.querySelectorAll('.cgAccess'))el.classList.toggle('unread',on)
+}
+async function illustrate(action,n,before){
+  const ids=scenesFor(c,action,n,before)
+  if(!ids.length)return
+  const turn=c.life.turn
+  const {show,book,fresh,saved}=collect(ids,turn,+getPref('cgMode'),turn===lastPicture)
+  if(fresh.some(id=>!show.includes(id)))flagPictures(true)
+  for(const id of show){
+    lastPicture=turn
+    await showScene(book,id)
+  }
+  if(!saved)note('本机未能保存画卷，退出前请导出备份。',true)
+}
 function present(data){
   c=data
+  lastPicture=-1
+  if(backfill(c.life))flagPictures(true)
   group=0
   photoMemory=c.custom
   $('#home').hidden=true
@@ -315,9 +336,11 @@ async function finish(){
 }
 async function playMove(n){
   c.selection=advance(c,n)
-  if(c.selection.step===5&&!c.life)c.life=begin(c)
+  const arrived=c.selection.step===5&&!c.life
+  if(arrived)c.life=begin(c)
   changed(false)
   await flush()
+  if(arrived)await illustrate('begin',0,null)
 }
 async function retry(){
   if(!await ask('再试一局','保留你的人物与加点，另抽皇帝、太后与同届秀女。原局自动进度会被替换，手动存档保留。','再试')) return
@@ -433,13 +456,15 @@ function settings(){
     ${device?`<div class="tools"><b>画面方向</b><div class="spacer"></div>${button('direction',directionLabel(),'link')}</div>`:''}
     <div class="tools"><b>首页落花</b><div class="spacer"></div>
       ${button('motion',root.classList.contains('still')?'已关闭':'已开启','link')}</div>
+    <label class="tools"><b>剧情画卷</b><span class="spacer"></span>
+      <select data-do="cgMode">${modes.map((s,i)=>'<option value="'+i+'"'+(i===+getPref('cgMode')?' selected':'')+'>'+s+'</option>').join('')}</select></label>
     <div class="release">
       <div class="tools"><h3>版本 ${VERSION}</h3><div class="spacer"></div>${button('update','检查更新','link')}</div>
       <small id="updateStatus" aria-live="polite">${escape(updateStatus())}</small>
     </div>
     <h3>本机存档</h3>
     <p>自动记录最近一次进度，另有 8 页手动存档，每页 20 位。清理网站数据或使用无痕浏览，可能丢失存档。</p>
-    <p>换设备前请导出备份。备份会包含已保存的自选图片，请妥善保管。</p>
+    <p>换设备前请导出备份。备份包含自选图片和跨局收录的画卷记录，请妥善保管。</p>
     <div class="pair">${button('export','导出备份','btn sub')+button('import','导入备份','btn main')}</div>
   </div>`)
 }
@@ -448,7 +473,7 @@ async function exportFile(){
   const entries=await getAllSaves()
   if(!entries.length) return note('还没有可以导出的存档。')
   // Keep the existing backup format, but avoid one giant string for the entire bank.
-  const chunks=['{"game":"gongqiang-chunxin","version":1,"entries":[']
+  const chunks=['{"game":"gongqiang-chunxin","version":1,"album":'+JSON.stringify(readAlbum())+',"entries":[']
   for(const entry of entries){
     if(chunks.length>1)chunks.push(',')
     chunks.push(new Blob([JSON.stringify(entry)]))
@@ -494,12 +519,13 @@ async function importFile(file){
   const count=list.filter(e=>existing.some(p=>p.slot===e.slot)).length
   if(!await ask('导入备份',`导入 ${list.length} 个存档，其中 ${count} 个会覆盖本机对应位置。其余存档保留，导入后回到首页。`,'导入')) return
   await restoreSaves(list,existing)
+  const merged=mergeAlbum(input.album)
   closeModal()
   c=null
   pending=Promise.resolve(true)
   dirty=false
   await home()
-  note('已导入 '+list.length+' 个存档')
+  note('已导入 '+list.length+' 个存档'+(merged?'':'，画卷仅在本次打开期间保留'),!merged)
 }
 async function importPicture(file){
   if(!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size>16000000)
@@ -611,14 +637,16 @@ async function turn(action,n){
   }
   const scroll=$('.plotBody')
   const pos=scroll?.scrollTop
+  const before=c.life
   const info=act(c,action,n)
   const notice=$('#notice')
   if(!notice.classList.contains('error'))notice.hidden=true
   if(overlay.open)closeModal()
   changed(false)
   if(pos&&c.life.scheme&&action!=='schemeTab'&&$('.plotBody'))$('.plotBody').scrollTop=pos
-  if(!c.life.event&&!c.life.affair&&!c.life.royal&&!awaiting(c.life)&&!staffStage(c.life)&&!festivalStage(c.life)&&(!c.life.nursery||action==='heirSeason')&&info.message)note(info.message)
   await flush()
+  await illustrate(action,n,before)
+  if(!c.life.event&&!c.life.affair&&!c.life.royal&&!awaiting(c.life)&&!staffStage(c.life)&&!festivalStage(c.life)&&(!c.life.nursery||action==='heirSeason')&&info.message&&!notice.classList.contains('error'))note(info.message)
   if(action==='feastTea')showGuests()
   if((action==='feastSign'||action==='feastPrep')&&c.life.ap)openRegistry()
 }
@@ -632,6 +660,8 @@ function openRegistry(){
 }
 function chooseFace(n){c.face=n;c.custom=null;changed()}
 const actions={
+  album:()=>{flagPictures(false);return openAlbum(readAlbum())},
+  cgMode:n=>setPref('cgMode',n),
   new:start,home,continue:()=>loadSlot(0,autoRev),load:()=>openBank('load'),save:()=>openBank('save'),
   deleteMode:()=>{activeSlot=activeSlot?null:'delete';saveGrid()},
   page:n=>{page=n;setPref('page',n);saveGrid(true)},slot:useSlot,close:closeModal,
@@ -733,7 +763,7 @@ refreshHome()
 
 
 initUpdates({
-  beforeReload:async manual=>!confirmBox.open && (c ? manual && await flush() : !overlay.open || manual),
+  beforeReload:async manual=>!confirmBox.open && !document.querySelector('.cgScene[open],.cgLibrary[open]') && (c ? manual && await flush() : !overlay.open || manual),
   onStatus:(message,manual)=>{
     const out=$('#updateStatus')
     if(out)out.textContent=message

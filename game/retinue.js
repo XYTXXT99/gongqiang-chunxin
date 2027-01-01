@@ -1,4 +1,4 @@
-import {record} from './records.js?v=1300'
+import {record} from './records.js?v=1400'
 
 export const duties=['贴身宫女','大宫女','小宫女','杂役宫女']
 export const natures=['稳重','伶俐','爽直','温厚','谨慎','要强']
