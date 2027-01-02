@@ -1,11 +1,11 @@
-import {QUEEN,awaiting} from './rank.js?v=2300'
-import {condition} from './lantern.js?v=2300'
-import {tierOf} from './heart.js?v=2300'
-import {childTale} from './heir-tales.js?v=2300'
-import {feast} from './festival.js?v=2300'
-import {gradeOf} from './tribute.js?v=2300'
-import {staffStage} from './retinue.js?v=2300'
-import {familyHead} from './kin.js?v=2300'
+import {QUEEN,awaiting} from './rank.js?v=2600'
+import {condition} from './lantern.js?v=2600'
+import {tierOf} from './heart.js?v=2600'
+import {childTale} from './heir-tales.js?v=2600'
+import {feast} from './festival.js?v=2600'
+import {gradeOf} from './tribute.js?v=2600'
+import {staffStage} from './retinue.js?v=2600'
+import {familyHead} from './kin.js?v=2600'
 
 const gardens={1:26,3:27,7:28}
 const outings={2:97,6:98,9:99}

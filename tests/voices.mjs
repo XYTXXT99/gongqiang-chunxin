@@ -108,9 +108,9 @@ const stranger=structuredClone(later)
 stranger.people[peer].acquainted=false
 assert.deepEqual(confidences(h,stranger,r),[])
 console.log('PASS private memory, one-time delayed aid after four years, no player expenditure')
-assert.equal(threads.length,100)
+assert.equal(threads.length,132)
 assert.equal(motives.length,threads.length)
-assert.equal(followups.length,32)
+assert.equal(followups.length,52)
 for(const [id,n,delay,item] of followups){
   assert(id>=0&&id<threads.indexOf(item))
   assert(n===1||n===0)

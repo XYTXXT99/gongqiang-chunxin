@@ -9,12 +9,13 @@ const { allocate, fresh } = await mod('character')
 const { fineOf, pregnancyChance, traitsOf, positives, hiddenTraits, assignConsortTraits } =
   await mod('traits')
 const { advance, startSelection } = await mod('selection')
-const { act, calendar, sceneDate, begin, household, restoreGame, HOME, giftPrice } =
+const { act, calendar, sceneDate, begin, household, restoreGame, HOME, giftPrice, teaPrice } =
   await mod('life')
 const { payScale,awaiting }=await mod('rank')
 const { condition, canRise } = await mod('lantern')
 const { places } = await mod('outings')
 const { encounters } = await mod('exchanges')
+const {question:visitQuestion,visitCost}=await mod('visit-tales')
 const { renderChamber } = await mod('chamber')
 // Seed test fixtures only. Never import this runner from the game.
 let seed = 6578
@@ -74,10 +75,10 @@ function run(king, length) {
       assert.equal(d.at, HOME)
       const prior=old.people[me],post=prior.office+1
       // A quarterly acting allowance survives a rank change on the same
-      // morning. Grade 8 is reviewed before the grade 7 rotation; her
-      // quarterly credit is then reset if she is asked to vacate grade 7.
-      const reassigned=post===8&&old.people.some(q=>q.office===post&&!q.dead)&&
-        d.writs.some(w=>w.i===me&&w.from===7&&w.to===6&&w.text.includes('经复议'))
+      // morning. Each upper grade is reviewed before the one below it; her
+      // quarterly credit is then reset if she is asked to vacate her old seat.
+      const reassigned=post>=7&&post<=8&&old.people.some(q=>q.office===post&&!q.dead)&&
+        d.writs.some(w=>w.i===me&&w.from===prior.office&&w.to===prior.office-1&&w.text.includes('经复议'))
       const earned=(d.turn+6)%9===0&&post>=6&&post<=8&&prior.ready>=0&&
         d.turn-prior.ready>=3&&prior.hold<=d.turn&&prior.banUntil<=d.turn&&
         (p().serviceBook.acting>prior.serviceBook.acting||
@@ -176,19 +177,27 @@ function run(king, length) {
         bump(visits, phase)
         if (phase === 'gate') go('knock')
         else if (phase === 'met') {
+          // The live visit UI offers a story or ordinary conversation, never both.
+          const q=visitQuestion(household(c),d,peer)
+          if(q&&roll(3)===0){
+            const options=q.options.map((o,k)=>s.silver>=visitCost(o)?k:-1).filter(k=>k>=0)
+            if(options.length){bump(events,q.final?'visitFinal':q.echo?'visitFollowup':'visitStory');go('storyVisit',choose(options));continue}
+          }
           let k = roll(7)
           if (
             (k === 4 && d.links[me][peer] >= 0) ||
-            (k === 5 && s.silver < 8) ||
+            (k === 5 && s.silver < teaPrice({...h.rows[me],level:s.office})) ||
             (k === 6 && !canPlot(d,me,'minor')) ||
-            (k === 1 && s.silver < giftPrice(h.rows[me]))
+            (k === 1 && s.silver < giftPrice({...h.rows[me],level:s.office}))
           )
             k = 2
           go('talk', k)
         } else go('dismiss')
         continue
       }
-      if (d.at !== HOME) go('go', HOME)
+      // Returning to the desk may surface an unread palace report; read it
+      // before selecting the next action, as the real UI requires.
+      if (d.at !== HOME) {go('go', HOME);continue}
       const candidate = choose(others.filter((r) => !s.seen.includes(r.i) && !d.people[r.i].dead && d.people[r.i].banUntil <= t))
       const choice = roll(100)
       if (s.banUntil > t) go('do', 4)

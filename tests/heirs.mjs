@@ -7,6 +7,8 @@ const {fresh,allocate}=await mod('character')
 const {startSelection,advance}=await import('./legacy-selection.js')
 const {act,begin,household,restoreGame}=await mod('life')
 const {initialMonth}=await mod('intrigue')
+const {petitionMorning}=await mod('mandates')
+const {prestige}=await mod('rank')
 const {newChild,nurseryMorning,mendHousehold,moveBlock}=await mod('heirs')
 const {milestones}=await mod('heir-tales')
 let seed=9376
@@ -29,6 +31,12 @@ const base=court(),h=household(base),me=h.me,peer=me?0:1
 const son={mother:me,born:27,boy:true,name:'景安'}
 const daughter={mother:peer,born:28,boy:false,name:'静宜'}
 const clock=(c,t)=>{
+  // This isolated nursery fixture jumps over mornings. Settle any real NPC
+  // petitions due in that interval, as nextTurn would; do not relax restore validation.
+  for(const r of h.rows){
+    const v=c.life.people[r.i].serviceBook.voice
+    if(v.pending&&v.sent+2<=t){c.life.turn=v.sent+2;petitionMorning(h,c.life,r,prestige)}
+  }
   c.life.turn=t;c.life.schemeMonth=initialMonth(h,t)
   // This fixture skips all banquets up to and including the target day.
   c.life.festival.entries=c.life.festival.entries.filter(e=>e.turn>t)

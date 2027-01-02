@@ -1,10 +1,10 @@
-import {canPlot,usePlot} from './inquest.js?v=2300'
-import {standing,prestige,grant} from './rank.js?v=2300'
-import {fineOf,pregnancyChance} from './traits.js?v=2300'
-import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered,afterhours} from './lantern-lines.js?v=2300'
-import {tierOf,moveHeart} from './heart.js?v=2300'
-import {ageAt} from './kin.js?v=2300'
-import {birthdayOf} from './birthday.js?v=2300'
+import {canPlot,usePlot} from './inquest.js?v=2600'
+import {standing,prestige,grant} from './rank.js?v=2600'
+import {fineOf,pregnancyChance} from './traits.js?v=2600'
+import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered,afterhours} from './lantern-lines.js?v=2600'
+import {tierOf,moveHeart} from './heart.js?v=2600'
+import {ageAt} from './kin.js?v=2600'
+import {birthdayOf} from './birthday.js?v=2600'
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v))
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b
@@ -71,6 +71,17 @@ function rankSubject(h,d,n){
   if(p.office===9)pool.push('hairpins')
   if(others.some(q=>q.office===p.office))pool.push('sameStep')
   if(others.length<=2)pool.push(others.length?'shortTable':'oneLamp')
+  // Additional conversations depend on actual recorded circumstances.
+  if(d.turn>=9){
+    if(p.lastVisit>=0&&d.turn-p.lastVisit>=9)pool.push('missedVisit')
+    if(audience(h,d).mood<0)pool.push('busyCourt')
+    if(d.children.some(k=>(k.mother===n.target||k.guardian===n.target)&&d.turn-k.born>=216))pool.push('childChoice')
+    if(d.court.clans[n.target]?.heat>=35)pool.push('familyLetter')
+    if(p.office===9&&p.serviceBook.notice>=0)pool.push('sealWarning')
+    if(h.rows.some(r=>r.i!==n.target&&!d.people[r.i].dead&&d.links[n.target][r.i]>=45))pool.push('trustedFriend')
+    pool.push('usualMeal')
+    if(d.turn-(h.rows[n.target].joined??0)>=108)pool.push('laterYears')
+  }
   const available=pool.filter(key=>!recent(key))
   return available[Math.floor(draw(h,d,50)*available.length)]||''
 }

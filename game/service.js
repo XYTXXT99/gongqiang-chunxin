@@ -1,14 +1,15 @@
-import {ageAt,personDay} from './kin.js?v=2300'
-import {fineOf} from './traits.js?v=2300'
-import {prestige} from './rank.js?v=2300'
-import {record} from './records.js?v=2300'
-import {condition} from './lantern.js?v=2300'
+import {faceCounts,faceIds} from './face-catalog.js?v=2600'
+import {ageAt,personDay} from './kin.js?v=2600'
+import {fineOf} from './traits.js?v=2600'
+import {prestige} from './rank.js?v=2600'
+import {record} from './records.js?v=2600'
+import {condition} from './lantern.js?v=2600'
 
 // One regular contact at each office. Names, temperaments and faces are
 // drawn at appointment. Opening the roster and reading a save never reroll.
 const posts=[
   {
-    role:'侍卫',key:'watch',age:20,span:15,faces:30,
+    role:'侍卫',key:'watch',age:20,span:15,faces:faceCounts.guards,
     names:'陆峥 秦朔 段明远 方临川 燕行舟 顾承钧 罗毅 霍景和 章淮 孟知衡 薛恪 裴云骁'.split(' '),
     nature:['沉稳','严谨','爽直'],
     hello:['卑职在门外候命。是要添人，还是要看门簿？','值牌和门簿都带来了，请您过目。','东边角门已落了闩，您只管放心。'],
@@ -24,7 +25,7 @@ const posts=[
     close:'您若听见一长两短三下梆子，便是卑职带人巡回来了。'
   },
   {
-    role:'太监',key:'whisper',age:24,span:23,faces:30,
+    role:'太监',key:'whisper',age:24,span:23,faces:faceCounts.eunuchs,
     names:'福顺 顺喜 来安 进宝 常禄 双全 添寿 广平 元吉 祥生 进忠 长贵'.split(' '),
     nature:['圆融','精细','厚道'],
     hello:['奴才跑了半日腿，就等您一句吩咐。','您的份例，奴才另夹了一张红签。','廊下风大，您隔着帘子吩咐就成。'],
@@ -40,7 +41,7 @@ const posts=[
     close:'旧年您随口说的事，旁人许是忘了，奴才还记在心上。'
   },
   {
-    role:'太医',key:'check',age:38,span:16,faces:1,
+    role:'太医',key:'check',age:38,span:16,faces:faceCounts.physicians,
     names:'周怀素 沈知微 江仲平 许景明 孙谨 林修远 温衡 陶济 陆青岩 程闻 纪长宁 陈安和'.split(' '),
     nature:['谨慎','温和','耿直'],
     hello:['臣已带了药簿，容臣逐样核过。','昨夜睡得可安稳？臣听您慢慢说。','臣只照脉案说话，您可别嫌臣啰嗦。'],
@@ -59,12 +60,14 @@ const posts=[
 const valid=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b
 const month=t=>Math.floor(t/3)
 const invalid=()=>{throw Error('值房名册不完整，无法读取。')}
-export function buildService(rng){
+export function buildService(rng,usedOfficers){
   const draw=max=>Math.floor(rng()*max)
-  return {watch:0,whisper:0,check:0,officers:posts.map(post=>({
-    id:draw(post.names.length),face:1+draw(post.faces),age:post.age+draw(post.span),
-    temper:draw(post.nature.length),bond:6+draw(10),last:-1,duty:-1,answer:-1
-  }))}
+  return {watch:0,whisper:0,check:0,officers:posts.map((post,k)=>{
+    const id=draw(post.names.length),used=usedOfficers?.[k],all=Array.from({length:post.faces},(_,i)=>i+1)
+    const unused=used?all.filter(n=>!used.has(n)):all,pool=unused.length?unused:all
+    const face=pool[draw(pool.length)];used?.add(face)
+    return {id,face,age:post.age+draw(post.span),temper:draw(post.nature.length),bond:6+draw(10),last:-1,duty:-1,answer:-1}
+  })}
 }
 export function restoreService(home,turn){
   if(!Array.isArray(home?.officers)||home.officers.length!==posts.length)invalid()

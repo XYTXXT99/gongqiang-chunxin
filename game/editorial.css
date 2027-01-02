@@ -1,0 +1,93 @@
+/* Book design, rather than ornamental cards. Keep each palette and every control. */
+:root{
+  --ink:#49352d;--accent:#8a3932;--muted:#736255;--paper:#f7f0e2;--shade:#e6d9c5;
+  --light:#fcf7ed;--gold:#a58b68;--line:#a88e734f;--tint:#846a4d09;
+  --btnText:#fff5e0;--rule-strong:#ad9270;--panel:#f9f2e6;
+}
+:root[data-theme="1"]{
+  --ink:#2f4940;--accent:#3d675d;--muted:#53665b;--paper:#e9eee4;--shade:#d7dfd1;
+  --light:#f4f6ef;--gold:#83977f;--line:#75876f55;--tint:#486d590a;
+  --btnText:#f8f7e9;--rule-strong:#8f9d84;--panel:#eff3e9;
+}
+:root[data-theme="2"]{
+  --ink:#ece4d5;--accent:#e1c494;--muted:#c0b5a5;--paper:#273448;--shade:#202c3d;
+  --light:#303d50;--gold:#a99068;--line:#b9a37b42;--tint:#c7b29209;
+  --btnText:#251e16;--rule-strong:#a89064;--panel:#2a3749;
+}
+.paper,.script{
+  border-radius:3px;background:var(--panel);border-color:var(--rule-strong);
+  box-shadow:0 4px 15px #1e160f23,inset 0 0 0 3px var(--panel),inset 0 0 0 4px var(--line);
+}
+[data-theme="1"] :is(.paper,.script){border-radius:9px}
+[data-theme="2"] :is(.paper,.script){border-radius:1px;box-shadow:0 5px 18px #07121c36,inset 0 0 0 3px var(--panel),inset 0 0 0 4px var(--line)}
+.paper::before{opacity:.075;width:25%}
+.script{line-height:1.82;letter-spacing:.025em}
+.head::before{background:linear-gradient(var(--paper),color-mix(in srgb,var(--paper) 93%,transparent) 70%,transparent)}
+.head h2,.head .tool,.main,.speaker,.plate{ text-shadow:none }
+.btn,.plate,.tab,.circle,.tool i,.homeMenu .btn,.speaker{filter:none}
+.btn,.tab,.plate{letter-spacing:.055em}
+.homeMenu .btn{letter-spacing:.13em;min-height:44px}
+.actTitle{padding-bottom:.55em;gap:.8em}
+.actTitle b{font-size:1.22em;letter-spacing:.095em}
+.actTitle span{letter-spacing:.055em}
+.scriptText{margin:.82em 0 1em}
+.answer{
+  background:var(--light);border:1px solid var(--line);border-radius:2px;
+  min-height:max(44px,2.7em);gap:.68em;line-height:1.55;box-shadow:none;
+}
+.answer::before{background:var(--accent);width:.36em;height:.36em;box-shadow:none}
+.answer small{font-size:.78em}
+[data-theme="1"] .answer{border-radius:6px}
+@media(hover:hover){.answer:not(:disabled):hover,.listed:not(:disabled):hover{background:var(--tint);box-shadow:none;border-color:var(--accent)}}
+.choice,.number,.routine,.listed,.slot,.slot.occupied{background:var(--light);box-shadow:none;border-color:var(--line)}
+.choice.selected,.number.active{background:var(--accent);color:var(--paper);box-shadow:none;border-color:var(--accent)}
+.chamber .routine b{letter-spacing:.035em}
+.roomDate,.windowHead,.actTitle,#tabs{border-color:var(--rule-strong)}
+#tabs .tab:not(.current),.chapters .tab:not(.current){color:var(--muted)}
+.listed.personal{border-color:var(--accent)}
+.tile{background:var(--shade);border-radius:3px}
+.inkBar span{background:var(--accent)}
+.silhouette::before{opacity:.35}
+dialog::backdrop{backdrop-filter:none;-webkit-backdrop-filter:none;background:#1c171855}
+.edge{box-shadow:none}
+.edge::before{border-color:#fff0c550;outline-color:#8c76554c}
+#petals{opacity:.22}
+:is(.cast,.silhouette,.miniature) img{filter:none}
+#selection .cast .onstage img{top:1%;height:108%;max-width:100%;object-position:center top}
+#selection .cast .onstage.imported img{height:100%;width:100%}
+#selection .cast .speaker,#selection .cast .speaker.longName{
+  border-image:none;background:var(--paper);color:var(--ink);border:1px solid var(--gold);
+  box-shadow:0 1px 3px #26180f22;border-radius:2px;min-width:0;
+  height:auto;padding:.5em 1.15em;min-height:2.1em;letter-spacing:.05em;line-height:1.2
+}
+[data-theme="1"] #selection .cast .speaker{border-radius:7px}
+@media(orientation:portrait){
+  #selection .cast .onstage{inset:0;mask-image:linear-gradient(black 92%,transparent 100%);-webkit-mask-image:linear-gradient(black 92%,transparent 100%)}
+  #selection .cast .onstage img,#selection .cast .onstage img[data-face^="maids/"],
+  #selection .cast .onstage img[data-face^="guards/"],#selection .cast .onstage img[data-face^="eunuchs/"],
+  #selection .cast .onstage img[data-face^="dowagers/"]{height:112%;width:auto;max-width:100%;object-position:center top}
+  #selection .cast .onstage img[data-extra]{height:96%;width:auto}
+  #selection .cast .speaker,#selection .cast .speaker.longName{
+    left:1.5%;right:auto;bottom:5%;top:auto;transform:none;writing-mode:horizontal-tb;
+    max-width:94%;white-space:normal;overflow-wrap:anywhere;min-height:0;line-height:1.35;
+    padding:.35em .65em;font-size:clamp(13px,3.4vw,17px)
+  }
+  #selection .cast button.speaker:active{transform:scale(.98)}
+  .folio .silhouette img,.visitPage .silhouette img{height:100%;object-position:center top}
+  .script{padding:clamp(12px,1.9vh,22px) 5%;line-height:1.65}
+  .answers{gap:.45em}
+  .answer{padding:.42em .65em}
+  .chamber .routine{min-height:44px}
+}
+@media(orientation:portrait) and (max-height:700px){
+  #selection .cast .speaker,#selection .cast .speaker.longName{font-size:12px;bottom:3%;padding:.28em .65em}
+  .scriptText{margin:.4em 0 .65em}
+}
+@media(prefers-reduced-motion:reduce){#petals{display:none}}
+/* Earlier vertical name tags had a fixed 2.42em width. Natural horizontal
+   nameplates need their full measured width, including longer rank labels. */
+@media(orientation:portrait){
+  #selection .cast .speaker,#selection .cast .speaker.longName{
+    width:max-content;max-width:94%;outline:none;white-space:normal;word-break:normal
+  }
+}

@@ -1,12 +1,12 @@
 // One household, one chance to make trouble each xun. The court's *other*
 // quotas still apply. A completely unseen miss only ties up a slot for today.
-import {caseKey,caseDate,docket,validSerial,readChronicle,keyOwner,annotate,scheduleEcho,openEchoes,echoMorning} from './casebook.js?v=2300'
-import {report} from './retinue.js?v=2300'
-import {prestige} from './rank.js?v=2300'
-import {fineOf} from './traits.js?v=2300'
-import {publicDeed,familyEcho} from './records.js?v=2300'
-import {relation} from './kin.js?v=2300'
-import {roll} from './character.js?v=2300'
+import {caseKey,caseDate,docket,validSerial,readChronicle,keyOwner,annotate,scheduleEcho,openEchoes,echoMorning} from './casebook.js?v=2600'
+import {report} from './retinue.js?v=2600'
+import {prestige} from './rank.js?v=2600'
+import {fineOf} from './traits.js?v=2600'
+import {publicDeed,familyEcho} from './records.js?v=2600'
+import {relation} from './kin.js?v=2600'
+import {roll} from './character.js?v=2600'
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 const int=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b

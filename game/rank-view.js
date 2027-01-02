@@ -1,11 +1,11 @@
-import {attributes} from './character.js?v=2300'
-import {ranks} from './selection.js?v=2300'
-import {fineOf} from './traits.js?v=2300'
-import {officeRequest,courtOptions,favors,waitingList,standingCase,need,seats,payScale,QUEEN,constraint,taskBlock,tasks,coronation,atDesk,awaiting,serviceHint,sealCase,commission} from './rank.js?v=2300'
-import {paths} from './mandates.js?v=2300'
-import {calendar} from './life.js?v=2300'
-import {highlight} from './journal.js?v=2300'
-import {portraitOf} from './palace.js?v=2300'
+import {attributes} from './character.js?v=2600'
+import {ranks} from './selection.js?v=2600'
+import {fineOf} from './traits.js?v=2600'
+import {officeRequest,courtOptions,favors,waitingList,standingCase,need,seats,payScale,QUEEN,constraint,taskBlock,tasks,coronation,atDesk,awaiting,serviceHint,sealCase,commission} from './rank.js?v=2600'
+import {paths} from './mandates.js?v=2600'
+import {calendar} from './life.js?v=2600'
+import {highlight} from './journal.js?v=2600'
+import {portraitOf} from './palace.js?v=2600'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const tag=(s,n)=>'<span>'+s+' <b>'+n+'</b></span>'
@@ -93,7 +93,7 @@ export function rankBook(h,d){
     (block?'':order?'<details><summary>改办例行宫务</summary>'+usual+'</details>':usual)+'</section>'+
     '<details'+(wait?' open':'')+'><summary>六宫名位</summary>'+high+'</details>'+
     '<details><summary>威望收支</summary>'+(notes||'<p class="rankHint">初封时的威望取决于家世与殿选。往后的进退都记在这里。</p>')+'</details>'+
-    '<details><summary>晋降与月例</summary><p>每旬清晨议封。低位有缺先看满望早晚。高位还看本朝风向、各自凭据与候缺时日。禁足时缓议。满望候妃至皇贵妃三旬后，每季可协理，领取津贴。晋封时，近半年办妥的不同差事每类可抵十五点威望，总计不超过协理季数的六倍。</p>'+
+    '<details><summary>晋降与月例</summary><p>每旬清晨议封。低位有缺先看满望早晚。高位还看本朝风向、各自凭据与候缺时日。旧日声名不能替代近期实绩；恩诏余荫会随时间淡去。禁足时缓议。满望候妃至皇贵妃三旬后，每季可协理，领取津贴。晋封时，近半年办妥的不同差事每类可抵十五点威望，总计不超过协理季数的六倍。</p>'+
     '<p>候妃者众时，兼顾协理年资与当季实绩。每季校考近半年宫务、人缘、养育、家门与旧过。在位者若接连两季落后，可能与协理者易位。接到复审消息后，办好当季要务和另一类差事，或有强有力的荐言，都有助于保位。</p>'+
     '<p>宫务、伴驾、御赐、家世、宫龄、太后嘉许、怀孕与生育均可增益。失仪、谗言、失宠和获罪可能损威望。跌到 −12，次晨议降。重罪可直接降位，若下一级已满，顺降到有空缺的位分。降位后六旬内不议晋封。</p>'+
     '<p>皇贵妃入宫满一年，威望满且中宫空缺，可凭帝心 180、太后好感 30 请议。某一途足够突出且两宫无深怨，或逢恩诏，也能破格。两宫看长处，也会听取别处的证言，无须把每一项都做到极致。还要看同侪声望与两宫对答。议后有时另有疑虑，循提示化解，或在皇贵妃任上自初议起历满一年消解旧议。部分朝局还须试理宫务，三旬后有回音。可依两宫所请行事，也可自初议起留任一年半免试。若暂缓，三个月后再议。</p>'+

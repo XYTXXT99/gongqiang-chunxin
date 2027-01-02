@@ -1,13 +1,14 @@
-import {caseKey,caseDate,echoScene,openEchoes,docket} from './casebook.js?v=2300'
-import {caseTitle,clue,inquiryBlock,memory,canSettle,remaining,offers,guarantees,caseSignal} from './inquest.js?v=2300'
-import {lifeRetrospect} from './years.js?v=2300'
-import {portraitOf} from './palace.js?v=2300'
-import {condition} from './lantern.js?v=2300'
-import {highlight} from './journal.js?v=2300'
-import {plots,scenes,drugs,preview,quote,guardReason,errand} from './intrigue.js?v=2300'
-import {defenses} from './judgment.js?v=2300'
-import {householdStaff,cold} from './retinue.js?v=2300'
-import {serviceList} from './service.js?v=2300'
+import {faceCounts,faceIds} from './face-catalog.js?v=2600'
+import {caseKey,caseDate,echoScene,openEchoes,docket} from './casebook.js?v=2600'
+import {caseTitle,clue,inquiryBlock,memory,canSettle,remaining,offers,guarantees,caseSignal} from './inquest.js?v=2600'
+import {lifeRetrospect} from './years.js?v=2600'
+import {portraitOf} from './palace.js?v=2600'
+import {condition} from './lantern.js?v=2600'
+import {highlight} from './journal.js?v=2600'
+import {plots,scenes,drugs,preview,quote,guardReason,errand} from './intrigue.js?v=2600'
+import {defenses} from './judgment.js?v=2600'
+import {householdStaff,cold} from './retinue.js?v=2600'
+import {serviceList} from './service.js?v=2600'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const art=(group,n)=>'assets/portraits/'+group+'/'+String(n).padStart(3,'0')+'.png'
@@ -221,7 +222,7 @@ export function intrigueView(c,h,t){
   }else if(attendant){
     const [lead]=householdStaff(h,d,h.me)
     name=lead?'贴身宫女 · '+lead.name:'当值宫女'
-    src=art('maids',lead?.face||h.seed%30+1)
+    src=art('maids',lead?.face||h.seed%faceCounts.maids+1)
   }else if(target){
     name+=status(d,target.i)
     scene=[scene,3,2][s.scene]

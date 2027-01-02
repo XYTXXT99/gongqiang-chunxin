@@ -1,4 +1,4 @@
-@font-face{font-family:Chunxin;src:url(song.woff?v=2300) format("woff");font-display:swap;font-weight:400 900}
+@font-face{font-family:Chunxin;src:url(song.woff?v=2600) format("woff");font-display:swap;font-weight:400 900}
 :root{
   --ink:#502d25;--accent:#8d3028;--muted:#84604e;--paper:#fff8ec;--shade:#f4e3ce;
   --light:#fff9ef;--gold:#b5824d;--line:#c0986e83;--tint:#b85f3112;--btnText:#fff0c6;

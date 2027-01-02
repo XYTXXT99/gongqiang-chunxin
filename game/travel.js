@@ -1,13 +1,13 @@
-import {callCost,usedCall,callUsed,salutation,decline,titles,rebukeCost} from './visits.js?v=2300'
-import {question} from './visit-tales.js?v=2300'
-import {canPlot} from './inquest.js?v=2300'
-import {COURT} from './lantern.js?v=2300'
-import {courtView} from './night-view.js?v=2300'
-import {places} from './outings.js?v=2300'
-import {household,sceneDate,region,HOME,CITY,LAKE,HILL,points,calls,giftPrice,activityCost} from './life.js?v=2300'
-import {greet,tiers,tier} from './exchanges.js?v=2300'
-import {portraitOf} from './palace.js?v=2300'
-import {highlight} from './journal.js?v=2300'
+import {callCost,usedCall,callUsed,salutation,decline,titles,rebukeCost} from './visits.js?v=2600'
+import {question,visitCost} from './visit-tales.js?v=2600'
+import {canPlot} from './inquest.js?v=2600'
+import {COURT} from './lantern.js?v=2600'
+import {courtView} from './night-view.js?v=2600'
+import {places} from './outings.js?v=2600'
+import {household,sceneDate,region,HOME,CITY,LAKE,HILL,points,calls,giftPrice,teaPrice,activityCost} from './life.js?v=2600'
+import {greet,tiers,tier} from './exchanges.js?v=2600'
+import {portraitOf} from './palace.js?v=2600'
+import {highlight} from './journal.js?v=2600'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const b=(key,label,cls='link',n=0,extra='')=>`<button data-do="${key}" data-v="${n}" class="${cls}" ${extra}>${label}</button>`
@@ -103,15 +103,15 @@ function visit(c,h,t){
     words='<p class="description">'+(phase==='out'?'「真不巧，才刚出了门。'+out+'」':decline(d,h.me,i,invite))+'</p>'
     actions=alternate+b('dismiss','回寝宫','btn main')
   }else if(phase==='met'){
-    const [seat,greeting]=salutation(d,h.me,i,r.nature,invite,greet(r.nature,rel))
+    const [seat,greeting]=salutation(d,h.me,i,r.nature,invite,greet(r.nature,rel,{turn:d.turn,person:i}))
     const q=question(h,d,i),labels=titles(me,peer)||calls
     words='<p class="narration">'+seat+'</p><p class="spoken">「'+esc(greeting)+'」</p>'+
       (q?'<p class="visitorTale">'+esc(q.line)+'</p>':'')
-    const special=q?'<div class="visitOptions">'+q.options.map(([label],k)=>b('storyVisit',esc(label),'choice',k)).join('')+'</div>':''
+    const special=q?'<div class="visitOptions">'+q.options.map((o,k)=>b('storyVisit',esc(o[0])+(visitCost(o)?' · '+visitCost(o)+'两':''),'choice',k,me.silver<visitCost(o)?'disabled':'')).join('')+'</div>':''
     const ordinary='<div class="conversation">'+labels.map((label,j)=>{
       if(j===4&&rel>=0)return ''
       if(j===6&&!canPlot(d,h.me,'minor'))return b('talk','风声已紧','choice reproach',j,'disabled')
-      const price=j===1?giftPrice(own):j===5?8:0
+      const price=j===1?giftPrice(own):j===5?teaPrice(own):0
       const fee=j===6?'<small>威望−'+rebukeCost(me,peer)+'</small>':price?' · '+price+'两':''
       return b('talk',label+fee,'choice'+(j===6?' reproach':''),j,me.silver<price?'disabled':'')
     }).join('')+'</div>'

@@ -1,10 +1,10 @@
-import {serviceList} from './service.js?v=2300'
-import {portraitOf} from './palace.js?v=2300'
-import {fineOf} from './traits.js?v=2300'
-import {highlight} from './journal.js?v=2300'
-import {evenings,waiting,waitingWords,partingNotes,gladTidings,besideYou} from './lantern-lines.js?v=2300'
-import {greetingOf,arts,condition,dateOf,audience,questionOf,nightReply} from './lantern.js?v=2300'
-import {tierOf} from './heart.js?v=2300'
+import {serviceList} from './service.js?v=2600'
+import {portraitOf} from './palace.js?v=2600'
+import {fineOf} from './traits.js?v=2600'
+import {highlight} from './journal.js?v=2600'
+import {evenings,waiting,waitingWords,partingNotes,gladTidings,besideYou} from './lantern-lines.js?v=2600'
+import {greetingOf,arts,condition,dateOf,audience,questionOf,nightReply} from './lantern.js?v=2600'
+import {tierOf} from './heart.js?v=2600'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const three=n=>String(n).padStart(3,'0')
@@ -148,7 +148,7 @@ export function nightView(c,h,t){
     controls=bar(btn(p.confirmed===dateOf(d)?'pulse':'rise',n.companion?'送驾':'继续'))
   }else if(n.stage==='pulse'){
     act='太医请脉'
-    who='太医 · '+contacts[2].name;src='game/art/physician.webp'
+    who='太医 · '+contacts[2].name;src=contacts[2].face===1?'game/art/physician.webp':'assets/portraits/physicians/'+String(contacts[2].face).padStart(3,'0')+'.png'
     bg=scene(7,t.season,true)
     const stage=tierOf(d,h.me)
     text=narration('过了些日子，太医来请平安脉。他换过一只手，又细细诊了片刻，起身向你道喜。')+

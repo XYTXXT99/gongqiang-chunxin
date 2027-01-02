@@ -1,36 +1,36 @@
-import {usedCall,spendCall,callCost,callUsed,readCallKinds,rankWeight,audienceResult,rebukeCost,titles} from './visits.js?v=2300'
-import {restoreTale,decideVisit} from './visit-tales.js?v=2300'
-import {openYears,readYears,decide,takeNotes,canFinish,dueAt} from './chronicle.js?v=2300'
-import {casePause,caseMorning,canPlot,usePlot,npcInquiry} from './inquest.js?v=2300'
-import {faithOf} from './promises.js?v=2300'
-import {attendMother} from './mandates.js?v=2300'
-import {turnFavor,petitionSeat,npcRecommend} from './rank.js?v=2300'
-import {hasBirthday,birthdayAct,birthdayEnd,birthdayMorning,startBirthdays,restoreBirthdays} from './birthday.js?v=2300'
-import {kinBond,openingFamily,syncFamily} from './kin.js?v=2300'
-import {readAdmissions,appendAdmissions,intake} from './intake.js?v=2300'
-import {newSuccession,successionMorning,npcCounsel,restoreSuccession} from './succession.js?v=2300'
-import {weddingMorning,restoreWeddings,weddingBranches} from './weddings.js?v=2300'
-import {beginCourt,ministryMorning,npcPetition,petition,restoreCourt} from './ministry.js?v=2300'
-import {startFestival,festivalMorning,festivalStage,attendFeast,deskAction,npcFestival,closePending,restoreFestival} from './festival.js?v=2300'
-import {buildStaff,restoreStaff,staffStage,staffSceneAction,staffMorning,cold} from './retinue.js?v=2300'
-import {buildService,restoreService,npcService} from './service.js?v=2300'
-import {workAtHome,npcMaid} from './maid.js?v=2300'
-import {startRank,restoreRank,restoreWrits,residence,payScale,prestige,reviewRanks,atDesk,awaiting,accept,initiative,npcTask,task} from './rank.js?v=2300'
-import {record} from './records.js?v=2300'
-import {pregnancyNews} from './bulletins.js?v=2300'
-import {nurseryAct,promptChild,nurseryMorning,npcParent,restoreBook,mendHousehold,offerOpen} from './heirs.js?v=2300'
-import {roll,attributes} from './character.js?v=2300'
-import {fineOf,effectsOf} from './traits.js?v=2300'
-import {results,courtOf,restoreCharacter,ranks} from './selection.js?v=2300'
-import {encounters,response} from './exchanges.js?v=2300'
+import {usedCall,spendCall,callCost,callUsed,readCallKinds,rankWeight,audienceResult,rebukeCost,titles} from './visits.js?v=2600'
+import {restoreTale,decideVisit} from './visit-tales.js?v=2600'
+import {openYears,readYears,decide,takeNotes,canFinish,dueAt} from './chronicle.js?v=2600'
+import {casePause,caseMorning,canPlot,usePlot,npcInquiry} from './inquest.js?v=2600'
+import {faithOf} from './promises.js?v=2600'
+import {attendMother} from './mandates.js?v=2600'
+import {turnFavor,petitionSeat,npcRecommend} from './rank.js?v=2600'
+import {hasBirthday,birthdayAct,birthdayEnd,birthdayMorning,startBirthdays,restoreBirthdays} from './birthday.js?v=2600'
+import {kinBond,openingFamily,syncFamily} from './kin.js?v=2600'
+import {readAdmissions,appendAdmissions,intake} from './intake.js?v=2600'
+import {newSuccession,successionMorning,npcCounsel,restoreSuccession} from './succession.js?v=2600'
+import {weddingMorning,restoreWeddings,weddingBranches} from './weddings.js?v=2600'
+import {beginCourt,ministryMorning,npcPetition,petition,restoreCourt} from './ministry.js?v=2600'
+import {startFestival,festivalMorning,festivalStage,attendFeast,deskAction,npcFestival,closePending,restoreFestival} from './festival.js?v=2600'
+import {buildStaff,restoreStaff,staffStage,staffSceneAction,staffMorning,cold} from './retinue.js?v=2600'
+import {buildService,restoreService,npcService} from './service.js?v=2600'
+import {workAtHome,npcMaid} from './maid.js?v=2600'
+import {startRank,restoreRank,restoreWrits,residence,payScale,prestige,reviewRanks,atDesk,awaiting,accept,initiative,npcTask,task} from './rank.js?v=2600'
+import {record} from './records.js?v=2600'
+import {pregnancyNews} from './bulletins.js?v=2600'
+import {nurseryAct,promptChild,nurseryMorning,npcParent,restoreBook,mendHousehold,offerOpen} from './heirs.js?v=2600'
+import {roll,attributes} from './character.js?v=2600'
+import {fineOf,effectsOf} from './traits.js?v=2600'
+import {results,courtOf,restoreCharacter,ranks} from './selection.js?v=2600'
+import {encounters,response} from './exchanges.js?v=2600'
 
-import {initialFavor,beginNight,continueNight,canRise,restoreNight,restoreFavor,COURT,audience} from './lantern.js?v=2300'
-import {yearSummary,blankPast,restorePast,yearMorning,intention,answer as writeBack} from './years.js?v=2300'
-import {newWalks,restoreWalks,drawStory,rememberStory} from './echoes.js?v=2300'
-import {places} from './outings.js?v=2300'
+import {initialFavor,beginNight,continueNight,canRise,restoreNight,restoreFavor,COURT,audience} from './lantern.js?v=2600'
+import {yearSummary,blankPast,restorePast,yearMorning,intention,answer as writeBack} from './years.js?v=2600'
+import {newWalks,restoreWalks,drawStory,rememberStory} from './echoes.js?v=2600'
+import {places} from './outings.js?v=2600'
 
-import {initialHeart,restoreHeart,restoreRoyal,royalMorning,npcMail,tryGarden,royalAct} from './heart.js?v=2300'
-import {initialMonth,restoreMonth,initialPlots,confined,schemeAction,duskActor,duskPlot,restorePlots,restoreScheme} from './intrigue.js?v=2300'
+import {initialHeart,restoreHeart,restoreRoyal,royalMorning,npcMail,tryGarden,royalAct} from './heart.js?v=2600'
+import {initialMonth,restoreMonth,initialPlots,confined,schemeAction,duskActor,duskPlot,restorePlots,restoreScheme} from './intrigue.js?v=2600'
 
 const pick=a=>a[roll(a.length)]
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi))
@@ -162,7 +162,10 @@ export function begin(c){
   return d
 }
 
-export function giftPrice(r){return Math.max(1,Math.round(6*r.e.purchaseRate))}
+// Rank-specific etiquette is paid only when voluntarily choosing a gift or
+// tea gathering. Junior stipends are protected; everyone sees the same price.
+export function giftPrice(r){return Math.max(1,Math.round((6+Math.max(0,r.level-4))*r.e.purchaseRate))}
+export function teaPrice(r){return 8+Math.max(0,r.level-4)*2}
 function improve(r,state,idx,n){
   const current=fineOf(r.p,state.gains)[idx]
   const add=Math.min(n,999-current)
@@ -232,14 +235,14 @@ const teaLines=['茶留半盏，果然比头一道香。','这茶倒好，下回
 const reproach=['我记住了。劳烦诸位也记得今日这番话。','当着这么多人说这话，可别后悔。','有凭有据，咱们就到御前说去！','我竟不知，你会叫我这样难堪。','你拿我立威，也得瞧瞧时候。']
 function socialize(d,from,to,n){
   const i=from.i,j=to.i,s=d.people[i],t=d.people[j],old=d.links[i][j]
-  const price=n===1?giftPrice(from):n===5?8:0
+  const price=n===1?giftPrice({...from,level:s.office}):n===5?teaPrice({...from,level:s.office}):0
   if(s.silver<price)throw Error('手头的银两不够。')
   if(n===4&&old>=0)throw Error('彼此并无嫌隙。')
   const type=to.nature
   let delta=0,side=''
   if(price){s.silver-=price;side='　银两 −'+price}
   if(n===0)delta=old<0?roll(3)-1:roll(100)<(type===3?80:65)?1:0
-  if(n===1)delta=1+roll(2)+(type===4?1:0)
+  if(n===1)delta=old>=70?roll(2):1+roll(2)+(type===4?1:0)
   if(n===2){
     const art=6+roll(4)
     const gain=improve(from,s,art,roll(3)===0?1:0)
@@ -249,7 +252,7 @@ function socialize(d,from,to,n){
   }
   if(n===3)delta=-2-roll(3)-(type===2?1:0)
   if(n===4)delta=Math.min(-old,1+roll(3))
-  if(n===5)delta=old<0?1+roll(3):5+roll(5)
+  if(n===5)delta=old<0?1+roll(3):old>=75?1+roll(3):old>=45?3+roll(4):5+roll(5)
   if(n===6){
     if(!canPlot(d,i,'minor'))throw Error('本月风声已紧，不宜再当众责难。')
     usePlot(d,i,'minor')
@@ -264,7 +267,7 @@ function socialize(d,from,to,n){
   if(n===1&&s.office<t.office&&old<10)delta=Math.max(1,delta-1)
   if(delta>0)delta=Math.floor(delta*from.e.visitRate+Math.random())
   const actual=change(d,i,j,delta)
-  const quote=n===5?teaLines[type]:n===6?reproach[type]:response(type,old,kinds[n])
+  const quote=n===5?teaLines[type]:n===6?reproach[type]:response(type,old,kinds[n],{turn:d.turn,person:j})
   return {delta:actual,side,quote:audienceResult(s,t,type,n,old,quote)}
 }
 const others=(rows,i)=>rows.filter(r=>r.i!==i)
@@ -296,8 +299,8 @@ function npcAction(h,d,r,busy){
     if(!npcInquiry(h,d,r,record)&&!npcParent(h,d,r,record)&&!npcService(h,d,i))pastime(d,r,s.energy<32?4:roll(4))
     return
   }
-  if(npcInquiry(h,d,r,record)||npcRecommend(h,d,r))return
   const aim=intention(h,d,r)
+  if(npcInquiry(h,d,r,record)||npcRecommend(h,d,r,aim))return
   if(aim==='guard'&&npcService(h,d,i))return
   if(aim==='office'&&npcTask(h,d,r,true))return
   if(aim==='family'&&npcPetition(h,d,r))return
@@ -328,7 +331,7 @@ function npcAction(h,d,r,busy){
       }
       const tension=val<0?21:val>=30?2:[7,11,16,4,14][nature]
       const n=roll(100)<tension?(val<-10&&roll(8)===0&&canPlot(d,i,'minor')?6:3):val<0&&roll(2)===0?4:
-        s.silver>=8&&val>=10&&roll(12)===0?5:s.silver>=giftPrice(r)&&roll(6)===0?1:roll(2)?0:2
+        s.silver>=teaPrice({...r,level:s.office})&&val>=10&&roll(12)===0?5:s.silver>=giftPrice({...r,level:s.office})&&roll(6)===0?1:roll(2)?0:2
 
       socialize(d,r,peer,n)
       if(!d.rumor&&(n>=5||n===3||roll(3)===0)){

@@ -1,4 +1,4 @@
-import {surname} from './clans.js?v=2300'
+import {surname} from './clans.js?v=2600'
 
 export const familyHead=(d,i)=>d.family?.[i]?.father??i
 export const kinName={sister:'同父姊妹',clan:'同宗',marriage:'姻亲'}

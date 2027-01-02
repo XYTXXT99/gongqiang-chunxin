@@ -1,12 +1,12 @@
-import {ageAt,maidDay} from './kin.js?v=2300'
-import {birthdayLabel} from './birthday.js?v=2300'
-import {feast} from './festival.js?v=2300'
-import {staffStage,nextTale,abilities,duties,natures,skills,specialty,coldStory,cold} from './retinue.js?v=2300'
-import {tasksFor} from './maid.js?v=2300'
-import {storyFor} from './maid-tales.js?v=2300'
-import {serviceList} from './service.js?v=2300'
-import {calendar} from './life.js?v=2300'
-import {highlight} from './journal.js?v=2300'
+import {ageAt,maidDay} from './kin.js?v=2600'
+import {birthdayLabel} from './birthday.js?v=2600'
+import {feast} from './festival.js?v=2600'
+import {staffStage,nextTale,abilities,duties,natures,skills,specialty,coldStory,cold} from './retinue.js?v=2600'
+import {tasksFor} from './maid.js?v=2600'
+import {storyFor} from './maid-tales.js?v=2600'
+import {serviceList} from './service.js?v=2600'
+import {calendar} from './life.js?v=2600'
+import {highlight} from './journal.js?v=2600'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const art=(dir,n)=>'assets/portraits/'+dir+'/'+String(n).padStart(3,'0')+'.png'
@@ -111,7 +111,7 @@ export function renderStaff(h,d,t){
       (entries(s.reports,true)||'<p class="attendantNote">尚无消息。喜脉、诞育、旨意和宫中案情，奴婢会来回话。</p>')+back('回寝宫'))
   }
   if(k>=4){
-    const x=officers[k-4],src=k===6?'game/art/physician.webp':art(k===4?'guards':'eunuchs',x.face)
+    const x=officers[k-4],src=k===6?(x.face===1?'game/art/physician.webp':art('physicians',x.face)):art(k===4?'guards':'eunuchs',x.face)
     body+=heading(x.name,[x.nature,x.age+' 岁',birthdayLabel(x.day),'好感 '+x.bond].join(' · '))+
       (x.status?'<p class="dutyActive">'+x.status+'</p>':'')+answer+
       (x.prompt||!answer?line(x.line):'')+resources+actionPairs(x.actions)+back('回寝宫')

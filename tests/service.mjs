@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 const {build}=JSON.parse(readFileSync(new URL('../version.json',import.meta.url)))
+const {faceCounts}=await import('../game/face-catalog.js?v='+build)
 const {serviceList,serviceAct,buildService,restoreService,npcService}=await import('../game/service.js?v='+build)
 const h={me:0,rows:[{p:{}},{p:{}}]}
 const fixture=()=>({turn:0,ap:5,log:[],links:[[0,-15],[-15,0]],staff:{homes:h.rows.map(()=>buildService(()=>.5))},
@@ -42,7 +43,7 @@ assert.throws(()=>serviceAct(h,d,0,2,1),/请过脉/)
 p.doctor=false
 serviceAct(h,d,0,2,1)
 const bad=structuredClone(d)
-bad.staff.homes[0].officers[0].face=31
+bad.staff.homes[0].officers[0].face=faceCounts.guards+1
 assert.throws(()=>restore(bad))
 const rewind=structuredClone(d)
 rewind.staff.homes[0].watch=99
