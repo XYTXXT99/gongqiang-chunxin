@@ -1,5 +1,6 @@
-import {faithOf} from './promises.js?v=2800'
-import {relation} from './kin.js?v=2800'
+import {speechPick} from './dialogue-variety.js?v=2900'
+import {faithOf} from './promises.js?v=2900'
+import {relation} from './kin.js?v=2900'
 
 // 说话人是受访者。行按情谊由低到高排列，列依次为见面、清谈、赠礼、切磋、讥讽、赔礼。
 export const natures=['娴静','伶俐','直爽','温柔','明艳']
@@ -104,8 +105,14 @@ const ordinary=[
 function everyday(nature,value,column,ctx){
   if(!ctx)return row(nature,value)[column]
   const band=value< -9?0:value>=30?2:1
-  const salt=(Math.imul(ctx.turn+11,0x45d9f3b)^Math.imul(ctx.person+7,0x165667b1)^Math.imul(column+1,0x9e3779b1))>>>0
-  return salt%3===0?row(nature,value)[column]:(ordinary[nature]||ordinary[0])[band][column]
+  let salt=(Math.imul(ctx.turn+11,0x45d9f3b)^Math.imul(ctx.person+7,0x165667b1)^Math.imul(column+1,0x9e3779b1)^(ctx.seed||0))>>>0
+  salt=Math.imul(salt^(salt>>>16),0x7feb352d)>>>0
+  salt=Math.imul(salt^(salt>>>15),0x846ca68b)>>>0
+  salt=(salt^(salt>>>16))>>>0
+  const pick=salt%8
+  if(pick===0)return row(nature,value)[column]
+  if(pick===1)return (ordinary[nature]||ordinary[0])[band][column]
+  return speechPick(nature,band,column,salt>>>3)||row(nature,value)[column]
 }
 export function greet(natureIdx,value,ctx){
   return everyday(natureIdx,value,0,ctx)

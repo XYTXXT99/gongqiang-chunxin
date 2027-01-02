@@ -1,3 +1,5 @@
+import {placeStories02} from './place-stories-02.js?v=2900'
+import {placeStories01} from './place-stories-01.js?v=2900'
 // Each thread is local to a place. Record the actual decision, never just the
 // random seed. Indices are appended after the two original incidents.
 const threads=[
@@ -210,19 +212,22 @@ export function expandPlaces(places){
       events.push({text:ending,returns:id,options:[0,1].map(k=>asChoice(ends[(offset+k)%4]))})
     }
   }))
-  for(const {at,when,text,paths} of tales){
+  for(const {at,when,gate,text,paths} of [...tales,...placeStories01,...placeStories02]){
     const events=places[at].events,id=events.length
-    events.push({text,when,opens:true,options:paths.map(([first])=>asChoice(first))})
+    const condition=when||({low:p=>p.office<=3,mid:p=>p.office>=3&&p.office<=6,high:p=>p.office>=6,early:(p,t)=>t<36,late:(p,t)=>t>=108,any:()=>true})[gate]
+    if(id+2>=256)throw Error('地点剧情超过存档编号上限')
+    events.push({text,when:condition,opens:true,options:paths.map(([first])=>asChoice(first))})
     for(const [,reply,a,b] of paths)events.push({text:reply,returns:id,options:[a,b].map(asChoice)})
   }
 }
 
 // Store one loose end per location. A second visit on the same day cannot
 // complete it. The reader and the other households use the same queue.
-export const newWalks=()=>({today:[],pending:[],recent:[]})
+export const newWalks=()=>({today:[],pending:[],recent:[],seen:[]})
 export function restoreWalks(raw,places,turn){
   if(raw==null)return newWalks()
   const {today,pending,recent}=raw
+  const seen=raw.seen===undefined&&Array.isArray(recent)?[...new Set(recent)]:raw.seen
   const site=x=>Number.isInteger(x)&&!!places[x]
   const unique=a=>new Set(a).size===a.length
   if(!Array.isArray(today)||today.length>5||!today.every(site)||
@@ -230,23 +235,27 @@ export function restoreWalks(raw,places,turn){
      !pending.every(a=>Array.isArray(a)&&a.length===3&&site(a[0])&&Number.isInteger(a[1])&&
         places[a[0]].events[a[1]]?.returns!=null&&Number.isInteger(a[2])&&a[2]>=0&&a[2]<=turn+5)||
      !unique(pending.map(a=>a[0]))||!Array.isArray(recent)||recent.length>24||
-     !recent.every(key=>Number.isInteger(key)&&key>=0&&places[key>>8]?.events[key%256]))throw Error('游历旧事有误。')
-  return {today:today.slice(),pending:pending.map(x=>x.slice()),recent:recent.slice()}
+     !recent.every(key=>Number.isInteger(key)&&key>=0&&places[key>>8]?.events[key%256])||!Array.isArray(seen)||seen.length>places.length*256||!unique(seen)||!seen.every(key=>Number.isInteger(key)&&key>=0&&places[key>>8]?.events[key%256]))throw Error('游历旧事有误。')
+  return {today:today.slice(),pending:pending.map(x=>x.slice()),recent:recent.slice(),seen:seen.slice()}
 }
 export function drawStory(places,p,at,turn){
-  const {pending,recent}=p.walksBook
+  const {pending,recent,seen=recent}=p.walksBook
   const next=pending.find(e=>e[0]===at)
   if(next&&turn>=next[2])return next[1]
   const cards=places[at].events.map((e,id)=>({e,id})).filter(({e})=>
     e.returns==null&&(!next||!e.opens)&&(!e.when||e.when(p,turn)))
   const fresh=cards.filter(c=>!recent.includes(at*256+c.id))
-  const deck=fresh.length?fresh:cards
+  const unseen=fresh.filter(c=>!seen.includes(at*256+c.id))
+  const deck=unseen.length?unseen:fresh.length?fresh:cards
   return deck[Math.floor(Math.random()*deck.length)].id
 }
 export function rememberStory(places,p,at,id,n,turn){
   const book=p.walksBook,e=places[at].events[id]
   if(e.returns!=null||e.opens)book.pending=book.pending.filter(a=>a[0]!==at)
   if(e.opens)book.pending.push([at,id+n+1,turn+1+Math.floor(Math.random()*5)])
-  book.recent.push(at*256+id)
+  const seen=book.seen??=(book.recent.slice())
+  const key=at*256+id
+  if(!seen.includes(key))seen.push(key)
+  book.recent.push(key)
   if(book.recent.length>24)book.recent.shift()
 }

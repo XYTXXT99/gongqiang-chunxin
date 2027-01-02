@@ -1,10 +1,11 @@
-import {serviceList} from './service.js?v=2800'
-import {portraitOf} from './palace.js?v=2800'
-import {fineOf} from './traits.js?v=2800'
-import {highlight} from './journal.js?v=2800'
-import {evenings,waiting,waitingWords,partingNotes,gladTidings,besideYou} from './lantern-lines.js?v=2800'
-import {greetingOf,arts,condition,dateOf,audience,questionOf,nightReply} from './lantern.js?v=2800'
-import {tierOf} from './heart.js?v=2800'
+import {romanticMoment,afterOptions} from './romance-night.js?v=2900'
+import {serviceList} from './service.js?v=2900'
+import {portraitOf} from './palace.js?v=2900'
+import {fineOf} from './traits.js?v=2900'
+import {highlight} from './journal.js?v=2900'
+import {evenings,waiting,waitingWords,partingNotes,gladTidings,besideYou} from './lantern-lines.js?v=2900'
+import {greetingOf,arts,condition,dateOf,audience,questionOf,nightReply} from './lantern.js?v=2900'
+import {tierOf} from './heart.js?v=2900'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const three=n=>String(n).padStart(3,'0')
@@ -135,9 +136,11 @@ export function nightView(c,h,t){
       narration(level===7?'他把灯芯剪短了些，屋里只剩下你们两个人。':level>=4?'他挪过灯盏，坐到你身旁，似乎还舍不得走。':'烛芯结了花。剪过灯芯，你想陪他做些什么？')
     controls=`<div class="answers fours nightArts">${arts.map((a,i)=>btn('showArt',`<span>${a}</span>${i<4?'<small>'+v[i+6]+'</small>':''}`,i,'answer')).join('')}</div>`
   }else if(n.stage==='result'){
-    act=n.companion?'灯下相伴':'侍寝已毕'
-    text=n.art===4?narration('你替他续了半盏茶。两人闲说着话，竟听见窗外打了更。'):
+    const romantic=romanticMoment(h,d)
+    act=romantic.title
+    text=n.art===4?narration('你将茶壶放回桌上，让宫人不必再来添茶。屋里渐渐安静。'):
       narration(artNotes[n.art][n.show])+speech(words.art[n.show])
+    text+=narration(esc(romantic.text))+speech(esc(romantic.speech))
     const leave=n.tone===0?'帘子外面来人问时辰，他看了一眼更漏。':partingNotes[level]
     const end=level===7&&n.tone>0?besideYou[h.emperorId]:words.parting[n.tone]
     text+=narration(leave)+speech(end)+
@@ -145,7 +148,9 @@ export function nightView(c,h,t){
       <span>${highlight('皇帝好感 '+mark(n.heartDelta))} · ${p.affection}</span></div>`
     const gift=d.log.find(e=>e.turn===d.turn&&e.kind===4&&(e.text.startsWith('在皇帝面前应对得体，御赐')||e.text.startsWith('御前应对得宜，御赐')))
     if(gift)text+=narration(highlight(gift.text))
-    controls=bar(btn(p.confirmed===dateOf(d)?'pulse':'rise',n.companion?'送驾':'继续'))
+    if(n.after!==undefined){const a=afterOptions(h,d)[n.after];text+=narration(esc(a.after))+speech(esc(a.speech))}
+    controls=(n.after===undefined?'<div class="nightAfter"><small>临别前，你想怎么回应？（可跳过，不额外消耗行动）</small>'+choices('nightAfter',afterOptions(h,d).map(x=>esc(x.label)))+'</div>':'')+
+      bar(btn(p.confirmed===dateOf(d)?'pulse':'rise',n.companion?'送驾':p.confirmed===dateOf(d)?'数日后':'天亮，继续'))
   }else if(n.stage==='pulse'){
     act='太医请脉'
     who='太医 · '+contacts[2].name;src=contacts[2].face===1?'game/art/physician.webp':'assets/portraits/physicians/'+String(contacts[2].face).padStart(3,'0')+'.png'

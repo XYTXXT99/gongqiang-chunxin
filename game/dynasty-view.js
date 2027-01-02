@@ -1,12 +1,12 @@
-import {official} from './elders.js?v=2800'
-import {namedChild} from './lineage.js?v=2800'
-import {birthdayLabel} from './birthday.js?v=2800'
-import {calendar} from './life.js?v=2800'
-import {ageLabel,familyOf} from './heirs.js?v=2800'
-import {heirPortrait} from './heir-art.js?v=2800'
-import {postTitle} from './clans.js?v=2800'
-import {adviceBlock,strategies,wish,familyWord,crownWork,service} from './succession.js?v=2800'
-import {candidates,harmonyLabel,visitBlock,wedBlock,matters} from './weddings.js?v=2800'
+import {official} from './elders.js?v=2900'
+import {namedChild} from './lineage.js?v=2900'
+import {birthdayLabel} from './birthday.js?v=2900'
+import {calendar} from './life.js?v=2900'
+import {ageLabel,familyOf} from './heirs.js?v=2900'
+import {heirPortrait} from './heir-art.js?v=2900'
+import {postTitle} from './clans.js?v=2900'
+import {adviceBlock,strategies,wish,familyWord,crownWork,service} from './succession.js?v=2900'
+import {candidates,harmonyLabel,visitBlock,wedBlock,matters} from './weddings.js?v=2900'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const stamp=t=>calendar(t).stamp

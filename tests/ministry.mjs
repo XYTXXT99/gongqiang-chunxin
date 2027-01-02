@@ -78,10 +78,17 @@ assert.equal(c.life.ap,base.life.ap-1)
 assert.equal(c.life.people[me].energy,base.life.people[me].energy-4)
 assert.throws(()=>send(reload(c),me,0))
 
-// With this seed the first three nights have no choices. Exercise the real clock.
+// Exercise the real clock. Expanded NPC content can introduce a legitimate evening case;
+// resolve its choices before advancing the date instead of assuming no pending event.
 for(let t=1;t<=3;t++){
   act(c,'next')
-  act(c,'rise')
+  for(let k=0;k<12&&c.life.turn<t;k++){
+    const d=c.life,a=d.affair,n=d.night
+    if(a){if(a.stage==='result')act(c,'schemeFinish');else if(a.stage==='plead')act(c,'schemePlead',-1);else act(c,'schemeDefend',0)}
+    else if(n){if(n.stage==='intercept')act(c,'intercept',0);else if(n.stage==='welcome')act(c,'welcome',0);else if(n.stage==='talk')act(c,'talkNight',0);else if(n.stage==='art')act(c,'showArt',4);else if(n.stage==='result'&&d.people[me].confirmed===d.turn)act(c,'pulse');else act(c,'rise')}
+    else if(d.ap)act(c,'next')
+    else assert.fail('unexpected blocked evening')
+  }
   housed(c)
   assert.equal(c.life.turn,t)
   const {court}=reload(c).life

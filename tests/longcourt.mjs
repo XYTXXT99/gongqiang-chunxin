@@ -77,7 +77,8 @@ console.log('PASS 30 different yearly letters, trust, delayed replies and save b
 assert.equal(places.length,14)
 for(const [at,site] of places.entries()){
   const origins=site.events.map((e,id)=>e.opens?id:-1).filter(id=>id>=0)
-  assert.deepEqual(origins,[0,2,3,4,5,7,10,13].includes(at)?[2,5,8,11]:[2,5,8])
+  const legacy=[0,2,3,4,5,7,10,13].includes(at)?[2,5,8,11]:[2,5,8]
+  assert.deepEqual(origins.slice(0,legacy.length),legacy)
   for(const id of origins)for(const n of [0,1]){
     const p={walksBook:newWalks()}
     rememberStory(places,p,at,id,n,40)

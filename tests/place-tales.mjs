@@ -10,6 +10,7 @@ const {act,begin,household,restoreGame}=await mod('life')
 const {newWalks,restoreWalks,rememberStory,drawStory}=await mod('echoes')
 const {places}=await mod('outings')
 const sites=[0,2,3,4,5,7,10,13],id=11
+const legacyPlaces=places.map((p,i)=>({...p,events:p.events.slice(0,sites.includes(i)?14:11)}))
 const copy=x=>JSON.parse(JSON.stringify(x))
 const reload=c=>restoreGame(copy(c))
 let seed=100
@@ -32,7 +33,7 @@ const player=c=>c.life.people[me]
 const lines=new Set()
 let resolved=0
 for(const at of sites){
-  const events=places[at].events
+  const events=legacyPlaces[at].events
   const seen=[0,1,2,5,8].map(i=>at*256+i)
   assert.equal(events.length,14)
   assert(events[id].opens)
@@ -40,17 +41,17 @@ for(const at of sites){
   for(const office of [0,4,5,8,9])for(const turn of [0,35,36,80]){
     const p={office,rankTurn:0,walksBook:{...newWalks(),recent:seen.slice()}}
     const eligible=at===0?office<5:at===3?turn<36:at===4?office>=5:at!==13||turn>=36&&office<9
-    assert.equal(drawStory(places,p,at,turn)===id,eligible)
+    assert.equal(drawStory(legacyPlaces,p,at,turn)===id,eligible)
     if(!eligible)continue
     for(const n of [0,1]){
       const q=copy(p)
       rememberStory(places,q,at,id,n,turn)
-      q.walksBook=restoreWalks(copy(q.walksBook),places,turn)
-      assert(drawStory(places,q,at,turn)<2)
+      q.walksBook=restoreWalks(copy(q.walksBook),legacyPlaces,turn)
+      assert(drawStory(legacyPlaces,q,at,turn)<2)
       // A promotion, demotion or anniversary cannot retract a promised ending.
       q.office=office<5?9:0
       q.rankTurn=turn+4
-      assert.equal(drawStory(places,q,at,turn+36),id+1+n)
+      assert.equal(drawStory(legacyPlaces,q,at,turn+36),id+1+n)
     }
   }
   for(const e of events.slice(id)){

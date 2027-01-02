@@ -1,4 +1,4 @@
-import { positives, hiddenTraits, rollHidden, assignConsortTraits, fitChoices, ordinaryCount, traitLimit, familyTrait } from './traits.js?v=2800'
+import { positives, hiddenTraits, rollHidden, assignConsortTraits, fitChoices, ordinaryCount, traitLimit, familyTrait } from './traits.js?v=2900'
 export const portraits = '海棠照水 金铃逐风 春山初见 霁月流光 紫藤晚照 丹阙惊鸿 杏雨初晴 沧海明珠 墨竹疏影 绛雪凝香 锦绣春庭 紫云流霞 晴岚映雪 玉兰含露 青荷清影 绯袖花间 春桃拂面 碧水凝眸 兰芷书香 桂月金枝 夜雨听琴 朱华映日 青玉如烟 杏花微雨 绛纱流光 月华清梦 素梅映雪 紫薇照影 桃夭映水 翠微含芳 丹霞凝雪 碧荷清韵 红梅照夜 霓裳浅笑 莲华如梦 松烟疏影 金桂含香 云水流光 琥珀晚晴 紫陌清歌 冰月凝霜 芙蓉照影 绛珠清艳 青竹书梦 蜜桃春晓 藕香月影 锦霞绮梦 暮蓝凝芳 兰风清夜 海棠晚晴'.split(' ')
 export const playerFaceCount=portraits.length
 export const attributes = '体质 容貌 气质 魅力 心计 福缘 音律 舞艺 才学 刺绣'.split(' ')

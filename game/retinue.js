@@ -1,6 +1,6 @@
-import {faceCounts,faceIds} from './face-catalog.js?v=2800'
-import {extraTale,readThread} from './maid-tales.js?v=2800'
-import {record} from './records.js?v=2800'
+import {faceCounts,faceIds} from './face-catalog.js?v=2900'
+import {extraTale,readThread} from './maid-tales.js?v=2900'
+import {record} from './records.js?v=2900'
 
 export const duties=['贴身宫女','大宫女','小宫女','杂役宫女']
 export const natures=['稳重','伶俐','爽直','温厚','谨慎','要强']

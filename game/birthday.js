@@ -1,11 +1,11 @@
-import {namedChild} from './lineage.js?v=2800'
-import {ranks} from './selection.js?v=2800'
-import {response} from './exchanges.js?v=2800'
-import {QUEEN,prestige} from './rank.js?v=2800'
-import {moveHeart} from './heart.js?v=2800'
-import {cold} from './retinue.js?v=2800'
-import {record,publicDeed} from './records.js?v=2800'
-import {relation} from './kin.js?v=2800'
+import {namedChild} from './lineage.js?v=2900'
+import {ranks} from './selection.js?v=2900'
+import {response} from './exchanges.js?v=2900'
+import {QUEEN,prestige} from './rank.js?v=2900'
+import {moveHeart} from './heart.js?v=2900'
+import {cold} from './retinue.js?v=2900'
+import {record,publicDeed} from './records.js?v=2900'
+import {relation} from './kin.js?v=2900'
 
 const int=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b
 const on=t=>(t+6)%36
@@ -176,7 +176,7 @@ function visit(h,d,i,invited,guest=h.me){
     '送请帖的人特意多说了一句，花厅上首给你留了位置。'][t]
   const greeting=['小厨房往她住处送了寿面。宫人问你可有东西要一同捎去。','她宫里有人来讨花笺，说要裁成寿签。你的案上还有几张，正好写贺词。',
     '内府往她宫里送去一架百寿灯。贺礼在门口排起了长队。'][t]
-  const token=invited?'她展开绣帕，轻声道：「'+response(h.rows[i].nature,link,'gift')+'」':'晚间有人送来一包花茶，说是她的回礼。'
+  const token=invited?'她展开绣帕，轻声道：「'+response(h.rows[i].nature,link,'gift',{turn:d.turn,person:i,seed:h.seed})+'」':'晚间有人送来一包花茶，说是她的回礼。'
   const warm=kin==='sister'?'她挪开别人的凳子，靠着你说起家里给你们做寿的旧事。':
     link>=60?'她迎到门外来，握着你的手不肯放。「你来，我这生辰才算过了。」':'她把最爱的一样点心分了一半给你。'
   return [invited?title:'遥寄寿帖',invited?invite:greeting,[

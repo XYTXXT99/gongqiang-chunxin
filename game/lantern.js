@@ -1,10 +1,12 @@
-import {canPlot,usePlot} from './inquest.js?v=2800'
-import {standing,prestige,grant} from './rank.js?v=2800'
-import {fineOf,pregnancyChance} from './traits.js?v=2800'
-import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered,afterhours} from './lantern-lines.js?v=2800'
-import {tierOf,moveHeart} from './heart.js?v=2800'
-import {ageAt} from './kin.js?v=2800'
-import {birthdayOf} from './birthday.js?v=2800'
+import {selectedRoyalQuestion,royalDialogueId,royalDialogueCount,expandedReply} from './royal-dialogue.js?v=2900'
+import {afterOptions} from './romance-night.js?v=2900'
+import {canPlot,usePlot} from './inquest.js?v=2900'
+import {standing,prestige,grant} from './rank.js?v=2900'
+import {fineOf,pregnancyChance} from './traits.js?v=2900'
+import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered,afterhours} from './lantern-lines.js?v=2900'
+import {tierOf,moveHeart} from './heart.js?v=2900'
+import {ageAt} from './kin.js?v=2900'
+import {birthdayOf} from './birthday.js?v=2900'
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v))
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b
@@ -87,6 +89,7 @@ function rankSubject(h,d,n){
 }
 export const questionOf=(h,d)=>{
   if(d.night?.topic)return afterhours[d.night.topic]
+  if(d.night?.dialogue!==undefined){const q=selectedRoyalQuestion(h.emperorId,d.night.dialogue);if(q)return q}
   // Remember the stage as it was on arrival. A reply may itself change it.
   // The -1 sentinel keeps an unfinished pre-0.8 conversation on its old question.
   const stage=d.night?.bond??-1,coin=draw(h,d,14)
@@ -104,7 +107,7 @@ export const greetingOf=stage=>stage===7?
   ['替他收好外衣，坐下来分一盏茶','轻敲三下门环，应他的暗号','握住他的手，等他先开口']:
   stage>=4?['接过披风，替他斟上常喝的茶','笑问他今日怎么来得这样迟','把软枕垫在他身后，陪他歇一歇']:welcomes
 const manner=[0,4,3]
-export const arts=['抚琴','起舞','吟诗','呈绣','添茶闲叙']
+export const arts=['抚琴','跳舞','吟诗','赏绣','相伴歇息']
 export const favoredArt=[1,2,3,0,1,2]
 const grade=v=>v<-.55?0:v>.6?2:1
 export const initialFavor=r=>({
@@ -200,6 +203,7 @@ export const replyGrade=(h,d)=>grade(behavior(h,d,h.rows[d.night.target],d.night
 export function nightReply(h,d,rank=replyGrade(h,d)){
   const option=questionOf(h,d).options[d.night.answer]
   if(option.tones)return option.tones[rank]
+  if(d.night.dialogue!==undefined&&!d.night.topic)return expandedReply(h.emperorId,option,rank)
   return rank===2&&option.echo?option.echo:evenings[h.emperorId].reply[rank]
 }
 function perform(h,d,r,art){
@@ -315,6 +319,7 @@ function proceed(h,d,record){
   n.bond=tierOf(d,n.target)
   const topic=subject(h,d,n)||rankSubject(h,d,n)
   if(topic)n.topic=topic
+  else if(!condition(d,d.people[n.target]).pregnant&&draw(h,d,61)<.78)n.dialogue=royalDialogueId(n.bond,draw(h,d,62))
   if(n.target!==h.me){
     Object.assign(n,npcChoices(h,d,h.rows[n.target]))
     settle(h,d,record)
@@ -332,6 +337,10 @@ export function continueNight(h,d,action,v,record){
     n.answer=v;n.stage='art'
   }else if(n.stage==='art'&&action==='showArt'&&int(v,0,4)){
     n.art=v;settle(h,d,record)
+  }else if(n.stage==='result'&&action==='nightAfter'&&n.after===undefined&&int(v,0,2)){
+    n.after=v
+    const q=afterOptions(h,d)[v]
+    record(d,'临别前 · '+q.label+'。'+q.after+' 皇帝：「'+q.speech+'」',4)
   }else if(n.stage==='result'&&action==='pulse'&&d.people[h.me].confirmed===dateOf(d)){
     n.stage='pulse'
     const delta=prestige(d,h.me,14,'诊得喜脉')
@@ -372,11 +381,13 @@ export function restoreNight(d,n,me){
   }else if(n.first<0||n.target<0||n.rival===n.first||
     (n.target!==n.first&&n.target!==n.rival)||(n.target===me)!==(n.stage!=='away'))fail()
   if(n.rival===me&&n.stage!=='intercept'&&d.schemeMonth.minor<1)fail()
+  if(n.dialogue!==undefined&&(!int(n.dialogue,0,royalDialogueCount-1)||n.topic||['intercept','alone'].includes(n.stage)))fail()
+  if(n.after!==undefined&&(!int(n.after,0,2)||!['result','pulse'].includes(n.stage)||n.target!==me))fail()
   if(n.topic!==undefined&&(typeof n.topic!=='string'||!Object.hasOwn(afterhours,n.topic)||
     n.stage==='intercept'||n.stage==='alone'))fail()
   if([n.welcome,n.answer,n.art].some((v,i)=>i<steps[n.stage]?!int(v,0,i===2?4:2):v!==-1))fail()
   if(n.stage==='pulse'&&d.people[me].confirmed!==dateOf(d))fail()
   const {stage,target,first,rival,welcome,answer,art,show,tone,delta,companion,bond=-1,heartDelta=0}=n
   if(!int(bond,-1,7)||!int(heartDelta,-14,32)||steps[stage]<3&&heartDelta!==0)fail()
-  return {stage,target,first,rival,welcome,answer,art,show,tone,delta,companion,bond,heartDelta,...(n.topic?{topic:n.topic}:{})}
+  return {stage,target,first,rival,welcome,answer,art,show,tone,delta,companion,bond,heartDelta,...(n.topic?{topic:n.topic}:{}),...(n.dialogue!==undefined?{dialogue:n.dialogue}:{}),...(n.after!==undefined?{after:n.after}:{})}
 }

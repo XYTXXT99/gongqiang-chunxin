@@ -9,7 +9,7 @@ const {begin,household}=await mod('life')
 const {newChild}=await mod('heirs')
 const {prestige}=await mod('rank')
 const {record}=await mod('records')
-const {question,restoreTale,decideVisit,visitCost,taleCount,legacyTaleCount}=await mod('visit-tales')
+const {question,restoreTale,decideVisit,visitCost,taleCount,legacyTaleCount,originalTaleCount}=await mod('visit-tales')
 const {threads,motives,rootIds,followups,followupIds}=await mod('late-letters')
 const {nextLetter,extraLetterEligible}=await mod('years')
 const {greet,response}=await mod('exchanges')
@@ -24,6 +24,9 @@ const copy=structuredClone
 const change=(d,a,b,n)=>{
  const old=d.links[a][b];d.links[a][b]=d.links[b][a]=Math.min(100,Math.max(-100,old+n));return d.links[a][b]-old
 }
+const {visitStories01}=await mod('visit-stories-01')
+const {visitStories02}=await mod('visit-stories-02')
+const extended=[...visitStories01,...visitStories02]
 let tested=0
 for(let id=legacyTaleCount;id<taleCount;id++){
  let selected
@@ -33,7 +36,7 @@ for(let id=legacyTaleCount;id<taleCount;id++){
  for(const gap of [-1,0,1]){
   d.people[i].office=2+gap
   for(let hseed=0;hseed<1000;hseed++){
-   const h={...original,seed:hseed}
+   const h={...original,seed:hseed,rows:original.rows.map((r,k)=>k===j&&id>=originalTaleCount?{...r,nature:extended[id-originalTaleCount].nature}:r)}
    if(question(h,d,j)?.id===id){selected={h,state:copy(d)};break}
   }
   if(selected)break
@@ -65,8 +68,8 @@ for(let id=legacyTaleCount;id<taleCount;id++){
   tested++
  }
 }
-assert.equal(tested,96)
-console.log('PASS 12 evolving arcs, 96 complete choice paths, persistent stage dates, one-time cost and ending')
+assert.equal(tested,(taleCount-legacyTaleCount)*8)
+console.log('PASS all evolving arcs and complete choice paths, persistent stage dates, one-time cost and ending')
 const d=copy(c.life);d.turn=720
 d.links[i][j]=d.links[j][i]=40
 d.people[j].office=2
