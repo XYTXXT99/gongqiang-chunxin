@@ -77,9 +77,9 @@ function run(id,mode,years=10){
   }
   if(d.night){
     if(d.night.stage==='intercept')go('intercept',0)
-    else if(d.night.stage==='welcome'){
-      go('welcome',0);go('talkNight',0);go('showArt',top)
-    }else if(!canRise(h,d))go('pulse')
+    else if(d.night.stage==='welcome')go('welcome',0)
+    else if(d.night.stage==='talk')go('talkNight',0)
+    else if(d.night.stage==='art')go('showArt',d.night.episode?0:top)else if(!canRise(h,d))go('pulse')
     else go('rise')
     continue
   }

@@ -16,26 +16,26 @@
   <link rel="preload" href="game/art/cover.webp" media="(orientation:landscape)" as="image">
   <link rel="preload" href="game/art/cover-tall.webp" media="(orientation:portrait)" as="image">
   <link rel="preload" href="game/art/brand.webp" as="image">
-  <link rel="preload" href="game/song.woff?v=3000" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="game/style.css?v=3000">
-  <link rel="stylesheet" href="game/palace.css?v=3000">
-  <link rel="stylesheet" href="game/chamber.css?v=3000">
-  <link rel="stylesheet" href="game/journal.css?v=3000">
-  <link rel="stylesheet" href="game/travel.css?v=3000">
-  <link rel="stylesheet" href="game/alignment.css?v=3000">
-  <link rel="stylesheet" href="game/lamps.css?v=3000">
-  <link rel="stylesheet" href="game/intrigue.css?v=3000">
-  <link rel="stylesheet" href="game/heirs.css?v=3000">
-  <link rel="stylesheet" href="game/dynasty.css?v=3000">
-  <link rel="stylesheet" href="game/rank.css?v=3000">
-  <link rel="stylesheet" href="game/staff.css?v=3000">
-  <link rel="stylesheet" href="game/festival.css?v=3000">
-  <link rel="stylesheet" href="game/ministry.css?v=3000">
-  <link rel="stylesheet" href="game/lady.css?v=3000">
-  <link rel="stylesheet" href="game/birthday.css?v=3000">
-  <link rel="stylesheet" href="game/album.css?v=3000">
-  <link rel="stylesheet" href="game/portrait.css?v=3000">
-  <link rel="stylesheet" href="game/editorial.css?v=3000">
+  <link rel="preload" href="game/song.woff?v=3100" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="game/style.css?v=3100">
+  <link rel="stylesheet" href="game/palace.css?v=3100">
+  <link rel="stylesheet" href="game/chamber.css?v=3100">
+  <link rel="stylesheet" href="game/journal.css?v=3100">
+  <link rel="stylesheet" href="game/travel.css?v=3100">
+  <link rel="stylesheet" href="game/alignment.css?v=3100">
+  <link rel="stylesheet" href="game/lamps.css?v=3100">
+  <link rel="stylesheet" href="game/intrigue.css?v=3100">
+  <link rel="stylesheet" href="game/heirs.css?v=3100">
+  <link rel="stylesheet" href="game/dynasty.css?v=3100">
+  <link rel="stylesheet" href="game/rank.css?v=3100">
+  <link rel="stylesheet" href="game/staff.css?v=3100">
+  <link rel="stylesheet" href="game/festival.css?v=3100">
+  <link rel="stylesheet" href="game/ministry.css?v=3100">
+  <link rel="stylesheet" href="game/lady.css?v=3100">
+  <link rel="stylesheet" href="game/birthday.css?v=3100">
+  <link rel="stylesheet" href="game/album.css?v=3100">
+  <link rel="stylesheet" href="game/portrait.css?v=3100">
+  <link rel="stylesheet" href="game/editorial.css?v=3100">
 </head>
 <body>
   <main id="stage">
@@ -129,7 +129,7 @@
       screen.src=gameURL.href
       document.body.replaceChildren(screen)
     } else {
-      import('./game/app.js?v=3000').catch(()=>{
+      import('./game/app.js?v=3100').catch(()=>{
         const status=document.getElementById('bootStatus')
         status.textContent='游戏加载失败，请检查网络。'
         const retry=document.createElement('button');retry.textContent='重新加载';retry.className='btn sub';retry.addEventListener('click',()=>location.reload());status.after(retry)

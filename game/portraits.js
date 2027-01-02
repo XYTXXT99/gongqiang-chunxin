@@ -1,5 +1,5 @@
-import {polishRendered} from './prose.js?v=3000'
-import {baseFaces,isNewFace} from './face-catalog.js?v=3000'
+import {polishRendered} from './prose.js?v=3100'
+import {baseFaces,isNewFace} from './face-catalog.js?v=3100'
 // One small contact sheet per role. The large portrait is upgraded only if its
 // original element is still on screen, even when the player taps several names.
 const folder='game/art/faces/'

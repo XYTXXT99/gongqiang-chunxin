@@ -1,4 +1,4 @@
-import {fineOf} from './traits.js?v=3000'
+import {fineOf} from './traits.js?v=3100'
 
 // The saved scene points to a place, a moment in the relationship and a
 // variant. Nothing in the dialogue consumes a random draw on a re-render.

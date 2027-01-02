@@ -229,12 +229,12 @@ function run(king, length) {
     }
     bump(night, d.night.stage)
     if (d.night.rival >= 0) bump(night, d.night.target === d.night.rival ? 'win' : 'loss')
-    if (d.night.stage === 'welcome') {
+    if (['welcome','talk'].includes(d.night.stage)) {
       const visitsBefore = p().visits,
         prior = condition(d, p())
-      go('welcome', roll(3))
-      go('talkNight', roll(3))
-      go('showArt', roll(5))
+      if(d.night.stage==='welcome')go('welcome', roll(3))
+      go('talkNight', roll(c.life.night.episode?.first!==undefined?2:3))
+      if(c.life.night.stage==='art')go('showArt', roll(c.life.night.episode?2:5))
       assert.equal(p().visits - visitsBefore, prior.pregnant ? 0 : 1)
       if (!canRise(h, c.life)) {
         bump(night, 'pulse')

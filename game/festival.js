@@ -1,12 +1,12 @@
-import {birthdayOf} from './birthday.js?v=3000'
-import {festivals,program} from './festival-tales.js?v=3000'
-import {styles,tributeResult,preferredStyle} from './tribute.js?v=3000'
-import {fineOf} from './traits.js?v=3000'
-import {favoredArt} from './lantern.js?v=3000'
-import {moveHeart} from './heart.js?v=3000'
-import {prestige,atDesk,initiative} from './rank.js?v=3000'
-import {record,publicDeed,familyEcho} from './records.js?v=3000'
-import {report,staffStage} from './retinue.js?v=3000'
+import {birthdayOf} from './birthday.js?v=3100'
+import {festivals,program} from './festival-tales.js?v=3100'
+import {styles,tributeResult,preferredStyle} from './tribute.js?v=3100'
+import {fineOf} from './traits.js?v=3100'
+import {favoredArt} from './lantern.js?v=3100'
+import {moveHeart} from './heart.js?v=3100'
+import {prestige,atDesk,initiative} from './rank.js?v=3100'
+import {record,publicDeed,familyEcho} from './records.js?v=3100'
+import {report,staffStage} from './retinue.js?v=3100'
 
 export const office=11
 export const artNames=['音律','舞艺','才学','刺绣']

@@ -110,7 +110,7 @@ export const childTitle=k=>k.boy?'皇子':'公主'
 export function birthScene(h,d,i,child,tier){
   const k=h.emperorId
   const used=new Set(d.children.filter(b=>b!==child).map(b=>b.name))
-  const start=(h.seed+child.born+i*5)>>>0
+  const start=(h.seed+child.born+i*5+(child.birthOrder??0)*17)>>>0
   const names=[]
   for(let j=0;j<petNames.length&&names.length<3;j++){
     const candidate=petNames[(start+j)%petNames.length]
@@ -119,11 +119,12 @@ export function birthScene(h,d,i,child,tier){
   for(let j=1;names.length<3;j++)if(!used.has('阿'+j))names.push('阿'+j)
   const greeting=tier>=3?'\n「'+parentLines[k]+'」':tier===2?'\n随礼还捎了句话。「'+['朕挑的，可还喜欢？','夜间不必来谢恩。','叫她安心歇着。','听着像檐下的风铃。','等大些，朕教孩子骑马。','这几日的请安一起免了。'][k]+'」':''
   const favored=names[2]
-  const title=childTitle(child)
-  return {title:'初闻啼声',text:'平安诞下一位'+title+'，须静养三旬。\n'+news[tier]+greeting,
+  const title=childTitle(child),extra=(child.birthOrder??0)>0,count=child.litter??1
+  return {title:count>1?(count===2?'双胞胎':'三胞胎')+' · 第'+((child.birthOrder??0)+1)+'位孩子':'初闻啼声',
+    text:(count>1?'这次平安诞下'+count+'位皇嗣。眼前是其中第'+((child.birthOrder??0)+1)+'位'+title+'，请为孩子取乳名。':'平安诞下一位'+title+'，须静养三旬。')+'\n'+(extra?'宫女将这个孩子抱到你身边。分娩的赏赐已统一记下，取名不会重复增加好感或威望。':news[tier]+greeting),
     choices:[
-      {...option('唤作「'+names[0]+'」，盼平安长大','你轻声唤了两遍，孩子攥住了你的手指。',6),name:names[0]},
-      {...option('唤作「'+names[1]+'」，记下今日','你把乳名写在新裁的小衣里襟。'+(tier>=4?'他低声念了一遍，也笑了。':''),7),name:names[1]},
-      {...option('请皇帝赐一个乳名',(tier>=3?'他低头想了想，轻声道':'后来，内侍捎回了两个字。')+'「'+favored+'」',tier>=3?11:4),name:favored}
+      {...option('唤作「'+names[0]+'」，盼平安长大','你轻声唤了两遍，孩子攥住了你的手指。',extra?0:6),name:names[0]},
+      {...option('唤作「'+names[1]+'」，记下今日','你把乳名写在新裁的小衣里襟。'+(tier>=4?'他低声念了一遍，也笑了。':''),extra?0:7),name:names[1]},
+      {...option('请皇帝赐一个乳名',(tier>=3?'他低头想了想，轻声道':'后来，内侍捎回了两个字。')+'「'+favored+'」',extra?0:tier>=3?11:4),name:favored}
     ]}
 }

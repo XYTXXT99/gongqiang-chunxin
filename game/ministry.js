@@ -1,12 +1,12 @@
-import {official,handDown,restoreOfficial} from './elders.js?v=3000'
-import {buildClans,postTitle} from './clans.js?v=3000'
-import {familyHead,relation,syncFamily} from './kin.js?v=3000'
-import {COURT} from './lantern.js?v=3000'
-import {prestige} from './rank.js?v=3000'
-import {moveHeart} from './heart.js?v=3000'
-import {fineOf} from './traits.js?v=3000'
-import {record,publicDeed,familyEcho} from './records.js?v=3000'
-import {report} from './retinue.js?v=3000'
+import {official,handDown,restoreOfficial} from './elders.js?v=3100'
+import {buildClans,postTitle} from './clans.js?v=3100'
+import {familyHead,relation,syncFamily} from './kin.js?v=3100'
+import {COURT} from './lantern.js?v=3100'
+import {prestige} from './rank.js?v=3100'
+import {moveHeart} from './heart.js?v=3100'
+import {fineOf} from './traits.js?v=3100'
+import {record,publicDeed,familyEcho} from './records.js?v=3100'
+import {report} from './retinue.js?v=3100'
 
 const bound=(n,lo=0,hi=100)=>Math.max(lo,Math.min(hi,n))
 const int=(x,lo,hi)=>Number.isInteger(x)&&x>=lo&&x<=hi

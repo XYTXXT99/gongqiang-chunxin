@@ -1,10 +1,10 @@
-import {faithOf} from './promises.js?v=3000'
-import {memory,callOath,guarantees} from './inquest.js?v=3000'
-import {moveHeart} from './heart.js?v=3000'
-import {fineOf} from './traits.js?v=3000'
-import {prestige,standing,lower} from './rank.js?v=3000'
-import {householdStaff,exile} from './retinue.js?v=3000'
-import {relation} from './kin.js?v=3000'
+import {faithOf} from './promises.js?v=3100'
+import {memory,callOath,guarantees} from './inquest.js?v=3100'
+import {moveHeart} from './heart.js?v=3100'
+import {fineOf} from './traits.js?v=3100'
+import {prestige,standing,lower} from './rank.js?v=3100'
+import {householdStaff,exile} from './retinue.js?v=3100'
+import {relation} from './kin.js?v=3100'
 
 // 按 audience.js 中的皇帝次序。看不看得出、看出来后肯不肯护短、
 // 真要问罪时罚得多重，分开判断。口谕分别对应存疑、偏护、问罪。

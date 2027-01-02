@@ -1,11 +1,11 @@
-import {chronicleStories,extraChronicle} from './chronicle-stories.js?v=3000'
+import {chronicleStories,extraChronicle} from './chronicle-stories.js?v=3100'
 // The chronicle is part of this playthrough. No cross-game unlock is required.
 // Personal history is captured at the transition itself, not inferred from journal prose.
-import {ranks} from './selection.js?v=3000'
-import {familyHead} from './kin.js?v=3000'
-import {namedChild} from './lineage.js?v=3000'
-import {prestige} from './rank.js?v=3000'
-import {record} from './records.js?v=3000'
+import {ranks} from './selection.js?v=3100'
+import {familyHead} from './kin.js?v=3100'
+import {namedChild} from './lineage.js?v=3100'
+import {prestige} from './rank.js?v=3100'
+import {record} from './records.js?v=3100'
 
 const clamp=(a,l,r)=>Math.max(l,Math.min(r,a))
 const int=(a,l,r)=>Number.isSafeInteger(a)&&a>=l&&a<=r

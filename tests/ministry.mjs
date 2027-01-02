@@ -85,7 +85,7 @@ for(let t=1;t<=3;t++){
   for(let k=0;k<12&&c.life.turn<t;k++){
     const d=c.life,a=d.affair,n=d.night
     if(a){if(a.stage==='result')act(c,'schemeFinish');else if(a.stage==='plead')act(c,'schemePlead',-1);else act(c,'schemeDefend',0)}
-    else if(n){if(n.stage==='intercept')act(c,'intercept',0);else if(n.stage==='welcome')act(c,'welcome',0);else if(n.stage==='talk')act(c,'talkNight',0);else if(n.stage==='art')act(c,'showArt',4);else if(n.stage==='result'&&d.people[me].confirmed===d.turn)act(c,'pulse');else act(c,'rise')}
+    else if(n){if(n.stage==='intercept')act(c,'intercept',0);else if(n.stage==='welcome')act(c,'welcome',0);else if(n.stage==='talk')act(c,'talkNight',0);else if(n.stage==='art')act(c,'showArt',n.episode?0:4);else if(n.stage==='result'&&d.people[me].confirmed===d.turn)act(c,'pulse');else act(c,'rise')}
     else if(d.ap)act(c,'next')
     else assert.fail('unexpected blocked evening')
   }

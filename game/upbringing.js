@@ -1,4 +1,4 @@
-import {fineOf} from './traits.js?v=3000'
+import {fineOf} from './traits.js?v=3100'
 
 export const statNames=['体魄','容貌','才学','武艺','风仪','心智']
 export const natures=['沉静','伶俐','果敢','温厚','活泼']
@@ -24,12 +24,20 @@ function stream(seed,turn,salt){
   }
 }
 const pick=(random,xs)=>xs[Math.floor(random()*xs.length)]
-const familySeed=(h,k)=>(h.seed^Math.imul(k.born+1,0x9e3779b1)^Math.imul(k.mother+1,0x27d4eb2d))>>>0
+const familySeed=(h,k)=>(h.seed^Math.imul(k.born+1,0x9e3779b1)^Math.imul(k.mother+1,0x27d4eb2d)^Math.imul(k.birthOrder??0,0x85ebca6b))>>>0
 function familyFace(h,k){
   const r=h.rows[k.mother]
   const maternal=((r.entry.face||r.p.face)-1)%4,paternal=(h.world.emperor.face-1)%4
-  const rand=stream(familySeed(h,k),0,1),side=rand()
-  const face=side<.41?maternal:side<.82?paternal:Math.floor(rand()*4)
+  // Preserve the original face of singletons and the first child of a
+  // multiple birth. The next siblings have distinct face slots and seeds.
+  const used=new Set()
+  let face
+  for(let order=0;order<=(k.birthOrder??0);order++){
+    const rand=stream(familySeed(h,{...k,birthOrder:order}),0,1),side=rand()
+    face=side<.41?maternal:side<.82?paternal:Math.floor(rand()*4)
+    while(used.has(face))face=(face+1)%4
+    used.add(face)
+  }
   return {face,maternal,paternal}
 }
 export function likeness(h,k){

@@ -1,12 +1,13 @@
-import {selectedRoyalQuestion,royalDialogueId,takeRoyalQuestion,restoreRoyalQuestions,royalDialogueCount,expandedReply} from './royal-dialogue.js?v=3000'
-import {afterOptions} from './romance-night.js?v=3000'
-import {canPlot,usePlot} from './inquest.js?v=3000'
-import {standing,prestige,grant} from './rank.js?v=3000'
-import {fineOf,pregnancyChance} from './traits.js?v=3000'
-import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered,afterhours} from './lantern-lines.js?v=3000'
-import {tierOf,moveHeart} from './heart.js?v=3000'
-import {ageAt} from './kin.js?v=3000'
-import {birthdayOf} from './birthday.js?v=3000'
+import {pickEpisode,startEpisode,finishEpisode,question,branchOf,outcome,isFollow,restoreEpisode,restoreEpisodeBook} from './royal-episodes.js?v=3100'
+import {selectedRoyalQuestion,royalDialogueId,takeRoyalQuestion,restoreRoyalQuestions,royalDialogueCount,expandedReply} from './royal-dialogue.js?v=3100'
+import {afterOptions} from './romance-night.js?v=3100'
+import {canPlot,usePlot} from './inquest.js?v=3100'
+import {standing,prestige,grant} from './rank.js?v=3100'
+import {fineOf,pregnancyChance} from './traits.js?v=3100'
+import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered,afterhours} from './lantern-lines.js?v=3100'
+import {tierOf,moveHeart} from './heart.js?v=3100'
+import {ageAt} from './kin.js?v=3100'
+import {birthdayOf} from './birthday.js?v=3100'
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v))
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b
@@ -88,6 +89,7 @@ function rankSubject(h,d,n){
   return available[Math.floor(draw(h,d,50)*available.length)]||''
 }
 export const questionOf=(h,d)=>{
+  if(d.night?.episode)return question(d.night.episode)
   if(d.night?.topic)return afterhours[d.night.topic]
   if(d.night?.dialogue!==undefined){const q=selectedRoyalQuestion(h.emperorId,d.night.dialogue);if(q)return q}
   // Remember the stage as it was on arrival. A reply may itself change it.
@@ -212,6 +214,7 @@ function behavior(h,d,r,welcome,answer){
 export const replyGrade=(h,d)=>grade(behavior(h,d,h.rows[d.night.target],d.night.welcome,d.night.answer))
 export function nightReply(h,d,rank=replyGrade(h,d)){
   const option=questionOf(h,d).options[d.night.answer]
+  if(d.night.episode)return option.echo
   if(option.tones)return option.tones[rank]
   if(d.night.dialogue!==undefined&&!d.night.topic)return expandedReply(h.emperorId,option,rank)
   return rank===2&&option.echo?option.echo:evenings[h.emperorId].reply[rank]
@@ -236,8 +239,9 @@ function conceives(h,d,r){
 }
 function settle(h,d,record){
   const n=d.night,r=h.rows[n.target],p=d.people[r.i],self=r.i===h.me
-  const chat=behavior(h,d,r,n.welcome,n.answer)
-  const act=perform(h,d,r,n.art)
+  const ep=n.episode?outcome(n.episode,n.answer,n.art):null
+  const chat=ep?ep.chat/10:behavior(h,d,r,n.welcome,n.answer)
+  const act=ep?ep.act/8:perform(h,d,r,n.art)
   const mood=audience(h,d).mood,variation=(draw(h,d,12)-.5)*.4
   const companion=!!condition(d,p).pregnant
   // Pregnancy companionship is not an examination of talent. A difficult
@@ -245,7 +249,7 @@ function settle(h,d,record){
   // cannot revoke affection or prestige from a pregnant resident.
   const score=companion?chat*.58+Math.max(0,act)*.18+mood*.08+variation*.35+.1:
     chat*.84+act*(n.art===4?.74:.86)+mood*.19+variation
-  const approval=(companion?clamp(Math.round(.6+score*1.3),0,3):clamp(Math.round(1.5+score*2.3),-5,5))||0
+  const approval=ep?clamp(ep.credit,companion?0:-5,5):(companion?clamp(Math.round(.6+score*1.3),0,3):clamp(Math.round(1.5+score*2.3),-5,5))||0
   n.delta=prestige(d,r.i,approval,companion?'孕中相伴':'御前伴驾')
   p.impression=clamp(p.impression+(companion?Math.max(0,Math.round(score)):Math.round(score*1.5)),-25,25)
   p.lastVisit=dateOf(d)
@@ -260,6 +264,7 @@ function settle(h,d,record){
     art:Math.round((companion?Math.max(0,act):act)*(companion?1.5:n.art===4?7.4:8.6))||0,
     mood:Math.round(mood*(companion?.8:1.9))||0,luck:Math.round(variation*(companion?2:10))||0,
     pregnancy:pregnant&&!companion?5:0,approval}
+  if(ep){fb.base=2;fb.chat=ep.chat;fb.art=ep.act;fb.luck=0;finishEpisode(p,n.episode,n.answer,n.art,d.turn)}
   const subtotal=fb.base+fb.chat+fb.art+fb.mood+fb.luck+fb.pregnancy
   fb.requested=clamp(subtotal,companion?0:-14,32)
   n.feedback=fb
@@ -274,6 +279,7 @@ function settle(h,d,record){
     n.stage='result'
     const q=questionOf(h,d),choice=q.options[n.answer]
     const reply=nightReply(h,d,grade(chat))
+    if(ep){record(d,(n.companion?'灯下相伴':'今夜侍寝')+' · '+q.title+'，威望 '+signed(n.delta)+'，皇帝好感 '+signed(n.heartDelta)+'。\n'+q.ask+'\n'+ep.first+'。'+reply+'\n'+(ep.second?ep.second+'。':'')+ep.text+'\n'+nightFeedback(n),4);return}
     const title=(n.companion?'灯下相伴':'今夜侍寝')+' · '+arts[n.art]
     record(d,title+'，威望 '+signed(n.delta)+'，皇帝好感 '+signed(n.heartDelta)+'。\n皇帝「'+q.ask+
       '」\n你「'+choice.text+'」\n皇帝「'+reply+'」\n'+nightFeedback(n),4)
@@ -287,6 +293,7 @@ function settle(h,d,record){
 export function nightReason(n){
   const f=n.feedback
   if(!f)return '这是旧版本已经结算的记录，未保留具体评分缘由。'
+  if(n.episode){const o=outcome(n.episode,n.answer,n.art);return '本次选择：'+o.first+(o.second?'；'+o.second:'')+'。'+o.text+(n.companion?' 孕期不扣好感或威望。':'')}
   if(n.companion)return f.chat<0?'这次言谈不太合拍，但孕中探望不因普通表现扣减好感或威望。':'孕期以安心照顾和陪伴为主，不因才艺表现扣减好感或威望。'
   const activity=n.art===4?'相伴方式未合他的心意':'才艺表现没有达到他的期待'
   if(f.chat<0&&f.art<0)return '这次回答未合他的性情，'+activity+'。'
@@ -300,7 +307,7 @@ export function nightFeedback(n,includeActual=true){
   const f=n.feedback
   if(!f)return nightReason(n)
   const sign=x=>x>0?'+'+x:String(x)
-  const terms=['相伴基础 '+sign(f.base),'言谈 '+sign(f.chat),n.companion?'才艺鼓励 '+sign(f.art):(n.art===4?'相伴 ':'才艺 ')+sign(f.art),'帝王当时心情 '+sign(f.mood),'自然波动 '+sign(f.luck)]
+  const terms=['相伴基础 '+sign(f.base),(n.episode?'第一选择 ':'言谈 ')+sign(f.chat),n.episode?'后续选择 '+sign(f.art):n.companion?'才艺鼓励 '+sign(f.art):(n.art===4?'相伴 ':'才艺 ')+sign(f.art),'帝王当时心情 '+sign(f.mood),'自然波动 '+sign(f.luck)]
   if(f.pregnancy)terms.push('喜脉 '+sign(f.pregnancy))
   const raw=f.base+f.chat+f.art+f.mood+f.luck+f.pregnancy
   const limit=f.requested-raw
@@ -319,6 +326,7 @@ function npcChoices(h,d,r){
   const mood=audience(h,d).mood
   const welcome=best(manner,(style,i)=>draw(h,d,25+i)+(h.world.king.style[style]*.22+
     (mood<0&&i===2||mood>0&&i===1?.68:0))*insight)
+  if(d.night.episode){const x=d.night.episode;return {welcome:0,answer,art:isFollow(x)?4:best(branchOf(x,answer).ends,(o,i)=>o.heart*insight+draw(h,d,35+i)*10)}}
   return {welcome,answer,art}
 }
 export function beginNight(h,d,record){
@@ -364,7 +372,9 @@ function proceed(h,d,record){
   }
   n.bond=tierOf(d,n.target)
   const topic=subject(h,d,n)||rankSubject(h,d,n)
-  if(topic)n.topic=topic
+  const ep=pickEpisode(h,d,n.target,n.bond,'night',draw(h,d,63))
+  if(ep&&(isFollow(ep)||!topic||draw(h,d,64)<.35)){n.episode=ep;n.welcome=0;n.stage='talk';startEpisode(d.people[n.target],ep)}
+  else if(topic)n.topic=topic
   else if(!condition(d,d.people[n.target]).pregnant&&draw(h,d,61)<.78)n.dialogue=takeRoyalQuestion(d.people[n.target],n.bond,draw(h,d,62))
   if(n.target!==h.me){
     Object.assign(n,npcChoices(h,d,h.rows[n.target]))
@@ -379,11 +389,11 @@ export function continueNight(h,d,action,v,record){
     proceed(h,d,record)
   }else if(n.stage==='welcome'&&action==='welcome'&&int(v,0,2)){
     n.welcome=v;n.stage='talk'
-  }else if(n.stage==='talk'&&action==='talkNight'&&int(v,0,2)){
-    n.answer=v;n.stage='art'
-  }else if(n.stage==='art'&&action==='showArt'&&int(v,0,4)){
+  }else if(n.stage==='talk'&&action==='talkNight'&&int(v,0,questionOf(h,d).options.length-1)){
+    n.answer=v;if(n.episode&&isFollow(n.episode)){n.art=4;settle(h,d,record)}else n.stage='art'
+  }else if(n.stage==='art'&&action==='showArt'&&int(v,0,n.episode?1:4)){
     n.art=v;settle(h,d,record)
-  }else if(n.stage==='result'&&action==='nightAfter'&&n.after===undefined&&int(v,0,2)){
+  }else if(n.stage==='result'&&action==='nightAfter'&&!n.episode&&n.after===undefined&&int(v,0,2)){
     n.after=v
     const q=afterOptions(h,d)[v]
     record(d,'临别前 · '+q.label+'。'+q.after+' 皇帝：「'+q.speech+'」',4)
@@ -406,7 +416,7 @@ export function restoreFavor(p,turn,v=6){
     !int(p.visitsMonth,0,Math.min(p.visits,turn%3+1))||!int(p.lastVisit,-1,turn)||!int(p.confirmed,-1,turn))
     throw Error('妃嫔起居记录不完整。')
   return {honor:p.honor,impression:p.impression,visits:p.visits,
-    visitsMonth:p.visitsMonth,lastVisit:p.lastVisit,confirmed:p.confirmed,parcelAt,parcel,...restoreRoyalQuestions(p)}
+    visitsMonth:p.visitsMonth,lastVisit:p.lastVisit,confirmed:p.confirmed,parcelAt,parcel,...restoreRoyalQuestions(p),...restoreEpisodeBook(p,turn)}
 }
 export function restoreNight(d,n,me){
   if(n==null)return null
@@ -427,6 +437,7 @@ export function restoreNight(d,n,me){
   }else if(n.first<0||n.target<0||n.rival===n.first||
     (n.target!==n.first&&n.target!==n.rival)||(n.target===me)!==(n.stage!=='away'))fail()
   if(n.rival===me&&n.stage!=='intercept'&&d.schemeMonth.minor<1)fail()
+  if(n.episode!==undefined){restoreEpisode(n.episode,'night');if(n.topic||n.dialogue!==undefined||n.after!==undefined||!['talk','art','result','pulse','away'].includes(n.stage)||n.welcome!==0||isFollow(n.episode)&&(n.stage==='art'||n.answer>1||n.art!==-1&&n.art!==4)||!isFollow(n.episode)&&n.art>1)fail()}
   if(n.dialogue!==undefined&&(!int(n.dialogue,0,royalDialogueCount-1)||n.topic||['intercept','alone'].includes(n.stage)))fail()
   if(n.feedback!==undefined){
     const f=n.feedback,keys=['base','chat','art','mood','luck','pregnancy','approval','requested']
@@ -440,5 +451,5 @@ export function restoreNight(d,n,me){
   if(n.stage==='pulse'&&d.people[me].confirmed!==dateOf(d))fail()
   const {stage,target,first,rival,welcome,answer,art,show,tone,delta,companion,bond=-1,heartDelta=0}=n
   if(!int(bond,-1,7)||!int(heartDelta,-14,32)||steps[stage]<3&&heartDelta!==0)fail()
-  return {stage,target,first,rival,welcome,answer,art,show,tone,delta,companion,bond,heartDelta,...(n.topic?{topic:n.topic}:{}),...(n.dialogue!==undefined?{dialogue:n.dialogue}:{}),...(n.after!==undefined?{after:n.after}:{}),...(n.feedback?{feedback:Object.fromEntries(['base','chat','art','mood','luck','pregnancy','approval','requested'].map(k=>[k,n.feedback[k]]))}:{})}
+  return {stage,target,first,rival,welcome,answer,art,show,tone,delta,companion,bond,heartDelta,...(n.episode?{episode:restoreEpisode(n.episode,'night')}:{}),...(n.topic?{topic:n.topic}:{}),...(n.dialogue!==undefined?{dialogue:n.dialogue}:{}),...(n.after!==undefined?{after:n.after}:{}),...(n.feedback?{feedback:Object.fromEntries(['base','chat','art','mood','luck','pregnancy','approval','requested'].map(k=>[k,n.feedback[k]]))}:{})}
 }

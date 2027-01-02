@@ -1,12 +1,12 @@
-import {pregnancyInfo} from './lantern.js?v=3000'
-import {title} from './lineage.js?v=3000'
-import {calendar} from './life.js?v=3000'
-import {highlight} from './journal.js?v=3000'
-import {ageLabel,identity,familyOf,offerOpen,moveBlock,careBlock,costsOfCare} from './heirs.js?v=3000'
-import {statNames,natures,subjects,likeness} from './upbringing.js?v=3000'
-import {childTale} from './heir-tales.js?v=3000'
-import {heirPortrait} from './heir-art.js?v=3000'
-import {debate,consultation,marriage} from './dynasty-view.js?v=3000'
+import {pregnancyInfo} from './lantern.js?v=3100'
+import {title} from './lineage.js?v=3100'
+import {calendar} from './life.js?v=3100'
+import {highlight} from './journal.js?v=3100'
+import {ageLabel,identity,familyOf,offerOpen,moveBlock,careBlock,costsOfCare} from './heirs.js?v=3100'
+import {statNames,natures,subjects,likeness} from './upbringing.js?v=3100'
+import {childTale} from './heir-tales.js?v=3100'
+import {heirPortrait} from './heir-art.js?v=3100'
+import {debate,consultation,marriage} from './dynasty-view.js?v=3100'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const btn=(a,label,n=0,cls='hBtn',reason='')=>'<button class="'+cls+'" data-do="heir'+a+'" data-v="'+n+'"'+
@@ -35,7 +35,7 @@ function roster(h,d){
     const tag=invited?'托养来信':d.succession.crown===i?'太子':d.weddings[i]?'已婚':k.destiny?family?'可议亲':'已成年':family?natures[k.nature]:''
     const line=invited?'请你代为抚养':keep(h,k)
     return btn('Select',heirPortrait(k,d.turn)+'<span class="hIntro"><strong>'+named(k)+'</strong>'+
-      (tag?'<em>'+tag+'</em>':'')+small(title(d,k)+' · '+ageLabel(d,k))+
+      (tag?'<em>'+tag+'</em>':'')+small(title(d,k)+' · '+ageLabel(d,k)+(k.litter>1?' · '+(k.litter===2?'双胞胎':'三胞胎')+' '+(k.birthOrder+1)+'/'+k.litter:''))+
       '<span>生母　'+room(h,k.mother)+'</span><span>'+line+'</span></span>',i,'hCard'+(invited?' red':''))
   })
   return nav+'<div class="hScroll">'+pregnant+(cards.length?'<div class="hGrid">'+cards.join('')+'</div>':
@@ -43,7 +43,7 @@ function roster(h,d){
 }
 function front(h,d,k){
   return '<aside class="hPortrait">'+heirPortrait(k,d.turn)+'<div class="hIntro">'+
-    small(title(d,k)+' · '+ageLabel(d,k))+'<strong>'+named(k)+'</strong>'+
+    small(title(d,k)+' · '+ageLabel(d,k)+(k.litter>1?' · '+(k.litter===2?'双胞胎':'三胞胎')+' '+(k.birthOrder+1)+'/'+k.litter:''))+'<strong>'+named(k)+'</strong>'+
     '<span>生母　'+room(h,k.mother)+'</span><span>'+keep(h,k)+'</span>'+
     (familyOf(k,h.me)?small(likeness(h,k)):'')+'</div></aside>'
 }
