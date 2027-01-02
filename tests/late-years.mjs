@@ -9,6 +9,8 @@ const {household,begin,act,restoreGame}=await mod('life')
 const {newChild,mendHousehold}=await mod('heirs')
 const {record}=await mod('records')
 const {initialMonth}=await mod('intrigue')
+const {petitionMorning}=await mod('mandates')
+const {prestige}=await mod('rank')
 const {newSuccession,successionMorning,restoreSuccession,wish,counsel,crownWork}=await mod('succession')
 const {debate,consultation,marriage}=await mod('dynasty-view')
 const {ministryMorning,restoreCourt}=await mod('ministry')
@@ -31,6 +33,11 @@ const h=household(base),me=h.me,other=me?0:1
 const copy=structuredClone
 const reload=c=>restoreGame(JSON.parse(JSON.stringify(c)))
 function clock(d,turn){
+  // Direct clock jumps skip rank mornings in this family-only fixture.
+  for(const r of h.rows){
+    const v=d.people[r.i].serviceBook.voice
+    if(v.pending&&v.sent+2<=turn){d.turn=v.sent+2;petitionMorning(h,d,r,prestige)}
+  }
   d.turn=turn
   d.schemeMonth=initialMonth(h,turn)
   d.festival.entries=d.festival.entries.filter(x=>x.turn>turn)

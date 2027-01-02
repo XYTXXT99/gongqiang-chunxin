@@ -1,11 +1,11 @@
-import {report} from './retinue.js?v=2300'
-import {publicDeed,familyEcho} from './records.js?v=2300'
-import {prestige} from './rank.js?v=2300'
-import {newChild,restoreChild} from './heirs.js?v=2300'
-import {roll} from './character.js?v=2300'
-import {fineOf} from './traits.js?v=2300'
-import {gardenScene,gardenChoice} from './garden.js?v=2300'
-import {letterScene,vowScene,birthScene,childTitle} from './private-scenes.js?v=2300'
+import {report} from './retinue.js?v=2400'
+import {publicDeed,familyEcho} from './records.js?v=2400'
+import {prestige} from './rank.js?v=2400'
+import {newChild,restoreChild} from './heirs.js?v=2400'
+import {roll} from './character.js?v=2400'
+import {fineOf} from './traits.js?v=2400'
+import {gardenScene,gardenChoice} from './garden.js?v=2400'
+import {letterScene,vowScene,birthScene,childTitle} from './private-scenes.js?v=2400'
 
 export const stages=['厌弃','生疏','留意','亲近','眷恋','情深','倾心','真爱']
 const cutoffs=[0,100,300,500,700,900]

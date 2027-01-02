@@ -1,9 +1,9 @@
 // No vocation is locked at creation. Evidence belongs to a resident, the
 // political climate to this reign, and the hearing to a specific date.
-import {recentOffenses} from './judgment.js?v=2300'
-import {familyHead} from './kin.js?v=2300'
-import {faithOf} from './promises.js?v=2300'
-import {record,publicDeed,familyEcho} from './records.js?v=2300'
+import {recentOffenses} from './judgment.js?v=2400'
+import {familyHead} from './kin.js?v=2400'
+import {faithOf} from './promises.js?v=2400'
+import {record,publicDeed,familyEcho} from './records.js?v=2400'
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
 const season=t=>Math.floor((t+6)/9)
 export function lot(h,t,key){
@@ -92,13 +92,15 @@ export function grounds(h,d,r,duty){
   }
   const clan=d.court?.clans[familyHead(d,i)],backing=(clan?.merit??30)-(clan?.heat??30)
   const clout=p.inquest?.clout||0
+  const networkSize=d.people.filter((q,j)=>j!==i&&!q.dead&&q.banUntil<=d.turn).length
+  const smallCourt=1+Math.max(0,4-networkSize)*.12
   const base=[
-    Math.min(43,Math.min(36,born*12)+Math.min(17,close*8)+Math.min(12,tended*7)+Math.min(14,(kin.length-born)*7)),
+    Math.min(43,Math.min(29,born*8)+Math.min(21,close*8)+Math.min(15,tended*8)+Math.min(12,(kin.length-born)*6)),
     Math.min(41,Math.max(0,regard-25)*.34+v.visits*1.32),
     Math.min(42,Math.max(0,p.affection-100)/26+Math.min(9,p.resonance*.68)+(d.beloved===i?7:0)),
     Math.min(41,clout*.84+Math.min(9,(p.inquest?.wins||0)*1.5)),
     clamp(duty*1.34,0,41),
-    Math.min(41,Math.min(18,allies*4.5)+Math.min(14,sworn*7)+Math.min(15,witnesses*6)),
+    Math.min(41,(Math.min(18,allies*4.5)+Math.min(16,sworn*8)+Math.min(15,witnesses*6))*smallCourt),
     Math.min(41,Math.max(0,backing)*.43+(clan?.rank>0&&clan.rank<=3?5:0)),
     auspice(v,d.turn)?43:0
   ]
@@ -106,11 +108,11 @@ export function grounds(h,d,r,duty){
   // Endorsements reinforce work the woman actually does. Neither an old
   // recommendation nor swapping to a fashionable path creates evidence.
   const depth=v.grace>=0&&d.turn-v.grace<36?Math.max(0,v.streak-1):0
-  const rates=base.map((n,k)=>n*(k===m.a?1.17:k===m.b?1.09:k===m.watch?.82:1)+
+  const rates=base.map((n,k)=>n*(k===m.a?1.24:k===m.b?1.12:k===m.watch?.76:1)+
     (k===active?Math.min(9,4+n*.16):0)+(k===v.backed&&n>=17?depth*3:0))
   const best=Math.max(...rates),k=rates.indexOf(best)
   const next=Math.max(...rates.map((x,j)=>j===k?0:x))
-  return {k,best,next,base,rates,m,active,allies,sworn,rivals,witnesses,kin,born,close,tended,regard,clout,backing}
+  return {k,best,next,base,rates,m,active,allies,sworn,rivals,witnesses,kin,born,close,tended,regard,clout,backing,networkSize}
 }
 const requests=[
   ['呈皇嗣起居册','宗亲翻到那页起居注，席间替你提起了教养之功。','宗正寺把册子退了回来。「孩子的起居，不宜拿到席间议论。」','有亲生或托养的孩子'],
@@ -118,13 +120,13 @@ const requests=[
   ['随御笺陈情','那一页留在了书案上。御前传出话来，下回议封时要听你的名字。','折回的笺上只添了一个「缓」字。','皇帝好感达到 180'],
   ['递上旧案的线索','掌事依线索撤下了一份保状，把管事的钥匙托付给了你。','交出的供词被人找出前后不符，反倒惹来一场盘问。','成功设局或追查，积下筹码'],
   ['请呈当差履历','女官把你办妥的差事逐件核过，在册尾押了印。','恰逢抽验，你手下一件小事被挑出了疏漏。','近半年办成不同差事'],
-  ['请故交联署','一张荐帖辗转几宫，送到太后手里时已有好几个署名。','荐帖送回来时，原本留给故人的那一行还是空的。','有两位朋友或多份旧恩'],
+  ['请故交联署','一张荐帖辗转几宫，送到太后手里时已有好几个署名。','荐帖送回来时，原本留给故人的那一行还是空的。','有两位朋友或多份旧恩；宫中人少时一位深交亦可'],
   ['以家门清誉求荐','外朝核过旧年的赈济账，宫中也听见了赞许。','御史认为外戚求进太急，添了一笔疑议。','亲族有政绩且少受非议']
 ]
 export function recommendations(h,d,r,g){
   const p=d.people[r.i],v=voice(p)
   const closed=v.pending?'两旬内有回音':v.sent>=0&&season(v.sent)===season(d.turn)?'本季已呈荐帖':p.banUntil>d.turn?'禁足中':p.office===9?'已掌凤印':p.energy<9?'需精力 9':''
-  const allowed=[g.kin.length>0,g.regard>=38||v.visits>=3,p.affection>=180,g.clout>=12,g.base[4]>=11,g.allies>=2||g.witnesses>=2,g.backing>=28]
+  const allowed=[g.kin.length>0,g.regard>=38||v.visits>=3,p.affection>=180,g.clout>=12,g.base[4]>=11,g.allies>=2||g.witnesses>=2||g.networkSize<=2&&g.sworn>=1,g.backing>=28]
   return requests.map(([title,,,hint],k)=>{
     const repeat=v.kind===k&&v.sent>=0&&d.turn-v.sent<27
     const price=[8,6,0,0,0,4,12][k]

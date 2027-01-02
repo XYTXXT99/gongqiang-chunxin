@@ -1,10 +1,10 @@
-import {canPlot,usePlot} from './inquest.js?v=2300'
-import {standing,prestige,grant} from './rank.js?v=2300'
-import {fineOf,pregnancyChance} from './traits.js?v=2300'
-import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered,afterhours} from './lantern-lines.js?v=2300'
-import {tierOf,moveHeart} from './heart.js?v=2300'
-import {ageAt} from './kin.js?v=2300'
-import {birthdayOf} from './birthday.js?v=2300'
+import {canPlot,usePlot} from './inquest.js?v=2400'
+import {standing,prestige,grant} from './rank.js?v=2400'
+import {fineOf,pregnancyChance} from './traits.js?v=2400'
+import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered,afterhours} from './lantern-lines.js?v=2400'
+import {tierOf,moveHeart} from './heart.js?v=2400'
+import {ageAt} from './kin.js?v=2400'
+import {birthdayOf} from './birthday.js?v=2400'
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v))
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b

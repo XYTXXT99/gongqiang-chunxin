@@ -1,8 +1,8 @@
-import {linkEntrants} from './kin.js?v=2300'
-import {roll, makeCandidate, drawCourt, validate, validName} from './character.js?v=2300'
-import {encounters,natures} from './exchanges.js?v=2300'
-import {effectsOf,fineOf} from './traits.js?v=2300'
-import {kings,mothers,questions,grandCount} from './audience.js?v=2300'
+import {linkEntrants} from './kin.js?v=2400'
+import {roll, makeCandidate, drawCourt, validate, validName} from './character.js?v=2400'
+import {encounters,natures} from './exchanges.js?v=2400'
+import {effectsOf,fineOf} from './traits.js?v=2400'
+import {kings,mothers,questions,grandCount} from './audience.js?v=2400'
 
 // The only random draws happen when the court is created, before any decision.
 // Replay uses the same court, the same turns of luck and the same order of presentation.

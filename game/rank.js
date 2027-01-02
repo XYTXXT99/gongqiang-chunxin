@@ -1,12 +1,12 @@
-import {petitions,rememberOrder,followOrders,mandate,orderHints} from './seal.js?v=2300'
-import {recentOffenses} from './judgment.js?v=2300'
-import {lot,paths,causes,grounds,grace,auspice,blankVoice,restoreVoice,recommendations,sendPetition,petitionMorning} from './mandates.js?v=2300'
-import {ageAt} from './kin.js?v=2300'
-import {birthdayOf} from './birthday.js?v=2300'
-import {report} from './retinue.js?v=2300'
-import {halls,ranks} from './selection.js?v=2300'
-import {fineOf} from './traits.js?v=2300'
-import {record,publicDeed,familyEcho} from './records.js?v=2300'
+import {petitions,rememberOrder,followOrders,mandate,orderHints} from './seal.js?v=2400'
+import {recentOffenses} from './judgment.js?v=2400'
+import {lot,paths,causes,grounds,grace,auspice,blankVoice,restoreVoice,recommendations,sendPetition,petitionMorning} from './mandates.js?v=2400'
+import {ageAt} from './kin.js?v=2400'
+import {birthdayOf} from './birthday.js?v=2400'
+import {report} from './retinue.js?v=2400'
+import {halls,ranks} from './selection.js?v=2400'
+import {fineOf} from './traits.js?v=2400'
+import {record,publicDeed,familyEcho} from './records.js?v=2400'
 
 // Costs are local to the present office. Keep the audience's 0–100 scale
 // independent of the increasingly long progress bars at higher ranks.
@@ -362,11 +362,12 @@ export function turnFavor(h,d,r,n){
   if(i===h.me)record(d,line,4)
   return line
 }
-export function npcRecommend(h,d,r){
+const pastAim=(d,r)=>d.people[r.i].past?.aim?.kind||''
+export function npcRecommend(h,d,r,aim=pastAim(d,r)){
   const p=d.people[r.i],v=p.serviceBook.voice
-  if(v.retired>=0||p.office===QUEEN||v.pending||p.energy<18||v.sent>=0&&quarter(d.turn)===quarter(v.sent))return false
+  if(v.retired>=0||p.office===QUEEN||p.dead||p.banUntil>d.turn||p.energy<8)return false
   const drive=initiative(h,r)
-  if((p.office===8||v.loss>=0&&v.decided<v.loss)&&lot(h,d.turn,r.index+7333)<.12){
+  if((p.office===8||v.loss>=0&&v.decided<v.loss)&&lot(h,d.turn,r.index+7333)<(aim==='office'?.20:.12)){
     const options=courtOptions(h,d,r).filter(x=>!x.blocked)
     const preferred=p.office===8&&options[0]?.n>=6?(drive>.55||r.nature===4?6:7):
       p.past?.aim?.kind==='office'?4:r.nature===3?5:3
@@ -383,10 +384,17 @@ export function npcRecommend(h,d,r){
       return true
     }
   }
-  if(lot(h,d.turn,r.index+2345)>(drive>.72?.19:drive>.3?.072:.026))return false
+  // These other requests are not a petition. A prior petition cannot
+  // prevent an NPC from using the same publicly available office options.
+  if(v.pending||p.energy<9||v.sent>=0&&quarter(d.turn)===quarter(v.sent))return false
+  const nearSeat=p.honor>=need[p.office]*.7
+  const rate=((drive>.72?.19:drive>.3?.08:.035)+(aim==='office'?.08:0)+(nearSeat?.06:0))*(aim==='guard'?.55:1)
+  if(lot(h,d.turn,r.index+2345)>Math.min(.36,rate))return false
   const g=merits(h,d,r)
   const choices=recommendations(h,d,r,g).filter(a=>!a.why)
-  const value=a=>a.chance*34+g.rates[a.k]+lot(h,d.turn,911+r.index*7+a.k)*15
+  const favored={child:0,favor:2,office:4,friend:5,family:6}[aim]
+  const value=a=>a.chance*30+g.rates[a.k]+(a.k===favored?9:0)
+    -(a.repeat?4:0)+(p.silver<20&&a.price? -6:0)+lot(h,d.turn,911+r.index*7+a.k)*12
   choices.sort((a,b)=>value(b)-value(a))
   if(!choices.length)return false
   sendPetition(h,d,r,choices[0])
@@ -733,6 +741,39 @@ function consider(h,d,r,n){
   }
 }
 
+// A court reports a real deed more loudly than an old reputation. These
+// values use the same saved records for every resident and add no new schema.
+export function seasonalCredit(d,p,g){
+  const recent=t=>Number.isInteger(t)&&t>=0&&t<=d.turn&&d.turn-t<=9
+  const v=p.serviceBook.voice
+  const livingProof=[
+    g.tended>0,
+    recent(v.tea),
+    recent(p.lastVisit)||recent(p.lastGarden)||recent(p.lastMail),
+    recent(p.inquest?.last)||recent(p.inquest?.tried),
+    p.serviceBook.jobs.some(a=>a[2]>0&&recent(a[0])),
+    recent(v.sent)&&v.kind===5||p.past?.papers?.some(a=>recent(a[0])&&a[5]>0&&a[5]<4),
+    g.backing>=28&&recent(v.sent)&&v.kind===6,
+    false
+  ]
+  // Select precisely one case instead of accumulating every route at once.
+  // An older top reputation does not suppress this season's actual achievement.
+  const amounts=g.rates.map((value,k)=>{
+    if(value<15)return 0
+    const strength=clamp(Math.floor(value/3),0,14)
+    if(k===7)return Math.min(5,strength)
+    if(g.active===k||livingProof[k])return strength
+    return Math.max(1,Math.floor(strength*(p.office>=5?.38:.7)))
+  })
+  const amount=Math.max(...amounts)
+  return {amount,route:amounts[g.k]===amount?g.k:amounts.indexOf(amount)}
+}
+export function omenCredit(p,turn){
+  if(!auspice(p.serviceBook.voice,turn))return 0
+  const elapsed=turn-p.serviceBook.voice.omens
+  // The public decree opens doors, not a continuous free rank ladder.
+  return Math.max(3,Math.round((12+p.office)* (1-elapsed/108)))
+}
 function monthly(h,d,r){
   const p=d.people[r.i],i=r.i
   if(p.dead||p.serviceBook.voice.retired>=0||p.banUntil>d.turn||p.honor<=below)return
@@ -741,7 +782,7 @@ function monthly(h,d,r){
   const v=p.serviceBook.voice
   if(v.tea>=0&&d.turn-v.tea>9)v.visits=Math.max(0,v.visits-1)
   if(p.office!==QUEEN){
-    if(auspice(v,d.turn))prestige(d,i,49,'恩诏余荫')
+    if(auspice(v,d.turn))prestige(d,i,omenCredit(p,d.turn),'恩诏余荫')
     if(grace(v,d.turn)>=0)prestige(d,i,3,'内廷荐言')
     if(months%3===0){
       const g=merits(h,d,r)
@@ -753,10 +794,13 @@ function monthly(h,d,r){
           record(d,(child.name||'孩子')+msg+'宗亲记下了这份情分。威望 +'+gain,5)
         }
       }
-      if(g.best>=15)prestige(d,i,Math.min(14,Math.floor(g.best/3)),causes[g.k])
+      if(g.best>=15){
+        const credit=seasonalCredit(d,p,g)
+        prestige(d,i,credit.amount,causes[credit.route])
+      }
     }
   }
-  prestige(d,i,1+(months>=12?1:0),months>=12?'久居宫中':'入宫资历')
+  prestige(d,i,1+(months>=12&&p.office<5?1:0),months>=12?'久居宫中':'入宫资历')
   if(months%3===0)prestige(d,i,family(r,d),'家门声望')
   const elder=regard(r,p)
   if(elder>=45||elder>=30&&months%2===0)prestige(d,i,1,'太后嘉许')
@@ -993,7 +1037,7 @@ export function taskBlock(d,i){
     month(p.lastDuty)===month(d.turn)?'本月已办过宫务。':p.energy<8?'精力不足。':''
 }
 export function grant(h,d,r,reason){
-  const p=d.people[r.i],reward=8+r.level*2
+  const p=d.people[r.i],reward=8+p.office*2
   p.silver=Math.min(20000000,p.silver+reward)
   const up=prestige(d,r.i,3,'御前赏赐')
   const line=reason+'，御赐纹银 '+reward+' 两。'+(up?'威望 +'+up+'。':'')
@@ -1034,9 +1078,9 @@ export function npcTask(h,d,r,priority=false){
   const v=fineOf(r.p,p.gains)
   const ambition=(v[4]-500)/18000+[0,.009,.003,-.007,.014][r.nature]
   const drive=initiative(h,r)
-  const rate=(priority?.083:.035)+ambition+(alert?.102:0)+(p.office>=5?.012:0)+
-    (drive>.81?.062:drive<.24?-.022:0)
-  if(Math.random()>=clamp(rate,.012,.27))return false
+  const rate=(priority?.115:.037)+ambition+(alert?.126:0)+(p.office>=5?.018:0)+
+    (drive>.81?.082:drive<.24?-.022:0)
+  if(Math.random()>=clamp(rate,.012,.33))return false
   const matter=sealCase(h,d,r)
   if(matter){
     const friend=matter.j>=0&&d.links[r.i][matter.j]>=20

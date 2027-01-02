@@ -1,12 +1,12 @@
-import {faithOf} from './promises.js?v=2300'
-import {lifeMorning,readLife,newLife} from './lives.js?v=2300'
-import {otherLetters,followups,threads as all,motives,promiseLine} from './late-letters.js?v=2300'
-export {lifeRetrospect} from './lives.js?v=2300'
-import {prestige} from './rank.js?v=2300'
-import {relation,familyHead} from './kin.js?v=2300'
-import {namedChild} from './lineage.js?v=2300'
-import {ranks} from './selection.js?v=2300'
-import {record,publicDeed,familyEcho} from './records.js?v=2300'
+import {faithOf} from './promises.js?v=2400'
+import {lifeMorning,readLife,newLife} from './lives.js?v=2400'
+import {otherLetters,followups,threads as all,motives,promiseLine} from './late-letters.js?v=2400'
+export {lifeRetrospect} from './lives.js?v=2400'
+import {prestige} from './rank.js?v=2400'
+import {relation,familyHead} from './kin.js?v=2400'
+import {namedChild} from './lineage.js?v=2400'
+import {ranks} from './selection.js?v=2400'
+import {record,publicDeed,familyEcho} from './records.js?v=2400'
 
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
 const turnOf=(h,year,r)=>r.i===h.me?year*36+3+((h.seed>>>year%24)+year*7)%15:

@@ -9,7 +9,7 @@ const { allocate, fresh } = await mod('character')
 const { fineOf, pregnancyChance, traitsOf, positives, hiddenTraits, assignConsortTraits } =
   await mod('traits')
 const { advance, startSelection } = await mod('selection')
-const { act, calendar, sceneDate, begin, household, restoreGame, HOME, giftPrice } =
+const { act, calendar, sceneDate, begin, household, restoreGame, HOME, giftPrice, teaPrice } =
   await mod('life')
 const { payScale,awaiting }=await mod('rank')
 const { condition, canRise } = await mod('lantern')
@@ -179,9 +179,9 @@ function run(king, length) {
           let k = roll(7)
           if (
             (k === 4 && d.links[me][peer] >= 0) ||
-            (k === 5 && s.silver < 8) ||
+            (k === 5 && s.silver < teaPrice({...h.rows[me],level:s.office})) ||
             (k === 6 && !canPlot(d,me,'minor')) ||
-            (k === 1 && s.silver < giftPrice(h.rows[me]))
+            (k === 1 && s.silver < giftPrice({...h.rows[me],level:s.office}))
           )
             k = 2
           go('talk', k)
