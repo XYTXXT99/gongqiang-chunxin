@@ -140,6 +140,27 @@ export const royalDialogueCount=royalQuestions[0].flat().length
 export const bandOf=bond=>bond===0?0:bond<=2?1:bond<=5?2:3
 export function selectedRoyalQuestion(emperor,id){return royalQuestions[emperor]?.flat()[id]||null}
 export function royalDialogueId(bond,coin){const band=bandOf(bond);return band*3+Math.min(2,Math.floor(Math.max(0,coin)*3))}
+// Stored per resident, rather than regenerated on each render. Each emotional
+// band has three distinct questions; exhaust the band before cycling it.
+export function takeRoyalQuestion(p,bond,coin){
+ const band=bandOf(bond),history=p.royalAsked??=(Array.from({length:4},()=>[0,-1]))
+ let [mask,last]=history[band]
+ if(mask===7)mask=0
+ const fresh=[0,1,2].filter(n=>(mask&(1<<n))===0)
+ const pool=fresh.length>1?fresh.filter(n=>n!==last):fresh
+ const chosen=pool[Math.min(pool.length-1,Math.floor(Math.max(0,coin)*pool.length))]
+ history[band]=[mask|(1<<chosen),chosen]
+ return band*3+chosen
+}
+export function restoreRoyalQuestions(p){
+ if(p.royalAsked===undefined)return {}
+ const a=p.royalAsked
+ if(!Array.isArray(a)||a.length!==4||a.some(x=>!Array.isArray(x)||x.length!==2||
+   !Number.isInteger(x[0])||x[0]<0||x[0]>7||!Number.isInteger(x[1])||x[1]<-1||x[1]>2||
+   (x[0]===0?x[1]!==-1:x[1]<0||!(x[0]&(1<<x[1])))))throw Error('御前问答记录不完整。')
+ return {royalAsked:a.map(x=>x.slice())}
+}
+
 const responses=[
  ['朕还得想想你这句话。','朕听懂了，往后再看看。','你倒真敢把心里的话说出来。'],
  ['朕不同意。先把原因讲清楚。','嗯，知道了。','好。你这话，朕记下了。'],

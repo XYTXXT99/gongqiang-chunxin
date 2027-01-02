@@ -1,19 +1,19 @@
-import {usedCall} from './visits.js?v=2900'
-import {revisit} from './visit-tales.js?v=2900'
-import {attributes,grades,townOf} from './character.js?v=2900'
-import {clanLabel,postTitle} from './clans.js?v=2900'
-import {natures,tier,tiers} from './exchanges.js?v=2900'
-import {confined} from './intrigue.js?v=2900'
-import {condition} from './lantern.js?v=2900'
-import {calendar} from './life.js?v=2900'
-import {portraitOf} from './palace.js?v=2900'
-import {cold} from './retinue.js?v=2900'
-import {childrenBook} from './royal-view.js?v=2900'
-import {fineOf} from './traits.js?v=2900'
-import {familyHead,kinName,relation,ageAt} from './kin.js?v=2900'
-import {confidences} from './lives.js?v=2900'
-import {sharedLetter} from './years.js?v=2900'
-import {birthdayOf,birthdayLabel} from './birthday.js?v=2900'
+import {usedCall} from './visits.js?v=3000'
+import {revisit} from './visit-tales.js?v=3000'
+import {attributes,grades,townOf} from './character.js?v=3000'
+import {clanLabel,postTitle} from './clans.js?v=3000'
+import {natures,tier,tiers} from './exchanges.js?v=3000'
+import {confined} from './intrigue.js?v=3000'
+import {condition,pregnancyInfo} from './lantern.js?v=3000'
+import {calendar} from './life.js?v=3000'
+import {portraitOf} from './palace.js?v=3000'
+import {cold} from './retinue.js?v=3000'
+import {childrenBook} from './royal-view.js?v=3000'
+import {fineOf} from './traits.js?v=3000'
+import {familyHead,kinName,relation,ageAt} from './kin.js?v=3000'
+import {confidences} from './lives.js?v=3000'
+import {sharedLetter} from './years.js?v=3000'
+import {birthdayOf,birthdayLabel} from './birthday.js?v=3000'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const button=(action,label,cls,i,more='')=>`<button data-do="${action}" data-v="${i}" class="${cls}" ${more}>${label}</button>`
@@ -36,7 +36,7 @@ function portrait(d,h,r,clan){
   const {me,rows}=h,{i,p}=r,other=d.people[i],self=rows[me]
   const home=townOf(p),values=fineOf(p,other.gains)
   const look=k=>grades[k][Math.max(0,Math.min(7,Math.floor(values[k]/100)-1))]
-  const status=join(condition(d,other).pregnant&&'有孕',
+  const status=join(pregnancyInfo(d,other)?.label,
     confined(d,i)&&!cold(d,i)&&'禁足',other.gains[1]<0&&'容貌受损')
   const face=join('容貌'+look(1),'举止'+look(2),other.acquainted&&natures[r.nature])
   const birthday=birthdayOf(h,d,i)

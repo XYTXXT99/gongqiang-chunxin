@@ -1,10 +1,10 @@
-import {promiseLine} from './late-letters.js?v=2900'
-import {calendar} from './life.js?v=2900'
-import {lifeRetrospect} from './years.js?v=2900'
-import {chapter,dueAt,canFinish,nameOfChapter} from './chronicle.js?v=2900'
-import {namedChild} from './lineage.js?v=2900'
-import {highlight} from './journal.js?v=2900'
-import {ranks} from './selection.js?v=2900'
+import {promiseLine} from './late-letters.js?v=3000'
+import {calendar} from './life.js?v=3000'
+import {lifeRetrospect} from './years.js?v=3000'
+import {chapter,dueAt,canFinish,nameOfChapter} from './chronicle.js?v=3000'
+import {namedChild} from './lineage.js?v=3000'
+import {highlight} from './journal.js?v=3000'
+import {ranks} from './selection.js?v=3000'
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const btn=(a,n,s,cls='answer',disabled=false)=>'<button data-do="'+a+'" data-v="'+n+'" class="'+cls+'"'+(disabled?' disabled':'')+'>'+s+'</button>'

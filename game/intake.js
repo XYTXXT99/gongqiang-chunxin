@@ -1,16 +1,16 @@
-import {faceCounts,faceIds} from './face-catalog.js?v=2900'
-import {assess,entryLevel,ranks,halls} from './selection.js?v=2900'
-import {grandCount} from './audience.js?v=2900'
-import {validName} from './character.js?v=2900'
-import {natures} from './exchanges.js?v=2900'
-import {effectsOf} from './traits.js?v=2900'
-import {buildClans,surname} from './clans.js?v=2900'
-import {kinBond,kinName,relation,ageAt,syncFamily} from './kin.js?v=2900'
-import {birthdayOf} from './birthday.js?v=2900'
-import {residence,residences,palaceNames} from './rank.js?v=2900'
-import {newHome,report} from './retinue.js?v=2900'
-import {buildService} from './service.js?v=2900'
-import {publicDeed,record} from './records.js?v=2900'
+import {faceCounts,faceIds} from './face-catalog.js?v=3000'
+import {assess,entryLevel,ranks,halls} from './selection.js?v=3000'
+import {grandCount} from './audience.js?v=3000'
+import {validName} from './character.js?v=3000'
+import {natures} from './exchanges.js?v=3000'
+import {effectsOf} from './traits.js?v=3000'
+import {buildClans,surname} from './clans.js?v=3000'
+import {kinBond,kinName,relation,ageAt,syncFamily} from './kin.js?v=3000'
+import {birthdayOf} from './birthday.js?v=3000'
+import {residence,residences,palaceNames} from './rank.js?v=3000'
+import {newHome,report} from './retinue.js?v=3000'
+import {buildService} from './service.js?v=3000'
+import {publicDeed,record} from './records.js?v=3000'
 
 export const courtLimit=30
 export const availableSeats=d=>Math.max(0,courtLimit-d.people.filter(p=>!p.dead).length)
@@ -80,7 +80,14 @@ export function readAdmissions(h,d){
     }else if(branch>=0){
       if(kind!=='clan'||town!==outer[branch].town||surname(name)!==surname(outer[branch].name))invalid()
     }else if(kind||town!==base.town||name!==base.name)invalid()
-    if(kind!=='sister'&&(rank!==base.rank||(town>=13)!==(base.job===4)))invalid()
+    if(kind!=='sister'){
+      if(rank!==base.rank)invalid()
+      // Old cohorts could join the clan of a previously admitted sister
+      // whose parent's promoted office changed her job class but not town.
+      // Preserve that recorded family and biography, while still rejecting
+      // an invented birthplace for unrelated candidates.
+      if((town>=13)!==(base.job===4)&&!(kind==='clan'&&a&&town===a.p.town&&(a.p.job===4)===(base.job===4)))invalid()
+    }
     prev=joined;slots.add(slot);faces.add(face);names.add(name)
     const clean={slot,name,face,joined,palace,wing,kind,anchor,branch,town,rank}
     append(h,clean)
@@ -107,7 +114,7 @@ function proposals(h,d,big){
     const slot=take(pool),base=h.pool[slot],face=take(portraits)
     const e={slot,face,joined:d.turn,name:base.name,anchor:-1,branch:-1,kind:'',rank:base.rank,town:base.town}
     if(draw(100)<(big?54:43)){
-      const relatives=h.rows.filter(r=>!d.people[r.i].dead&&(r.p.job===4)===(base.job===4))
+      const relatives=h.rows.filter(r=>!d.people[r.i].dead&&(r.p.job===4)===(base.job===4)&&(r.p.town>=13)===(base.job===4))
       const sisters=relatives.filter(r=>{
         const gap=ageAt(r.age,birthdayOf(h,d,r.i),d.turn,r.joined)-base.age
         return gap>=1&&gap<=16&&r.p.birth!==2

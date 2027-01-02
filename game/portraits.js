@@ -1,5 +1,5 @@
-import {polishRendered} from './prose.js?v=2900'
-import {baseFaces,isNewFace} from './face-catalog.js?v=2900'
+import {polishRendered} from './prose.js?v=3000'
+import {baseFaces,isNewFace} from './face-catalog.js?v=3000'
 // One small contact sheet per role. The large portrait is upgraded only if its
 // original element is still on screen, even when the player taps several names.
 const folder='game/art/faces/'
@@ -20,11 +20,17 @@ function load(url,priority){
 }
 function sheet(group,n=1){
   const key=isNewFace(group,n)?group+'-extra':group
-  if(!atlases.has(key))atlases.set(key,load(folder+key+'.webp','high').then(img=>{
-    if(!img)atlases.delete(key)
+  let task=atlases.get(key)
+  if(task){atlases.delete(key);atlases.set(key,task);return task}
+  task=load(folder+key+'.webp','high').then(img=>{
+    if(!img&&atlases.get(key)===task)atlases.delete(key)
     return img
-  }))
-  return atlases.get(key)
+  })
+  atlases.set(key,task)
+  // Decoded contact sheets can be much larger than the WebP transfer.
+  // Bound their in-memory lifetime without losing already rendered previews.
+  if(atlases.size>5)atlases.delete(atlases.keys().next().value)
+  return task
 }
 function full(group,n,priority='high'){
   const key=src(group,n)
@@ -73,8 +79,11 @@ function paint(img){
   }
   host.classList.add('etching')
   img.classList.add('faceWaiting')
-  const high=thumb?null:group==='player'?load('game/art/P'+idx+'.webp','high'):full(group,n)
   const low=group==='player'?load('game/art/t'+idx+'.webp','high').then(pic=>pic?.src):small(group,n)
+  const large=priority=>group==='player'?load('game/art/P'+idx+'.webp',priority):full(group,n,priority)
+  // On constrained mobile networks, first paint the thumbnail and only then
+  // upgrade the still-visible portrait. Normal connections still load both.
+  const high=thumb?null:reduce()?low.then(url=>img.isConnected?large(url?'low':'high'):null):large('high')
   low.then(url=>{if(url)swap(url,false)})
   high?.then(art=>{if(art)swap(art.src,true)})
   Promise.all([low,high]).then(async([url,art])=>{

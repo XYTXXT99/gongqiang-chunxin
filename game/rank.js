@@ -1,12 +1,12 @@
-import {petitions,rememberOrder,followOrders,mandate,orderHints} from './seal.js?v=2900'
-import {recentOffenses} from './judgment.js?v=2900'
-import {lot,paths,causes,grounds,grace,auspice,blankVoice,restoreVoice,recommendations,sendPetition,petitionMorning} from './mandates.js?v=2900'
-import {ageAt} from './kin.js?v=2900'
-import {birthdayOf} from './birthday.js?v=2900'
-import {report} from './retinue.js?v=2900'
-import {halls,ranks} from './selection.js?v=2900'
-import {fineOf} from './traits.js?v=2900'
-import {record,publicDeed,familyEcho} from './records.js?v=2900'
+import {petitions,rememberOrder,followOrders,mandate,orderHints} from './seal.js?v=3000'
+import {recentOffenses} from './judgment.js?v=3000'
+import {lot,paths,causes,grounds,grace,auspice,blankVoice,restoreVoice,recommendations,sendPetition,petitionMorning} from './mandates.js?v=3000'
+import {ageAt} from './kin.js?v=3000'
+import {birthdayOf} from './birthday.js?v=3000'
+import {report} from './retinue.js?v=3000'
+import {halls,ranks} from './selection.js?v=3000'
+import {fineOf} from './traits.js?v=3000'
+import {record,publicDeed,familyEcho} from './records.js?v=3000'
 
 // Costs are local to the present office. Keep the audience's 0–100 scale
 // independent of the increasingly long progress bars at higher ranks.
@@ -415,6 +415,24 @@ function mayAdvance(d,p,level){
   return !p.dead&&!(p.serviceBook.voice.retired>=0)&&p.office===level&&p.honor>=need[level]&&p.banUntil<=d.turn&&
     p.hold<=d.turn&&p.rankTurn<d.turn
 }
+// Public gates are computed from the exact eligibility conditions. They are
+// guidance, not hidden merit scores or a promise of the next appointment.
+export function promotionChecklist(h,d,i=h.me){
+  const p=d.people[i],r=h.rows[i],level=p.office
+  if(p.dead||p.serviceBook.voice.retired>=0||level>=QUEEN)return []
+  const grade=level+1,cap=need[level],n=seats[grade],used=holders(d,grade)
+  const list=[
+    {label:'威望',ok:p.honor>=cap,detail:p.honor>=cap?'已经足够':'还差 '+(cap-p.honor)+' 点'},
+    {label:'位分名额',ok:!filled(d,grade),detail:n?used+' / '+n+'，'+(used>=n?'须候缺或等复议':'仍有空缺'):'此位分无人数上限'},
+    {label:'任期与复议',ok:p.rankTurn<d.turn&&p.hold<=d.turn,detail:p.rankTurn>=d.turn?'本旬刚受封':p.hold>d.turn?'再等 '+(p.hold-d.turn)+' 旬':'目前可参与评议'},
+    {label:'宫中处分',ok:p.banUntil<=d.turn,detail:p.banUntil>d.turn?'禁足余 '+(p.banUntil-d.turn)+' 旬':'没有阻挡晋封的禁足'}
+  ]
+  if(grade===QUEEN){
+    const why=queenRequirement(h,d,r)
+    list.push({label:'议立资格',ok:!why&&!p.serviceBook.ruling,detail:p.serviceBook.ruling?'试理宫务待回禀':why||'满足议立基本条件，仍须接受问话和竞争'})
+  }
+  return list
+}
 export function waitingList(h,d){
   const p=d.people[h.me],level=p.office,grade=level+1
   if(!p.dead&&level===8&&p.honor>=need[8]&&filled(d,9)){
@@ -454,7 +472,9 @@ function rotate(h,d,level,waiting){
     if(d.turn-p.ready<3)continue
     const first=!p.serviceBook.acting
     p.serviceBook.acting=Math.min(999,p.serviceBook.acting+1)
+    const beforeSilver=p.silver
     p.silver=Math.min(20000000,p.silver+grade)
+    if(r.i===h.me&&p.silver>beforeSilver)record(d,'协理补贴 · 银两 +'+(p.silver-beforeSilver)+' 两。',4)
     if(r.i===h.me&&first){
       record(d,'位次虽满，两宫命你协理宫务。每季威望已满受委，另给银 '+grade+' 两，履历计入复议。',4)
       report(d,'内务府送来协理名帖，嘱你在位分册里留意本季差事。','旨意')

@@ -1,11 +1,12 @@
-import {romanticMoment,afterOptions} from './romance-night.js?v=2900'
-import {serviceList} from './service.js?v=2900'
-import {portraitOf} from './palace.js?v=2900'
-import {fineOf} from './traits.js?v=2900'
-import {highlight} from './journal.js?v=2900'
-import {evenings,waiting,waitingWords,partingNotes,gladTidings,besideYou} from './lantern-lines.js?v=2900'
-import {greetingOf,arts,condition,dateOf,audience,questionOf,nightReply} from './lantern.js?v=2900'
-import {tierOf} from './heart.js?v=2900'
+import {pregnancyInfo} from './lantern.js?v=3000'
+import {romanticMoment,afterOptions} from './romance-night.js?v=3000'
+import {serviceList} from './service.js?v=3000'
+import {portraitOf} from './palace.js?v=3000'
+import {fineOf} from './traits.js?v=3000'
+import {highlight} from './journal.js?v=3000'
+import {evenings,waiting,waitingWords,partingNotes,gladTidings,besideYou} from './lantern-lines.js?v=3000'
+import {greetingOf,arts,condition,dateOf,audience,questionOf,nightReply} from './lantern.js?v=3000'
+import {tierOf} from './heart.js?v=3000'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const three=n=>String(n).padStart(3,'0')
@@ -157,7 +158,7 @@ export function nightView(c,h,t){
     bg=scene(7,t.season,true)
     const stage=tierOf(d,h.me)
     text=narration('过了些日子，太医来请平安脉。他换过一只手，又细细诊了片刻，起身向你道喜。')+
-      '<p class="pregnantMark">身怀有孕</p>'+
+      '<p class="pregnantMark">身怀有孕 · '+esc(pregnancyInfo(d,d.people[h.me])?.label||'')+'</p>'+
       narration(stage===7?'不多时，他已经坐在你身旁，悄声同你说话。':'传话的内侍赶回来，把皇帝得信时说的第一句话学给你听。')+
       speech(gladTidings[h.emperorId][stage])
     controls=next

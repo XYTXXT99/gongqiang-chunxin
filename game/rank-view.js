@@ -1,11 +1,11 @@
-import {attributes} from './character.js?v=2900'
-import {ranks} from './selection.js?v=2900'
-import {fineOf} from './traits.js?v=2900'
-import {officeRequest,courtOptions,favors,waitingList,standingCase,need,seats,payScale,QUEEN,constraint,taskBlock,tasks,coronation,atDesk,awaiting,serviceHint,sealCase,commission} from './rank.js?v=2900'
-import {paths} from './mandates.js?v=2900'
-import {calendar} from './life.js?v=2900'
-import {highlight} from './journal.js?v=2900'
-import {portraitOf} from './palace.js?v=2900'
+import {attributes} from './character.js?v=3000'
+import {ranks} from './selection.js?v=3000'
+import {fineOf} from './traits.js?v=3000'
+import {officeRequest,courtOptions,favors,waitingList,promotionChecklist,standingCase,need,seats,payScale,QUEEN,constraint,taskBlock,tasks,coronation,atDesk,awaiting,serviceHint,sealCase,commission} from './rank.js?v=3000'
+import {paths} from './mandates.js?v=3000'
+import {calendar} from './life.js?v=3000'
+import {highlight} from './journal.js?v=3000'
+import {portraitOf} from './palace.js?v=3000'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const tag=(s,n)=>'<span>'+s+' <b>'+n+'</b></span>'
@@ -30,6 +30,8 @@ export function rankBook(h,d){
   const yet=p.honor<cap&&!top?'距晋封还差 '+(cap-p.honor)+' 点威望':''
   const headline='<div class="rankRow"><strong>'+next+'</strong>'+tag('月例',payScale[level]+' 两')+'</div>'+
     progress(p)+'<p class="rankNote">'+esc([yet,notice].filter(Boolean).join(' · '))+'</p>'
+  const publicGates=promotionChecklist(h,d)
+  const checklist=publicGates.length?'<div class="promotionChecklist"><h3>晋封条件</h3>'+publicGates.map(x=>'<div class="promotionGate"><span class="'+(x.ok?'pass':'wait')+'">'+(x.ok?'已满足':'待处理')+'</span><b>'+esc(x.label)+'</b><small>'+esc(x.detail)+'</small></div>').join('')+'<p>条件齐全不代表一定晋升，高位仍与其他妃嫔共同评议。</p></div>':''
   const path=standingCase(h,d)
   const ready=atDesk(d)&&!awaiting(d)&&!p.dead
   const wait=waitingList(h,d),gate=path.gate&&path.gate!==notice?path.gate:''
@@ -85,7 +87,7 @@ export function rankBook(h,d){
   const chart=ranks.map((name,i)=>'<div class="rankLine">'+tag(name,payScale[i]+' 两')+
     '<span>'+(i===QUEEN?'掌凤印':need[i]+' 威望晋'+ranks[i+1])+'</span></div>').join('')
   const usual='<div class="rankTasks ordinary">'+duties+'</div>'
-  return '<div class="rankBook"><div class="rankBalance">'+headline+(cue?'<p class="rankCue">'+esc(cue)+'</p>':'') +call+season+office+plea+share+'</div>'+
+  return '<div class="rankBook"><div class="rankBalance">'+headline+checklist+(cue?'<p class="rankCue">'+esc(cue)+'</p>':'') +call+season+office+plea+share+'</div>'+
     '<section><div class="rankRow"><b>本月宫务</b><small>'+(block||'择一 · 行动 1 · 精力 8')+'</small></div>'+
     (order&&!block?casebook:'')+
     (order&&block?'<p class="rankHint">本季尚有「'+order.title+'」待裁。'+(warned&&top&&deadline<3?'马上就要复查，现在处理已经来不及提交结果。':'')+'</p>':'')+

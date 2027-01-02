@@ -1,39 +1,40 @@
-import {createMusic,sceneMusic} from './music.js?v=2900'
-import {plainProse,polishRendered} from './prose.js?v=2900'
-import {mount,warmCast} from './portraits.js?v=2900'
-import {casePause} from './inquest.js?v=2900'
-import {bookView} from './chronicle-view.js?v=2900'
-import {chapter} from './chronicle.js?v=2900'
-import {preserve,copies,copyOf,discard} from './safekeeping.js?v=2900'
-import {familyHead} from './kin.js?v=2900'
-import {official} from './elders.js?v=2900'
-import {request as yearRequest} from './years.js?v=2900'
-import {namedChild} from './lineage.js?v=2900'
-import {birthdayView} from './birthday-view.js?v=2900'
-import {birthdayLabel} from './birthday.js?v=2900'
-import {candidates} from './weddings.js?v=2900'
-import {scenesFor} from './album-hooks.js?v=2900'
-import {readAlbum,mergeAlbum,exportAlbum,unreadAlbum,modes} from './album.js?v=2900'
-import {exhibit,openAlbum} from './album-view.js?v=2900'
-import {ministryView} from './ministry-view.js?v=2900'
-import {clanLabel} from './clans.js?v=2900'
-import {festivalStage,office,feast,entryFor,giftName,proposal} from './festival.js?v=2900'
-import {festivalBook,registry,guestRoll} from './festival-view.js?v=2900'
-import {staffStage} from './retinue.js?v=2900'
-import {rankBook} from './rank-view.js?v=2900'
-import {awaiting} from './rank.js?v=2900'
-import './skins.js?v=2900'
-import { listSaves, readSave, writeSave, resumeManual, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=2900'
+import {dailyAdvice} from './daily-guide.js?v=3000'
+import {createMusic,sceneMusic} from './music.js?v=3000'
+import {plainProse,polishRendered} from './prose.js?v=3000'
+import {mount,warmCast} from './portraits.js?v=3000'
+import {casePause} from './inquest.js?v=3000'
+import {bookView} from './chronicle-view.js?v=3000'
+import {chapter} from './chronicle.js?v=3000'
+import {preserve,copies,copyOf,discard} from './safekeeping.js?v=3000'
+import {familyHead} from './kin.js?v=3000'
+import {official} from './elders.js?v=3000'
+import {request as yearRequest} from './years.js?v=3000'
+import {namedChild} from './lineage.js?v=3000'
+import {birthdayView} from './birthday-view.js?v=3000'
+import {birthdayLabel} from './birthday.js?v=3000'
+import {candidates} from './weddings.js?v=3000'
+import {scenesFor} from './album-hooks.js?v=3000'
+import {readAlbum,mergeAlbum,exportAlbum,unreadAlbum,modes} from './album.js?v=3000'
+import {exhibit,openAlbum} from './album-view.js?v=3000'
+import {ministryView} from './ministry-view.js?v=3000'
+import {clanLabel} from './clans.js?v=3000'
+import {festivalStage,office,feast,entryFor,giftName,proposal} from './festival.js?v=3000'
+import {festivalBook,registry,guestRoll} from './festival-view.js?v=3000'
+import {staffStage} from './retinue.js?v=3000'
+import {rankBook} from './rank-view.js?v=3000'
+import {awaiting} from './rank.js?v=3000'
+import './skins.js?v=3000'
+import { listSaves, readSave, writeSave, resumeManual, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=3000'
 import { portraits, playerFaceCount, attributes, townOf, story, drawFamily, cost, base, two, picture, family,
-  nameOf, left, randomName, fresh, allocate, fillPoints, randomize, validName } from './character.js?v=2900'
-import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=2900'
-import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=2900'
-import { restoreGame, begin, act, costs, HOME, sceneDate, household } from './life.js?v=2900'
-import { drugs,plots,scenes } from './intrigue.js?v=2900'
-import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=2900'
-import { renderPalace, registerOf, visitor } from './palace.js?v=2900'
-import { parentOf } from './travel.js?v=2900'
-import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=2900'
+  nameOf, left, randomName, fresh, allocate, fillPoints, randomize, validName } from './character.js?v=3000'
+import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=3000'
+import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=3000'
+import { restoreGame, begin, act, costs, HOME, sceneDate, household } from './life.js?v=3000'
+import { drugs,plots,scenes } from './intrigue.js?v=3000'
+import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=3000'
+import { renderPalace, registerOf, visitor } from './palace.js?v=3000'
+import { parentOf } from './travel.js?v=3000'
+import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=3000'
 
 const $ = s => document.querySelector(s)
 const root = document.documentElement, overlay=$('#overlay'), confirmBox=$('#confirm')
@@ -136,6 +137,7 @@ function ask(title,message,ok='确认',alternative=''){
   })
 }
 function modal(kind,title,body,foot='') {
+  music.scene(kind==='times'?'reflection':sceneMusic(c?.life))
   const prev=overlay.dataset.kind
   overlay.dataset.kind=kind
   $('#windowTitle').textContent=title
@@ -146,6 +148,7 @@ function modal(kind,title,body,foot='') {
   if(prev!==kind) $('#windowContent').scrollTop=0
 }
 function closeModal(){
+  music.scene(sceneMusic(c?.life))
   overlay.close()
   overlay.dataset.kind=''
   $('#windowContent').replaceChildren()
@@ -294,6 +297,7 @@ function showEditor(keepScroll=false){
     $('#selection').dataset.view=layout
     $('#selection').classList.toggle('atHome',!!c.life&&!c.life.event&&!c.life.night&&!layout)
     $('#screenTitle').textContent=title
+    $('#screenTitle').title=title
     $('.scene').style.backgroundImage='linear-gradient(0deg,#31141155,transparent 68%),url("'+bg+'"),url("game/art/room.webp")'
     mount($('#selection'),html)
     if(!c.life?.staff?.chosen)warmCast(c)
@@ -736,7 +740,7 @@ async function turn(action,n){
     if(n===5&&!await ask('调任贴身','将'+m.name+'调到身边，原贴身宫女改任她的差事，忠诚降低 6 点。每月限一次。','调任'))return
     if(n===4&&!await ask('责问','当面训诫'+m.name+'会折损好感与忠诚。仍要责问吗？','责问'))return
   }
-  if((action==='heirSeason'||action==='skipSeason')&&!await ask('静度一季','放下手中事务，最多度过九旬。日常照料照旧，遇到临期旧案、复议、等待答复来信、寿帖、托养、伴驾或宫中大事会停下。每旬未用的行动不会保留。','静养'))return
+  if((action==='heirSeason'||action==='skipSeason')&&!await ask('静度一季','放下手中事务，最多度过九旬。日常照料照旧，遇到临期旧案、复议、等待答复来信、寿帖、托养、伴驾或宫中大事、危险警讯会停下。每旬未用的行动不会保留。','静养'))return
   if(action==='heirWed'){
     const d=c.life,k=d.children[d.nursery.index],list=candidates(household(c),d,k),pick=list[n]
     const warning=list.some(p=>p.liked)&&!pick.liked?'孩子另有所属，恐怕会伤心。':''
@@ -766,7 +770,8 @@ async function turn(action,n){
   if(action==='schemeCommit'){
     const s=c.life.scheme,h=household(c),other=h.rows[s.target]
     const verb=plots.find(v=>v.id===s.kind).label
-    const effect=s.kind==='poison'?'将耗去一份「'+drugs[s.drug].label+'」。得手后，'+drugs[s.drug].desc+'。':''
+    const prepare=s.kind==='poison'&&s.drug===3&&!(c.life.people[h.me].lethalPlan?.target===s.target&&c.life.turn>c.life.people[h.me].lethalPlan.at&&c.life.turn<=c.life.people[h.me].lethalPlan.at+3)
+    const effect=prepare?'本次只作准备，不消耗药物。对方会收到警讯，下一旬才可继续。':s.kind==='poison'?'将耗去一份「'+drugs[s.drug].label+'」。得手后，'+drugs[s.drug].desc+'。':''
     const hear=s.kind==='slander'||s.kind==='divide'?'，说给'+(s.listener===-2?'皇帝':s.listener===-1?'太后':h.rows[s.listener].name)+'听':''
     if(!await ask(verb+' · '+other.name,scenes[s.scene].label+hear+'，花 1 点行动和 6 点精力。'+effect+'即使失手也可能败露。','确认出手'))return
   }
@@ -811,8 +816,13 @@ function chronicles(n=0){
 }
 function arts(){
   const attr=fineOf(c,c.life.people[c.life.staff.owner].gains)
-  modal('arts','闲日 · 四艺','<div class="pageAnswers">'+['练琴','习舞','读书','刺绣'].map((x,i)=>
-    button('activity',x+'　'+attr[6+i]+'<small>行动 1 · 精力 '+costs[i]+'</small>','answer pageOption',i)
+  const d=c.life,p=d.people[d.staff.owner]
+  const blocked=i=>i===4?p.energy>=100:attr[6+i]>=999||p.energy<costs[i]
+  modal('arts','闲日 · 日常安排','<p class="paperHint">剩余 '+d.ap+' 次行动 · 精力 '+p.energy+'。连续安排仍消耗每次行动，遇到新剧情或要事即停止。</p><div class="routinePlanner">'+['练琴','习舞','读书','刺绣','歇息'].map((x,i)=>
+    '<article class="dailyPlan"><div><b>'+x+'</b><small>'+(i===4?'回复精力':attr[6+i]+' / 999 · 精力 '+costs[i])+'</small></div><div class="dailyPlanButtons">'+
+    button('activity','1次','choice',i,!d.ap||blocked(i)?'disabled':'')+
+    [2,3].map(n=>button('routineBatch',n+'次','choice',i*4+n,d.ap<n||blocked(i)?'disabled':'')).join('')+
+    '</div></article>'
   ).join('')+'</div>')
 }
 function almanac(){
@@ -824,17 +834,20 @@ function almanac(){
     button(a,l+'<small>'+h+'</small>','answer pageOption')).join('')+'</div>')
 }
 function guide(){
-  modal('arts','初入宫',`<div class="firstSteps">
+  const advice=c?.life?dailyAdvice(household(c),c.life):[]
+  const d=c?.life,p=d?.people[d.staff.owner]
+  const suggestions=advice.length?'<div class="dailySummary"><h3>本旬可以做什么</h3><p>剩余 '+d.ap+' 次行动 · 精力 '+p.energy+' · 银两 '+p.silver+'</p><div class="pageAnswers">'+advice.map(x=>button(x.action,escape(x.label)+'<small>'+escape(x.detail)+'</small>','answer pageOption',x.n,x.disabled?'disabled':'')).join('')+'</div></div>':''
+  modal('arts',advice.length?'本旬待办':'初入宫',suggestions+`<details class="guideBasics"><summary>基础玩法</summary><div class="firstSteps">
     <p><b>一旬五次行动。</b>可以提前入夜，但会放弃剩余行动。精力不够时回寝宫休息。</p>
     <p><b>想结识人</b>，查看地图不消耗行动。每旬可以邀请同一人一次、拜访一次，两种机会互不影响。</p>
     <p><b>想晋封</b>，点击威望条查看宫务和晋升条件。皇帝、太后、家世和孩子都会影响晋升。</p>
     <p><b>想慢慢过日子</b>，在闲日练习才艺，在宫历查看生日和宴会。想快速跳过一段时间，可以静度一季。</p>
-    </div>`,button('close','知道了','btn main'))
+    </div></details>`,button('close','知道了','btn main'))
 }
 const actions={
   almanac,guide,
   chronicle:chronicles,arts,writePage:n=>turn('writePage',n),sealYears:n=>turn('sealYears',n),
-  skipSeason:()=>turn('skipSeason'),unseal:()=>turn('unseal'),
+  skipSeason:()=>turn('skipSeason'),routineBatch:n=>turn('routineBatch',n),unseal:()=>turn('unseal'),
   coldFiles:async()=>{await turn('schemeOpen',-1);if(c.life.scheme)await turn('schemeTab',3)},
   album:async()=>{
     const saved=await openAlbum(readAlbum())
@@ -897,7 +910,7 @@ const actions={
   walkTo:peer=>turn('call',{peer,invite:false}),sendTo:peer=>turn('call',{peer,invite:true}),
   switchCall:()=>turn('switchCall'),storyVisit:n=>turn('storyVisit',n),
   knock:()=>turn('knock'),talk:n=>turn('talk',n),dismiss:()=>turn('dismiss'),
-  ...Object.fromEntries(['Open','Shop','Tab','Kind','Target','Listener','Scene','Drug','Buy','Maid','Guard',
+  ...Object.fromEntries(['Open','Shop','Protect','Tab','Kind','Target','Listener','Scene','Drug','Buy','Maid','Guard',
     'Commit','Defend','Plead','Finish','Close','Inquire','LetGo','Reply','Pledge','Publish','Return'].map(v=>['scheme'+v,n=>turn('scheme'+v,n)])),
   backScene:()=>staffStage(c.life)==='desk'?turn('retinueBack'):c.life.nursery?turn('heirBack'):c.life.royal?turn('royalClose'):c.life.scheme?turn('schemeClose'):c.life.trip?turn('dismiss'):turn('go',parentOf(c.life.at)),
   resolve:n=>turn('resolve',n),nextTurn:()=>turn('next'),

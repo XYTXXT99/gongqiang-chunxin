@@ -142,3 +142,51 @@ body :is(.scriptText,.journalEntry,.giftsPage,.rankBook,.leaf){line-height:1.7}
 #bootStatus{font-size:clamp(12px,1.8vh,17px);line-height:1.5;color:var(--ink,#4f3025);background:var(--paper,#fbf1df);display:inline-block;padding:.3em .65em;margin:.55em auto 0;border-radius:3px}
 #bootStatus[hidden]{display:none}
 #home [data-boot-disabled]{opacity:.58;cursor:wait}
+
+/* Compact repeatable routines. Every action still runs through the engine. */
+.routinePlanner{display:grid;gap:.38em}
+.dailyPlan{display:flex;align-items:center;justify-content:space-between;gap:.55em;border-bottom:1px solid var(--line);padding:.35em .25em}
+.dailyPlan b{font-weight:400;font-size:1.05em}
+.dailyPlan small{display:block;color:var(--muted);font-size:.78em;line-height:1.5}
+.dailyPlanButtons{display:flex;gap:.3em;flex-shrink:0}
+.dailyPlanButtons .choice{min-width:44px;min-height:40px;padding:.3em .55em}
+@media(max-width:620px) and (orientation:portrait){.dailyPlanButtons .choice{min-height:44px}}
+
+.dailySummary h3{color:var(--accent);font-size:1.02em;margin:.3em 0}.dailySummary>p{font-size:.84em;color:var(--muted)}.dailySummary .pageAnswers{gap:.45em}.dailySummary .pageOption{white-space:normal;display:flex;flex-wrap:wrap;align-items:flex-start;text-align:left;min-height:44px}.dailySummary .pageOption small{display:block;text-align:left;line-height:1.35;white-space:normal;flex-basis:100%;margin-top:.2em}.guideBasics{margin:.7em 0 .2em;border-top:1px solid var(--line);padding:.5em 0}.guideBasics summary{cursor:pointer;min-height:36px}
+
+/* Keep every header control on-screen when the palace name or status grows. */
+.head #screenTitle{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.head>.spacer{flex:0 0 0;min-width:0}
+.head .circle,.head .tool{flex-shrink:0}
+@media(max-width:380px) and (orientation:portrait){.head .tool .headLabel{display:none}.head{gap:1.3vw}.head .tool{min-height:34px}}
+
+.promotionChecklist{margin:.45em 0 .65em;padding:.4em .5em;border:1px solid var(--line);background:color-mix(in srgb,var(--paper) 94%,var(--accent));border-radius:3px}.promotionChecklist h3{font-size:1em;color:var(--accent);margin:0 0 .35em}.promotionGate{display:grid;grid-template-columns:4.1em 5.7em minmax(0,1fr);align-items:baseline;gap:.3em;padding:.3em 0;border-top:1px solid var(--line)}.promotionGate b{font-weight:400}.promotionGate small{font-size:.83em;line-height:1.45;color:var(--muted)}.promotionGate span{font-size:.79em}.promotionGate .pass{color:#487569}.promotionGate .wait{color:var(--accent)}.promotionChecklist>p{font-size:.78em;color:var(--muted);margin:.45em 0 0}
+@media(max-width:400px) and (orientation:portrait){.promotionGate{grid-template-columns:4em 1fr}.promotionGate small{grid-column:2}}
+
+/* Preserve enough room for long names, gestational status and translated copy. */
+.biotop{flex-wrap:wrap;gap:.45em .8em}
+.biotop>span{min-width:0;overflow-wrap:anywhere}
+.lineDetail{display:grid;grid-template-columns:minmax(3.6em,max-content) minmax(0,1fr);gap:.6em;align-items:baseline}
+.lineDetail>*{min-width:0;overflow-wrap:anywhere;white-space:normal;text-align:left}
+.lineDetail .link{max-width:100%;white-space:normal;text-align:left}
+.giftsPage .giftRow{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+.giftsPage .giftRow span,.giftsPage .giftRow small{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.traitValue{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:.34em;white-space:normal}
+.traitValue b{min-width:0;overflow-wrap:anywhere}.traitValue em{margin-left:0}
+.measure{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pregBadge{display:block;color:var(--accent);font-size:.78em;line-height:1.2;white-space:nowrap;margin-top:.18em}
+.pregnancyDetail{padding:.38em .45em;background:var(--tint);border-left:2px solid var(--accent)}
+.pregnancyCard{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.22em .6em;border:1px solid var(--line);padding:.6em .75em;margin-bottom:.6em;border-radius:3px;background:var(--tint)}
+.pregnancyCard b{color:var(--accent);font-weight:400}.pregnancyCard span{color:var(--accent);font-size:.92em}
+.pregnancyCard small{grid-column:1/-1;color:var(--muted);font-size:.83em;line-height:1.5}
+.pregTrack{grid-column:1/-1;height:.34em;background:var(--line);border-radius:1em}.pregTrack i{background:var(--accent);height:100%;display:block;border-radius:1em}
+[data-theme="2"] .promotionGate .pass{color:#a9d4b7}
+@media(max-width:350px) and (orientation:portrait){.measure{grid-template-columns:1fr;gap:.22em}.lineDetail{grid-template-columns:minmax(3.2em,max-content) minmax(0,1fr)}}
+/* The art layer is not interactive; keep the name plaque above it and tappable. */
+#selection .cast{pointer-events:none}
+#selection .cast button,#selection .cast a{pointer-events:auto}
+#selection .cast button.speaker{z-index:4;min-height:32px;touch-action:manipulation}
+.pregBadge{font-size:clamp(11px,.78em,14px)}
+
+@media(orientation:portrait){#selection .cast button.speaker:active:not(:disabled){transform:none!important;filter:brightness(.96)}}
+@media(orientation:landscape){#selection .cast button.speaker:active:not(:disabled){transform:translateX(-50%)!important;filter:brightness(.96)}}

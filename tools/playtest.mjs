@@ -16,7 +16,7 @@ const {fineOf}=await mod('traits')
 const {request}=await mod('years')
 const {sealCase,commission}=await mod('rank')
 const {careBlock}=await mod('heirs')
-const {preview,quote}=await mod('intrigue')
+const {preview,quote,dangerActive}=await mod('intrigue')
 const {moveOptions}=await mod('ministry')
 const {inquiryBlock,canPlot}=await mod('inquest')
 const {standingCase}=await mod('rank')
@@ -43,7 +43,7 @@ function run(id,mode,years=10){
  const route=mode==='shadow'?3:mode==='close'?5:['child','elder','heart','scheme','duty','friend','clan'].indexOf(mode)
  let lastPlot=-1
  const result={id,mode,name:init.name,king:h.world.king.name,family:family(c),start:init.level,peak:init.level,crown:null}
- let prev=init.level
+ let prev=init.level, warned=new Set(),guardResponses=0
  function go(a,n){
    const poison=a==='schemeCommit'&&c.life.scheme.kind==='poison'
    act(c,a,n)
@@ -60,6 +60,7 @@ function run(id,mode,years=10){
  }
  for(let j=0;j<60000;j++){
   const d=c.life,p=d.people[me],t=d.turn
+  if(dangerActive(d,me))warned.add(p.perilUntil)
   if(d.people.length!==h.rows.length)h=household(c)
   if(p.office!==prev){
     prev=p.office
@@ -72,7 +73,7 @@ function run(id,mode,years=10){
   }
   if(p.dead||t>=stop){
     restoreGame(JSON.parse(JSON.stringify(c)))
-    return {...result,end:t,final:p.office,alive:!p.dead}
+    return {...result,end:t,final:p.office,alive:!p.dead,warnings:warned.size,guardResponses,death:p.dead?d.log.find(e=>e.text.includes(init.name)&&e.text.includes('离世'))?.text:null}
   }
   if(d.night){
     if(d.night.stage==='intercept')go('intercept',0)
@@ -99,6 +100,9 @@ function run(id,mode,years=10){
   if(d.affair){let ph=d.affair.stage;if(ph==='plead')go('schemePlead',0);else if(ph==='defend')go('schemeDefend',0);else go('schemeFinish');continue}
   if(d.event){go('resolve',0);continue}
   if(d.story){go('story',0);continue}
+  if(daily&&process.env.GUARD_WARNINGS!=='0'&&dangerActive(d,me)&&p.wardUntil<=t&&d.ap){
+    move(-1);go('schemeProtect');go('schemeGuard');guardResponses++;continue
+  }
   if(!daily||p.banUntil>t){go('next');continue}
   if(mode==='adapt'||route>=0){
    const q=request(h,d),order=sealCase(h,d,h.rows[me])

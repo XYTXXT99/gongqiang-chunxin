@@ -1,9 +1,9 @@
-import {title,namedChild} from './lineage.js?v=2900'
-import {counsel} from './succession.js?v=2900'
-import {wed,chooseMatch,familyVisit,npcFamily} from './weddings.js?v=2900'
-import {roll} from './character.js?v=2900'
-import {inherited,restoreGrowth,growMonth,interact,subjects,siblingVisit} from './upbringing.js?v=2900'
-import {milestones,childTale,taleChoice,applyTale,grownDestiny} from './heir-tales.js?v=2900'
+import {title,namedChild} from './lineage.js?v=3000'
+import {counsel} from './succession.js?v=3000'
+import {wed,chooseMatch,familyVisit,npcFamily} from './weddings.js?v=3000'
+import {roll} from './character.js?v=3000'
+import {inherited,restoreGrowth,growMonth,interact,subjects,siblingVisit} from './upbringing.js?v=3000'
+import {milestones,childTale,taleChoice,applyTale,grownDestiny} from './heir-tales.js?v=3000'
 
 const valid=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b
 const invalid=()=>{throw Error('皇嗣名册不完整，无法读取。')}

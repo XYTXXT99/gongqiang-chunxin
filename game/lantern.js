@@ -1,12 +1,12 @@
-import {selectedRoyalQuestion,royalDialogueId,royalDialogueCount,expandedReply} from './royal-dialogue.js?v=2900'
-import {afterOptions} from './romance-night.js?v=2900'
-import {canPlot,usePlot} from './inquest.js?v=2900'
-import {standing,prestige,grant} from './rank.js?v=2900'
-import {fineOf,pregnancyChance} from './traits.js?v=2900'
-import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered,afterhours} from './lantern-lines.js?v=2900'
-import {tierOf,moveHeart} from './heart.js?v=2900'
-import {ageAt} from './kin.js?v=2900'
-import {birthdayOf} from './birthday.js?v=2900'
+import {selectedRoyalQuestion,royalDialogueId,takeRoyalQuestion,restoreRoyalQuestions,royalDialogueCount,expandedReply} from './royal-dialogue.js?v=3000'
+import {afterOptions} from './romance-night.js?v=3000'
+import {canPlot,usePlot} from './inquest.js?v=3000'
+import {standing,prestige,grant} from './rank.js?v=3000'
+import {fineOf,pregnancyChance} from './traits.js?v=3000'
+import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered,afterhours} from './lantern-lines.js?v=3000'
+import {tierOf,moveHeart} from './heart.js?v=3000'
+import {ageAt} from './kin.js?v=3000'
+import {birthdayOf} from './birthday.js?v=3000'
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v))
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b
@@ -122,6 +122,16 @@ export function condition(d,p){
   if(xun>=0&&xun<27)return {pregnant:true}
   if(xun>=27&&xun<30)return {postpartum:true}
   return {}
+}
+// The simulation advances in ten-day xun, not real-world calendar days.
+// Estimate gestational age from the saved conception turn (+2 standard
+// gestational weeks); the original 27-xun delivery transition is unchanged.
+export function pregnancyInfo(d,p){
+  if(!condition(d,p).pregnant)return null
+  const elapsed=dateOf(d)-p.confirmed,days=14+elapsed*10
+  const weeks=Math.floor(days/7),remainder=days%7,dueTurn=p.confirmed+27
+  return {weeks,days:remainder,elapsed,dueTurn,leftXun:dueTurn-d.turn,
+    label:'孕 '+weeks+' 周'+(remainder?remainder+' 天':'')}
 }
 export function nightProfile(d,r){
   const p=d.people[r.i]
@@ -319,7 +329,7 @@ function proceed(h,d,record){
   n.bond=tierOf(d,n.target)
   const topic=subject(h,d,n)||rankSubject(h,d,n)
   if(topic)n.topic=topic
-  else if(!condition(d,d.people[n.target]).pregnant&&draw(h,d,61)<.78)n.dialogue=royalDialogueId(n.bond,draw(h,d,62))
+  else if(!condition(d,d.people[n.target]).pregnant&&draw(h,d,61)<.78)n.dialogue=takeRoyalQuestion(d.people[n.target],n.bond,draw(h,d,62))
   if(n.target!==h.me){
     Object.assign(n,npcChoices(h,d,h.rows[n.target]))
     settle(h,d,record)
@@ -360,7 +370,7 @@ export function restoreFavor(p,turn,v=6){
     !int(p.visitsMonth,0,Math.min(p.visits,turn%3+1))||!int(p.lastVisit,-1,turn)||!int(p.confirmed,-1,turn))
     throw Error('妃嫔起居记录不完整。')
   return {honor:p.honor,impression:p.impression,visits:p.visits,
-    visitsMonth:p.visitsMonth,lastVisit:p.lastVisit,confirmed:p.confirmed,parcelAt,parcel}
+    visitsMonth:p.visitsMonth,lastVisit:p.lastVisit,confirmed:p.confirmed,parcelAt,parcel,...restoreRoyalQuestions(p)}
 }
 export function restoreNight(d,n,me){
   if(n==null)return null

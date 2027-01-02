@@ -1,9 +1,9 @@
 // No vocation is locked at creation. Evidence belongs to a resident, the
 // political climate to this reign, and the hearing to a specific date.
-import {recentOffenses} from './judgment.js?v=2900'
-import {familyHead} from './kin.js?v=2900'
-import {faithOf} from './promises.js?v=2900'
-import {record,publicDeed,familyEcho} from './records.js?v=2900'
+import {recentOffenses} from './judgment.js?v=3000'
+import {familyHead} from './kin.js?v=3000'
+import {faithOf} from './promises.js?v=3000'
+import {record,publicDeed,familyEcho} from './records.js?v=3000'
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
 const season=t=>Math.floor((t+6)/9)
 export function lot(h,t,key){

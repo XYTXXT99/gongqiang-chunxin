@@ -1,5 +1,5 @@
-import {births,ranks,towns,family} from './character.js?v=2900'
-import {fineOf} from './traits.js?v=2900'
+import {births,ranks,towns,family} from './character.js?v=3000'
+import {fineOf} from './traits.js?v=3000'
 
 const words=s=>s.split(' ')
 const surnames='顾高杜梁陆韩林沈苏黎陈乔许傅赵阮方俞宋崔秦柳周贺江姜曹孟'

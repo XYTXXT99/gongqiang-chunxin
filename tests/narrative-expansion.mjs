@@ -11,7 +11,7 @@ const {places}=await mod('outings')
 const {placeStories01}=await mod('place-stories-01')
 const {placeStories02}=await mod('place-stories-02')
 const {newWalks,restoreWalks,drawStory,rememberStory}=await mod('echoes')
-const {royalQuestions,royalDialogueId,selectedRoyalQuestion}=await mod('royal-dialogue')
+const {royalQuestions,royalDialogueId,selectedRoyalQuestion,takeRoyalQuestion,restoreRoyalQuestions}=await mod('royal-dialogue')
 const {romanticMoment,afterOptions}=await mod('romance-night')
 const {continueNight,restoreNight,questionOf,nightReply}=await mod('lantern')
 const {record}=await mod('records')
@@ -90,6 +90,17 @@ for(let king=0;king<6;king++)for(let band=0;band<4;band++)for(let j=0;j<3;j++){
  }
 }
 assert.equal(qtext.size,72)
+const deck={}
+for(const bond of [0,2,4,7]){
+ const picks=[]
+ for(let k=0;k<6;k++)picks.push(takeRoyalQuestion(deck,bond,.01))
+ assert.equal(new Set(picks.slice(0,3)).size,3)
+ assert.equal(new Set(picks.slice(3,6)).size,3)
+ assert.notEqual(picks[2],picks[3])
+}
+assert.deepEqual(restoreRoyalQuestions(copy(deck)),deck)
+assert.throws(()=>restoreRoyalQuestions({royalAsked:[[0,2],[0,-1],[0,-1],[0,-1]]}))
+
 for(let king=0;king<6;king++)for(let level=0;level<8;level++){
  const hh={...h,emperorId:king},d=copy(c.life)
  d.ap=0;d.at=-1;d.night={stage:'result',target:i,first:i,rival:-1,welcome:0,answer:0,art:4,show:1,tone:1,delta:0,companion:false,bond:level,heartDelta:0}
