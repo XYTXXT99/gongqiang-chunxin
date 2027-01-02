@@ -1,10 +1,10 @@
-import {canPlot,usePlot} from './inquest.js?v=2600'
-import {standing,prestige,grant} from './rank.js?v=2600'
-import {fineOf,pregnancyChance} from './traits.js?v=2600'
-import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered,afterhours} from './lantern-lines.js?v=2600'
-import {tierOf,moveHeart} from './heart.js?v=2600'
-import {ageAt} from './kin.js?v=2600'
-import {birthdayOf} from './birthday.js?v=2600'
+import {canPlot,usePlot} from './inquest.js?v=2700'
+import {standing,prestige,grant} from './rank.js?v=2700'
+import {fineOf,pregnancyChance} from './traits.js?v=2700'
+import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered,afterhours} from './lantern-lines.js?v=2700'
+import {tierOf,moveHeart} from './heart.js?v=2700'
+import {ageAt} from './kin.js?v=2700'
+import {birthdayOf} from './birthday.js?v=2700'
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v))
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b
@@ -99,7 +99,7 @@ export const questionOf=(h,d)=>{
   const list=intimate?confidences[Math.min(6,stage)]:evenings[h.emperorId].questions
   return list[Math.floor(draw(h,d,2)*list.length)]
 }
-export const welcomes=['依礼相迎，亲手奉茶','迎到廊下，笑问陛下可用过晚膳','撤去丝竹，陪他静坐片刻']
+export const welcomes=['依礼相迎，亲手奉茶','迎到廊下，笑问陛下可用过晚饭','撤去丝竹，陪他静坐片刻']
 export const greetingOf=stage=>stage===7?
   ['替他收好外衣，坐下来分一盏茶','轻敲三下门环，应他的暗号','握住他的手，等他先开口']:
   stage>=4?['接过披风，替他斟上常喝的茶','笑问他今日怎么来得这样迟','把软枕垫在他身后，陪他歇一歇']:welcomes
@@ -242,7 +242,7 @@ function settle(h,d,record){
     p.parcel=n.answer
     p.parcelAt=d.turn
   }else if(parcelContents.includes(n.topic))p.parcel=-1
-  if(score>1.05&&draw(h,d,29)<.36)grant(h,d,r,'御前应对得宜')
+  if(score>1.05&&draw(h,d,29)<.36)grant(h,d,r,'在皇帝面前应对得体')
   if(self){
     n.stage='result'
     const q=questionOf(h,d),choice=q.options[n.answer]
@@ -278,7 +278,7 @@ export function beginNight(h,d,record){
     delta:0,show:1,tone:1,companion:false,bond:-1,heartDelta:0}
   if(n.first<0){
     n.stage='alone'
-    record(d,'敬事房传话，今夜不必候驾。',2)
+    record(d,'敬事房传话，今晚不必候驾。',2)
     return
   }
   if(n.rival===h.me){
@@ -308,7 +308,7 @@ function proceed(h,d,record){
       record(d,other.name+'在半途候驾，'+(win?'御辇转了方向。':'圣驾未停。')+
         '　情谊 '+signed(d.links[n.first][n.rival]-bond),3)
     }else if(n.rival===h.me){
-      record(d,'你在廊下候驾。'+(win?'陛下命人转了方向，往你宫里来。':'御辇径直过去了。')+
+      record(d,'你在廊下候驾。'+(win?'陛下让人转了方向，往你宫里来。':'御辇径直过去了。')+
         '与'+h.rows[n.first].name+'情谊 '+signed(d.links[n.first][n.rival]-bond)+'，精力 −6。',3)
     }
   }

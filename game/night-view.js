@@ -1,10 +1,10 @@
-import {serviceList} from './service.js?v=2600'
-import {portraitOf} from './palace.js?v=2600'
-import {fineOf} from './traits.js?v=2600'
-import {highlight} from './journal.js?v=2600'
-import {evenings,waiting,waitingWords,partingNotes,gladTidings,besideYou} from './lantern-lines.js?v=2600'
-import {greetingOf,arts,condition,dateOf,audience,questionOf,nightReply} from './lantern.js?v=2600'
-import {tierOf} from './heart.js?v=2600'
+import {serviceList} from './service.js?v=2700'
+import {portraitOf} from './palace.js?v=2700'
+import {fineOf} from './traits.js?v=2700'
+import {highlight} from './journal.js?v=2700'
+import {evenings,waiting,waitingWords,partingNotes,gladTidings,besideYou} from './lantern-lines.js?v=2700'
+import {greetingOf,arts,condition,dateOf,audience,questionOf,nightReply} from './lantern.js?v=2700'
+import {tierOf} from './heart.js?v=2700'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const three=n=>String(n).padStart(3,'0')
@@ -24,9 +24,9 @@ export function courtView(c,h,t){
   const open=c.life.ap===5
   const today=audience(h,c.life)
   const listened=c.life.court.heard===c.life.turn
-  const words=listened?`<p>${esc(today.text)}</p>`+narration(esc(today.hint||'你在殿外听罢，朝臣已陆续下阶。')):
-    open?narration('晨钟方歇，文武百官按班入殿。你停在丹陛下，远远听见内侍唱名。')+speech('陛下正临朝，您若想听，且在这廊下站一会儿。'):
-    narration('殿前的宫门落了闩。值守的侍卫躬身行礼。')+speech('本旬的朝会已散，下一旬辰时才开门。')
+  const words=listened?`<p>${esc(today.text)}</p>`+narration(esc(today.hint||'你在殿外听完，朝臣们已经陆续走下台阶。')):
+    open?narration('晨钟刚停，文武百官陆续入殿。你站在殿外的台阶下，听见太监逐一报出官员的名字。')+speech('陛下正在上朝。您要是想听，就在廊下等一会儿吧。'):
+    narration('殿门已经关上了，守门的侍卫向你行礼。')+speech('这一旬的早朝结束了，下旬早晨再来吧。')
   const contact=serviceList(h,c.life,h.me)[listened?1:0]
   const cast=open?figure('皇帝 · '+h.world.kingName,art('emperors',c.selection.king.face)):
     figure((listened?'引班内侍':'当值侍卫')+' · '+contact.name,art(listened?'eunuchs':'guards',contact.face))
@@ -40,39 +40,39 @@ function interruption(h,n){
   if(n.rival===h.me){
     const name=esc(h.rows[n.first].name)
     return narration(n.target===h.me?
-      '你在廊下福身。陛下叫住了引路的内侍。「就到这儿吧。」'+name+'宫里的灯还亮着。':
-      '你方才行完礼，最后一盏宫灯已转过了回廊。今晚还是由'+name+'伴驾。')
+      '你在廊下行礼，皇帝叫住了带路的太监。「就到这儿吧。」'+name+'宫里的灯还亮着。':
+      '你刚行完礼，最后一盏宫灯已经转过了回廊。今晚还是由'+name+'伴驾。')
   }
   if(n.rival<0||n.first!==h.me)return ''
   const r=h.rows[n.rival],self=h.rows[h.me],where=r.place.split(' · ')[0]
   const changed=r.palace===self.palace?'御辇在宫门口停了，内侍改往'+r.place.split(' · ')[1]+'传话去了。':
     '内侍都到门口了，又折了回去。御辇转往'+where+'。'
-  const lure=['在廊下候着，手里捧了卷诗稿','拦在半道，说有桩急事要回禀','径直迎上去，请陛下到她宫里坐坐','托宫人送来一盅温汤','特意让人在水榭点亮了灯，隔着水唱曲'][r.nature]
+  const lure=['在廊下等着，手里捧了卷诗稿','拦在半道，说有桩急事要回报','径直迎上去，请陛下到她宫里坐坐','托宫人送来一盅温汤','特意让人在水榭点亮了灯，隔着水唱曲'][r.nature]
   const change=n.target===h.me?'皇帝只略停了停，仍往你这里来。':changed
   return narration(esc(r.name)+lure+'。'+change)
 }
 const artNotes=[
-  ['指下有个音按虚了。','一曲弹罢，你抬手止住余音。','你把末一句放得极轻。皇帝听了半晌，才松开打拍子的手。'],
-  ['回身慢了半拍，只好早些收袖。','你踏着末一声鼓点站定。','长袖掠过灯影。舞毕，皇帝亲手替你把歪了的簪子扶正。'],
-  ['念到第三句，你忽然想不起下半句了。','你从袖中取出一张诗笺，慢慢念完。','你念完最后一句，皇帝把诗笺要了去，又从头看了一遍。'],
+  ['指下有个音按虚了。','弹完整首曲子，你轻轻按住琴弦。','最后几个音轻轻落下。皇帝听得出神，过了一会儿才停下打拍子的手。'],
+  ['你转身慢了半拍，只好提前收住长袖。','随着最后一声鼓响，你稳稳停下。','长袖掠过灯影。跳完舞，皇帝亲手替你把歪了的簪子扶正。'],
+  ['念到第三句，你忽然想不起下半句了。','你从袖中取出一张写诗的纸，慢慢念完。','你念完最后一句，皇帝把写诗的纸要了去，又从头看了一遍。'],
   ['灯下一照，绣面有一小片起了皱。','你把绣好的扇面递了过去。','他将扇子翻过来。两面的花色竟不相同。']
 ]
 const arrivals=[
-  ['你奉上茶盏，在他对面坐下。','你出门相迎，他在廊下停了一停。','你屏退乐工，屋里渐渐静了下来。'],
-  ['那盏茶只斟了七分满，他一看便笑了。','他笑着让你猜，自己先一步跨进了门。','他靠着软枕闭了会儿眼，忽然开口。'],
-  ['你们隔案分茶，一盏茶，两个人喝。','门里门外的暗号对上了，他推门一笑。','他回握住你的手，拇指轻轻拂过指节。']
+  ['你给皇帝端来茶，在他对面坐下。','你出门相迎，他在廊下停了一停。','你让乐师们退下，屋里慢慢安静了。'],
+  ['那盏茶只斟了七分满，他一看就笑了。','他笑着让你猜，自己先一步跨进了门。','他靠着软枕闭了会儿眼，忽然开口。'],
+  ['你们隔着桌子坐下，一起喝了杯茶。','门里门外的暗号对上了，他推门一笑。','他回握住你的手，拇指轻轻拂过指节。']
 ]
 const familiar=[
-  '可算见着你了。朕备了一肚子的话。',
+  '可算见着你了。朕有好多话想跟你说。',
   '别起身。朕坐你边上。',
-  '今日过得好不好？且慢些说，朕听着呢。',
-  '见了你，朕那半阕词倒有了下文。',
-  '今儿朕特地把晚膳用得快了些，好来见你。',
-  '今日的事都交代完了。这一会儿，朕只陪你。'
+  '今天过得好不好？慢慢说，朕听着呢。',
+  '见了你，朕那首只写了一半的词，忽然有灵感了。',
+  '朕今天特意早些吃完晚饭，就是想早点来见你。',
+  '今天的事都交代完了。这一会儿，朕只陪你。'
 ]
 const negative=[
-  '朕今日没心思听人逗趣。','朕只停一盏茶的工夫。','有句话，朕还是想问清楚。',
-  '且把琴收一收，朕想问你件事。','有话直说，朕听着。','咱们照规矩来。'
+  '朕今天没心思听人逗人开心。','朕只能坐一小会儿。','有句话，朕还是想问清楚。',
+  '先把琴放一放，朕想问你件事。','有话直说，朕听着。','咱们照规矩来。'
 ]
 const nightNames=['隔案相对','初说家常','灯下夜话','共剪灯花','夜深同坐','枕边私语','掌心密语','门环轻叩']
 const mark=n=>(n>=0?'+':'')+n
@@ -93,7 +93,7 @@ export function nightView(c,h,t){
     messenger()
     text=narration('一列宫灯沿着墙根过来。引路的内侍认出你，压低了声音。')+
       speech('陛下今夜要去见'+esc(first.rank+first.name)+'，就从这儿过。您可要上前请安？')+
-      narration('上前截驾耗精力 6，恐伤情谊。若御辇不停，还会失仪。')
+      narration('拦下皇帝需要 6 点精力，可能得罪原本侍寝的妃嫔。皇帝若不停下，还可能因失礼受罚。')
     controls=choices('intercept',['退到廊下，等御辇过去','迎上前去，请陛下留步'])
   }else if(n.stage==='alone'||n.stage==='away'){
     title='敬事房'
@@ -138,12 +138,12 @@ export function nightView(c,h,t){
     act=n.companion?'灯下相伴':'侍寝已毕'
     text=n.art===4?narration('你替他续了半盏茶。两人闲说着话，竟听见窗外打了更。'):
       narration(artNotes[n.art][n.show])+speech(words.art[n.show])
-    const leave=n.tone===0?'帘外来人问时辰，他看了一眼更漏。':partingNotes[level]
+    const leave=n.tone===0?'帘子外面来人问时辰，他看了一眼更漏。':partingNotes[level]
     const end=level===7&&n.tone>0?besideYou[h.emperorId]:words.parting[n.tone]
     text+=narration(leave)+speech(end)+
       `<div class="nightScore"><span>${highlight('威望 '+mark(n.delta))} · ${p.honor}</span>
       <span>${highlight('皇帝好感 '+mark(n.heartDelta))} · ${p.affection}</span></div>`
-    const gift=d.log.find(e=>e.turn===d.turn&&e.kind===4&&e.text.startsWith('御前应对得宜，御赐'))
+    const gift=d.log.find(e=>e.turn===d.turn&&e.kind===4&&(e.text.startsWith('在皇帝面前应对得体，御赐')||e.text.startsWith('御前应对得宜，御赐')))
     if(gift)text+=narration(highlight(gift.text))
     controls=bar(btn(p.confirmed===dateOf(d)?'pulse':'rise',n.companion?'送驾':'继续'))
   }else if(n.stage==='pulse'){

@@ -1,12 +1,12 @@
-import {namedChild} from './lineage.js?v=2600'
-import {title} from './lineage.js?v=2600'
-import {maidDay,parentDay} from './kin.js?v=2600'
-import {duties} from './retinue.js?v=2600'
-import {serviceList} from './service.js?v=2600'
-import {candidates} from './weddings.js?v=2600'
-import {birthdayCards,birthdayList,birthdayLabel} from './birthday.js?v=2600'
-import {calendar} from './life.js?v=2600'
-import {highlight} from './journal.js?v=2600'
+import {namedChild} from './lineage.js?v=2700'
+import {title} from './lineage.js?v=2700'
+import {maidDay,parentDay} from './kin.js?v=2700'
+import {duties} from './retinue.js?v=2700'
+import {serviceList} from './service.js?v=2700'
+import {candidates} from './weddings.js?v=2700'
+import {birthdayCards,birthdayList,birthdayLabel} from './birthday.js?v=2700'
+import {calendar} from './life.js?v=2700'
+import {highlight} from './journal.js?v=2700'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const button=(action,n,body,attrs='')=>'<button data-do="birthday'+action+'" data-v="'+esc(n)+'" '+attrs+'>'+body+'</button>'
@@ -82,7 +82,7 @@ function householdDates(h,d){
 function year(h,d){
   const rows=dates(h,d)
   const self=rows.find(x=>x.i===h.me)
-  return (self?ribbon('你的生辰 · '+self.date,'太后、皇上与皇后的生辰，宫里照例设宴。'):'')+householdDates(h,d)+roster(rows)
+  return (self?ribbon('你的生辰 · '+self.date,'太后、皇上与皇后的生辰，宫里按惯例设宴。'):'')+householdDates(h,d)+roster(rows)
 }
 
 function history(h,d){

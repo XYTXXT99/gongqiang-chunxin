@@ -1,9 +1,9 @@
-import {faceCounts,faceIds} from './face-catalog.js?v=2600'
-import {linkEntrants} from './kin.js?v=2600'
-import {roll, makeCandidate, drawCourt, validate, validName} from './character.js?v=2600'
-import {encounters,natures} from './exchanges.js?v=2600'
-import {effectsOf,fineOf} from './traits.js?v=2600'
-import {kings,mothers,questions,grandCount} from './audience.js?v=2600'
+import {faceCounts,faceIds} from './face-catalog.js?v=2700'
+import {linkEntrants} from './kin.js?v=2700'
+import {roll, makeCandidate, drawCourt, validate, validName} from './character.js?v=2700'
+import {encounters,natures} from './exchanges.js?v=2700'
+import {effectsOf,fineOf} from './traits.js?v=2700'
+import {kings,mothers,questions,grandCount} from './audience.js?v=2700'
 
 // The only random draws happen when the court is created, before any decision.
 // Replay uses the same court, the same turns of luck and the same order of presentation.
@@ -16,7 +16,7 @@ const wings=['正殿','东偏殿','西偏殿','后殿']
 export const bows=[
   {label:'敛袖，依次向两宫行礼',skill:2,style:0},
   {label:'抬眼含笑，落落大方地请安',skill:3,style:4},
-  {label:'等身旁的秀女站稳，一同行礼',skill:4,style:3}
+  {label:'等身别的秀女站稳，一同行礼',skill:4,style:3}
 ]
 export const performances=[
   {label:'抚琴',skill:6,style:0},

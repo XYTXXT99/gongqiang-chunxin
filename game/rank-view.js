@@ -1,11 +1,11 @@
-import {attributes} from './character.js?v=2600'
-import {ranks} from './selection.js?v=2600'
-import {fineOf} from './traits.js?v=2600'
-import {officeRequest,courtOptions,favors,waitingList,standingCase,need,seats,payScale,QUEEN,constraint,taskBlock,tasks,coronation,atDesk,awaiting,serviceHint,sealCase,commission} from './rank.js?v=2600'
-import {paths} from './mandates.js?v=2600'
-import {calendar} from './life.js?v=2600'
-import {highlight} from './journal.js?v=2600'
-import {portraitOf} from './palace.js?v=2600'
+import {attributes} from './character.js?v=2700'
+import {ranks} from './selection.js?v=2700'
+import {fineOf} from './traits.js?v=2700'
+import {officeRequest,courtOptions,favors,waitingList,standingCase,need,seats,payScale,QUEEN,constraint,taskBlock,tasks,coronation,atDesk,awaiting,serviceHint,sealCase,commission} from './rank.js?v=2700'
+import {paths} from './mandates.js?v=2700'
+import {calendar} from './life.js?v=2700'
+import {highlight} from './journal.js?v=2700'
+import {portraitOf} from './palace.js?v=2700'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const tag=(s,n)=>'<span>'+s+' <b>'+n+'</b></span>'
@@ -37,41 +37,41 @@ export function rankBook(h,d){
   const deadline=book.notice>=0?book.notice+9-d.turn:0
   const warned=deadline>0&&deadline<=9
   const warning=warned?'离复审还剩 '+deadline+' 旬（'+calendar(book.notice+9).stamp+'）。'+(top?
-    book.rescue>=book.notice?'已有亲裁获准，复核时仍须不在禁足。':'办妥本季要务与另一类差事，或妥善亲裁一案。':
-    '可凭当季要务与另一件差事、突出专长或新荐言争取留任。'):''
+    book.rescue>=book.notice?'亲自处理的案件已经获准，复查时不能处于禁足状态。':'完成本季重点宫务和另一类差事，或亲自妥善处理一桩案件。':
+    '完成本季重点宫务和另一件差事，或发挥专长、获得新的举荐，争取保住位分。'):''
   const cue=warning||wait||gate
   const season=top?'<div class="mandate"><b>六宫公信 '+voice.trust+'</b> · 亲裁 '+voice.decree+' 件'+
     (voice.appointment>=0?' · 凭「'+paths[voice.appointment]+'」受册':'')+'</div>':
     '<div class="mandate"><b>两宫风向</b> '+esc(path.climate)+'<div>'+esc(path.line+path.notice)+'</div></div>'
   const open=path.offers.filter(o=>!o.why).length
   const req=officeRequest(h,d)
-  const call=req?'<section class="officeCall"><b>托付待答 · '+esc(req.title)+'</b><p>'+esc(req.issuer)+'请你协办，'+calendar(req.due).stamp+'回禀。未答由内务府接手。接下若办妥可得威望，若失察会失威望与交情。</p>'+
+  const call=req?'<section class="officeCall"><b>托付待答 · '+esc(req.title)+'</b><p>'+esc(req.issuer)+'请你协办，'+calendar(req.due).stamp+'回禀。如果不接，内务府会接手。办得好能增加威望，出了差错会降低威望和好感。</p>'+
     '<div class="rankTasks ordinary"><button class="answer" data-do="rankShare" data-v="8"'+(!ready||req.why?' disabled':'')+'>接过簿子<small>'+esc(!ready?'请回寝宫':req.why||'行动 1 · 精力 8')+'</small></button>'+
     '<button class="answer" data-do="rankShare" data-v="9"'+(!ready?' disabled':'')+'>回帖婉拒<small>行动 1</small></button></div></section>':''
   const arranged=ready?courtOptions(h,d,r):[]
   const prior=voice.loss>=0&&voice.decided<voice.loss&&d.turn-voice.loss<18
   const office=arranged.length?'<details class="appeals"'+(prior?' open':'')+'><summary>'+
     (prior?'旧部候问 · 余 '+(voice.loss+18-d.turn)+' 旬':'后位有主 · 代掌或分忧')+'</summary><p>'+
-    (prior?'原差房的一名女史奉还旧簿，等你一句话。可择一事，三旬后回信。':
-      '每年可递一次名帖。请核获准后，仍须等两宫正式复审。')+'行动 1、精力 8。</p>'+
+    (prior?'一名旧下属拿着从前的账册来找你，等你安排。可以选一件事，三旬后收到回复。':
+      '每年可递一次申请。获准后，还需要等皇帝和太后正式复查。')+'行动 1、精力 8。</p>'+
     '<div class="rankTasks">'+arranged.map(o=>'<button class="answer" data-do="rankShare" data-v="'+o.n+'"'+(o.blocked?' disabled':'')+'>'+esc(o.title)+'<small>'+esc(o.desc)+'</small></button>').join('')+'</div></details>':
     prior?'<p class="rankHint">旧部候问，余 '+(voice.loss+18-d.turn)+' 旬。回寝宫，解禁后留精力 8 安置。</p>':
     voice.branch>=3&&voice.result===-1?'<p class="rankHint">'+(voice.branch===6?'代掌疏待季考。':'请托待复，余 '+(voice.decided+3-d.turn)+' 旬。')+'</p>':''
   const plea=top?'':`<details class="appeals"><summary>递荐帖 · ${voice.pending?'待回音':path.offers.every(o=>o.why==='本季已呈荐帖')?'本季已递':open?open+' 种可递':'查看门槛'}</summary>
-    <p>每季可择一途，耗行动 1、精力 9。两旬后见分晓。同一路实绩足，连获荐言可累积声望。空口重提易被驳回，失荐折损威望。</p>
+    <p>每季可选择一种举荐方式，消耗 1 次行动、9 点精力。两旬后出结果。同一方式下，近期表现出色并连续获得举荐，可积累声望。没有实际成绩还反复请求，容易被驳回并损失威望。</p>
     <div class="rankTasks">${path.offers.slice().sort((a,b)=>Number(!!a.why)-Number(!!b.why)).map(o=>{
       const hint=(!o.allowed?o.hint:!ready?'请回寝宫':o.why||((o.repeat?'再请 · ':'')+(o.chance>.62?'有望':o.chance>.36?'未定':'难成')+(o.price?' · '+o.price+' 两':o.k===3?' · 筹码 8':'')))
       return '<button data-do="rankPlea" data-v="'+o.k+'" class="answer"'+(o.why||!ready?' disabled':'')+'>'+esc(o.title)+'<small>'+esc(hint)+'</small></button>'
     }).join('')}</div>
-    <p>皇嗣看诞育也看抚养。近半年照看过、亲近达到 50 的孩子，可在季考时为你添威望。常去长宁宫依礼请安，太后会记得。查明旧案或暗中设局能攒筹码，败露也会失势。偶逢恩诏，不递帖也可能入选。</p></details>`
+    <p>皇子公主不仅看生育，也看实际抚养情况。近半年照看过、亲近达到 50 的孩子，可在季考时为你添威望。常去长宁宫依礼请安，太后会记得。查明旧案或成功设局可以积累筹码，但被发现也可能失去势力。偶尔有皇帝特别下旨，不申请也可能获得册封机会。</p></details>`
   const gifts=ready?favors(h,d,r):[]
-  const share=gifts.length?`<details class="appeals"><summary>转恩 · 把协理之功让给牵挂的人</summary>
-    <p>可继续候缺。若转恩，耗行动 1、精力 8、威望 96 与四季协理资历。须重新积满威望，一年内不能再转恩。</p>
+  const share=gifts.length?`<details class="appeals"><summary>转赠功劳 · 帮助在意的人</summary>
+    <p>可继续候缺。若转恩，耗行动 1、精力 8、威望 96 与四季协理资历。需要重新攒满威望，一年内不能再次转赠功劳。</p>
     <div class="rankTasks">${gifts.map(o=>'<button class="answer" data-do="rankShare" data-v="'+o.n+'">'+esc(o.title)+'<small>'+esc(o.desc)+'</small></button>').join('')}</div></details>`:''
   const duties=tasks.map((t,i)=>'<button class="answer" data-do="rankDuty" data-v="'+i+'"'+(block?' disabled':'')+'>'+
     t.name+'<small>'+(i===focus?'本季 · ':'')+attributes[t.skill]+' '+v[t.skill]+'</small></button>').join('')
   const casebook=order?'<p class="rankLine"><b>'+(order.trial>=0?'试理':'亲裁')+' · '+order.title+'</b></p><p>'+order.text+'</p>'+
-    '<p class="caseWord">'+esc(order.reason)+'</p><p class="rankHint">占本月宫务，三旬后（'+calendar(d.turn+3).stamp+'）回禀。'+
+    '<p class="caseWord">'+esc(order.reason)+'</p><p class="rankHint">占用本月的宫务机会，三旬后（'+calendar(d.turn+3).stamp+'）回禀。'+
     (warned&&top?(deadline<3?'<b class="tooLate">来不及赶上本次复审。</b>':deadline===3?'<b>今日是赶上复审的最后机会。</b>':'复审前三旬须定案。'):'')+'</p><div class="rankTasks">'+order.choices.map(([choice,hint],n)=>
       '<button class="answer" data-do="rankDuty" data-v="'+(n+4)+'"'+(block||n===0&&p.silver<order.cost?' disabled':'')+'>'+
       choice+'<small>'+esc(hint)+(n===0&&p.silver<order.cost?' · 不足':'')+'</small></button>').join('')+'</div>':''
@@ -88,16 +88,16 @@ export function rankBook(h,d){
   return '<div class="rankBook"><div class="rankBalance">'+headline+(cue?'<p class="rankCue">'+esc(cue)+'</p>':'') +call+season+office+plea+share+'</div>'+
     '<section><div class="rankRow"><b>本月宫务</b><small>'+(block||'择一 · 行动 1 · 精力 8')+'</small></div>'+
     (order&&!block?casebook:'')+
-    (order&&block?'<p class="rankHint">本季尚有「'+order.title+'」待裁。'+(warned&&top&&deadline<3?'复审在即，亲裁已来不及回禀。':'')+'</p>':'')+
+    (order&&block?'<p class="rankHint">本季尚有「'+order.title+'」待裁。'+(warned&&top&&deadline<3?'马上就要复查，现在处理已经来不及提交结果。':'')+'</p>':'')+
     '<p class="rankHint">'+esc(serviceHint(h,d,r))+'</p>'+
     (block?'':order?'<details><summary>改办例行宫务</summary>'+usual+'</details>':usual)+'</section>'+
     '<details'+(wait?' open':'')+'><summary>六宫名位</summary>'+high+'</details>'+
-    '<details><summary>威望收支</summary>'+(notes||'<p class="rankHint">初封时的威望取决于家世与殿选。往后的进退都记在这里。</p>')+'</details>'+
-    '<details><summary>晋降与月例</summary><p>每旬清晨议封。低位有缺先看满望早晚。高位还看本朝风向、各自凭据与候缺时日。旧日声名不能替代近期实绩；恩诏余荫会随时间淡去。禁足时缓议。满望候妃至皇贵妃三旬后，每季可协理，领取津贴。晋封时，近半年办妥的不同差事每类可抵十五点威望，总计不超过协理季数的六倍。</p>'+
-    '<p>候妃者众时，兼顾协理年资与当季实绩。每季校考近半年宫务、人缘、养育、家门与旧过。在位者若接连两季落后，可能与协理者易位。接到复审消息后，办好当季要务和另一类差事，或有强有力的荐言，都有助于保位。</p>'+
-    '<p>宫务、伴驾、御赐、家世、宫龄、太后嘉许、怀孕与生育均可增益。失仪、谗言、失宠和获罪可能损威望。跌到 −12，次晨议降。重罪可直接降位，若下一级已满，顺降到有空缺的位分。降位后六旬内不议晋封。</p>'+
-    '<p>皇贵妃入宫满一年，威望满且中宫空缺，可凭帝心 180、太后好感 30 请议。某一途足够突出且两宫无深怨，或逢恩诏，也能破格。两宫看长处，也会听取别处的证言，无须把每一项都做到极致。还要看同侪声望与两宫对答。议后有时另有疑虑，循提示化解，或在皇贵妃任上自初议起历满一年消解旧议。部分朝局还须试理宫务，三旬后有回音。可依两宫所请行事，也可自初议起留任一年半免试。若暂缓，三个月后再议。</p>'+
-    '<p>掌印满一年，若连番失察、禁足、失信或半年不理事，又有贤名在外的高位妃嫔，两宫可能问责。亲裁占当月差事，三旬回禀。私银垫付另有后效，半年内再付会加支。皇贵妃可请核中宫。接到预警后，限一季自陈补救，复审仍有失才会收印。两宫每三年大计，久任者也可能受询。高龄皇后可自请荣养，主控不会被强制归印。</p>'+chart+'</details></div>'
+    '<details><summary>威望收支</summary>'+(notes||'<p class="rankHint">刚入宫的威望取决于家世和选秀表现。以后的晋升和降位都记在这里。</p>')+'</details>'+
+    '<details><summary>晋降与月例</summary><p><b>何时晋升：</b>每旬清晨评定。低位有空缺时，先看谁更早攒满威望。高位还看皇帝和太后的态度、近期表现、等待时间。过去的成绩和特别恩旨不能一直有效。禁足时暂不晋升。威望满且等待晋升为妃至皇贵妃三旬后，每季可协管宫务并领取津贴。晋升时，近半年每完成一种宫务可抵15点威望，上限为协管季度数×6。</p>'+
+    '<p><b>怎样保住位分：</b>多人竞争妃位时，每季考核近半年宫务、人缘、抚养孩子、家世和过错。连续两季表现落后，可能被其他妃嫔替代。收到复查消息后，完成本季重点宫务和另一类差事，或获得有力举荐，都有助于保位。</p>'+
+    '<p><b>威望与降位：</b>宫务、侍寝、赏赐、家世、入宫时间、太后赞许、怀孕和生育都可能增加威望。失礼、流言、失宠或受罚会降低威望。降至 −12 后，下旬清晨商议降位。严重过错可直接降位；若下一位分已满，会继续降到有空缺的位分。降位后六旬内不能晋升。</p>'+
+    '<p><b>成为皇后：</b>入宫满一年的皇贵妃，威望已满且皇后空缺时，皇帝好感达到180、太后好感达到30可参与商议。特别出色的表现或皇帝额外下旨也可能破例。还取决于其他妃嫔的竞争、皇帝和太后的问话。若有疑虑，可按提示解决，也可自首次商议起担任皇贵妃满一年。部分情况下要试着管理宫务，三旬后出结果；自首次商议起留任一年半可免试。若暂时未获准，三个月后再议。</p>'+
+    '<p><b>皇后的责任：</b>掌管凤印满一年后，若频繁犯错、禁足、失信或半年不处理宫务，且有名声出色的高位妃嫔，皇帝与太后可能追究责任。亲自处理案件占用本月宫务机会，三旬后有结果；若用自己的银两垫付，半年内再次垫付会花更多钱。皇贵妃可申请复查皇后。收到预警后有一季时间补救，复查仍不合格才会收回凤印。每三年还会有一次考核。年长皇后可主动退休，玩家不会被强制退休。</p>'+chart+'</details></div>'
 }
 
 export function rankScene(c,h,t){

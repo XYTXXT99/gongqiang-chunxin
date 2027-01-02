@@ -1,12 +1,12 @@
-import {petitions,rememberOrder,followOrders,mandate,orderHints} from './seal.js?v=2600'
-import {recentOffenses} from './judgment.js?v=2600'
-import {lot,paths,causes,grounds,grace,auspice,blankVoice,restoreVoice,recommendations,sendPetition,petitionMorning} from './mandates.js?v=2600'
-import {ageAt} from './kin.js?v=2600'
-import {birthdayOf} from './birthday.js?v=2600'
-import {report} from './retinue.js?v=2600'
-import {halls,ranks} from './selection.js?v=2600'
-import {fineOf} from './traits.js?v=2600'
-import {record,publicDeed,familyEcho} from './records.js?v=2600'
+import {petitions,rememberOrder,followOrders,mandate,orderHints} from './seal.js?v=2700'
+import {recentOffenses} from './judgment.js?v=2700'
+import {lot,paths,causes,grounds,grace,auspice,blankVoice,restoreVoice,recommendations,sendPetition,petitionMorning} from './mandates.js?v=2700'
+import {ageAt} from './kin.js?v=2700'
+import {birthdayOf} from './birthday.js?v=2700'
+import {report} from './retinue.js?v=2700'
+import {halls,ranks} from './selection.js?v=2700'
+import {fineOf} from './traits.js?v=2700'
+import {record,publicDeed,familyEcho} from './records.js?v=2700'
 
 // Costs are local to the present office. Keep the audience's 0–100 scale
 // independent of the increasingly long progress bars at higher ranks.
@@ -105,7 +105,7 @@ function issue(h,d,i,to,reason,rotation=false){
   v.peak=Math.max(v.peak,from,to)
   if(b.ruling&&i===h.me)record(d,'位次变动，「'+matters[b.ruling.id][0]+'」移交内务府续办，不再计入个人功过。',4)
   if(down&&from>=6){
-    if(v.branch>=3&&v.result===-1&&i===h.me)record(d,'新旨已下，先前的请托退回，尚未办结。',4)
+    if(v.branch>=3&&v.result===-1&&i===h.me)record(d,'新的旨意下来了，之前的申请被退回，事情还没办完。',4)
     Object.assign(v,{loss:d.turn,from,decided:-1,branch:-1,target:-1,result:-1})
   }
   if(from===QUEEN||to===QUEEN){
@@ -123,7 +123,7 @@ function issue(h,d,i,to,reason,rotation=false){
   const line=down?address+'，'+reason+'，着降为'+ranks[to]+'。':
     to===QUEEN?address+'，'+(reason?reason+'，':'')+'奉太后懿旨，今授金册金宝，册立为皇后，统摄六宫。':
     address+'，'+reason+'，着晋为'+ranks[to]+'。'
-  const text=line+relocation+(credit?'协理积功，另记威望 '+credit+'。':'')+(down&&from>=6?'旧部已候在廊下，半年内可在宫务册安置。':'')+'自下月起，月例银'+payScale[to]+'两。'
+  const text=line+relocation+(credit?'协理积功，另记威望 '+credit+'。':'')+(down&&from>=6?'旧部已等在廊下，半年内可在宫务册安置。':'')+'自下月起，月例银'+payScale[to]+'两。'
   record(d,title+' · '+text,6)
   publicDeed(d,i,line+relocation)
   if(!rotation)familyEcho(d,i,down?-6:6,down?10:2,to===QUEEN?'册立中宫':down?'奉旨降位':'奉旨晋封')
@@ -167,11 +167,11 @@ export function serviceHint(h,d,r){
     if(b.acting){
       lines.push('已协理 '+b.acting+' 季。')
       const term=successful(jobs.filter(a=>quarter(a[0])===quarter(d.turn)))
-      if(p.office>=5&&p.office<=7)lines.push(term.has(k)&&term.size>=2?'当季要务及另一差事均已办妥，校考可凭实绩争席。':
-        (p.office===5&&b.voice.peak<6?'首次候妃，久候另议资历。':'')+'办妥本季要务和另一差事，协理满四季更有利。')
+      if(p.office>=5&&p.office<=7)lines.push(term.has(k)&&term.size>=2?'当季要务及另一差事均已办好，校考可凭实绩争席。':
+        (p.office===5&&b.voice.peak<6?'首次候妃，久候另议资历。':'')+'办好本季要务和另一差事，协理满四季更有利。')
     }
     if(b.notice>=d.turn-8&&b.notice>=0)lines.push(p.office===QUEEN?
-      '复议须办妥本季要务与另一差事，或亲裁得当。':'将复核你的履历，可办好两类差事，或凭专长与荐言争取留任。')
+      '复查前要完成本季重点宫务和另一件事，或亲自妥善处理一件案件。':'将复核你的履历，可办好两类差事，或凭专长与荐言争取留任。')
     if(b.ruling)lines.push('「'+matters[b.ruling.id][0]+'」还有 '+(b.petition+3-d.turn)+' 旬回禀。'+(b.notice>=0&&b.notice+9<b.petition+3?'赶不上本次复议。':''))
   }
   if(p.office===QUEEN){
@@ -196,7 +196,7 @@ function merits(h,d,r,focus=commission(h,d)){
 }
 export function standingCase(h,d,r=h.rows[h.me]){
   const g=merits(h,d,r),p=d.people[r.i],v=p.serviceBook.voice
-  const line=g.best<10?'还没有人替你递话。':(g.k===7?'恩诏尚在，平日资历也有人过问。':'近日以「'+paths[g.k]+'」最有分量。')
+  const line=g.best<10?'还没有人替你递话。':(g.k===7?'特别恩旨仍有效，但平时的表现也会被考虑。':'近日以「'+paths[g.k]+'」最有分量。')
   const notice=v.pending?'荐帖已发，余 '+(v.sent+2-d.turn)+' 旬。':g.active>=0?'「'+paths[g.active]+'」的荐言还管用 '+(v.grace+21-d.turn)+' 旬。':''
   const history=v.streak>=2&&d.turn-v.grace<36?'「'+paths[v.backed]+'」接连获荐 '+v.streak+' 次。':''
   return {line,notice:notice+history,climate:g.m.text,offers:recommendations(h,d,r,g),gate:p.office===8?queenRequirement(h,d,r):''}
@@ -233,7 +233,7 @@ export function courtOptions(h,d,r){
     return [
       {n:3,title:'把旧部荐给掌事',desc:'看旧部能否立足 · 若成可得太后嘉许'},
       {n:4,title:'和旧部重核任内差簿',desc:'成则一年内复任有据，若见疏漏则失威望'},
-      {n:5,title:'备足盘缠，送她归里',desc:'支银 18 两 · 了却牵挂，平息家门非议',blocked:p.silver<18}
+      {n:5,title:'备足盘缠，送她归里',desc:'支银 18 两 · 了却牵挂，平息家门议论',blocked:p.silver<18}
     ]
   }
   const q=d.people.findIndex(x=>!x.dead&&x.office===9)
@@ -243,7 +243,7 @@ export function courtOptions(h,d,r){
   const pending=seat.serviceBook.notice>=0&&d.turn-seat.serviceBook.notice<9
   return [
     !pending&&d.turn-seat.rankTurn>=36&&{n:6,title:'请核中宫履职，愿代掌宫务',target:q,
-      desc:'与'+name+'交情 −12 · 下次季考比照两人功过，落选损威望'},
+      desc:'与'+name+'交情 −12 · 下次季度考核比照两人功过，落选损威望'},
     {n:7,title:'为'+name+'分理积案',target:q,
       desc:'放下本季争议 · 成则交情与太后好感上升，中宫公信增加'}
   ].filter(Boolean)
@@ -262,7 +262,7 @@ function chooseOffice(h,d,r,n){
     if(j===h.me)record(d,r.name+'具疏请核中宫履职，愿代掌宫务。交情 −12。',6)
   }
   const line=o.title+'。'+(n===5?'支银 18 两。':n===6?'与中宫交情 −12。':'')+
-    (n===6?'下次季考呈报，若获准还会另行复审。':'三旬后有回信。')
+    (n===6?'下次季度考核呈报，若获准还会另行复查。':'三旬后有回信。')
   if(i===h.me)record(d,line,4)
   return line
 }
@@ -274,19 +274,19 @@ function officeMorning(h,d,r){
   let line,ok=false
   if(n===3){
     ok=able&&roll<.54+regard(r,p)/300
-    line=ok?'女史留下旧部教新人誊簿，太后记下了这份知人之明。':'旧部未能留任，向你行了个礼，搬去了尚衣局。'
+    line=ok?'女史留下旧部教新人誊簿，太后看出了你识人用人的本事。':'旧下属没能留下，向你行礼道别，去了尚衣局。'
     if(ok)p.elder=Math.min(100-r.initialRegard,p.elder+5)
   }else if(n===4){
     const m=merits(h,d,r)
     ok=able&&roll<clamp(.44+m.done.size*.09-m.miss*.10+(m.active>=0?.15:0),.12,.9)
     const delta=prestige(d,i,ok?22:-9,'重核旧差')
-    line=(ok?'差簿找到了漏记的功劳。年内复任时，这页账可作凭据。':'簿上还少一页签押，内务府驳回了复议。')+(delta?'威望 '+(delta>0?'+':'')+delta+'。':'')
+    line=(ok?'值班记录找到了漏记的功劳。年内复任时，这页账可作证据。':'簿上还少一页签押，内务府驳回了复议。')+(delta?'威望 '+(delta>0?'+':'')+delta+'。':'')
   }else if(n===5){
     ok=true
     familyEcho(d,i,3,-8,'安置旧部')
-    line='她已回到故里。家书里夹着她母亲绣的一片新叶，家门非议渐歇。'
+    line='她已回到故里。家书里夹着她母亲绣的一片新叶，家门议论渐歇。'
   }else if(!other||other.dead||other.office!==9||p.office!==8||!able){
-    line='两宫批回原疏。如今人事已改，前议作罢。'
+    line='两宫批回原疏。现在人事已改，前议作罢。'
   }else if(n===6){
     const own=merits(h,d,r),against=merits(h,d,h.rows[j])
     const exposed=other.serviceBook.voice.trust<1||against.miss>=2
@@ -305,7 +305,7 @@ function officeMorning(h,d,r){
   }
   v.result=Number(ok)
   if(i===h.me){record(d,line,4);report(d,line,'旨意')}
-  if(ok)publicDeed(d,i,['替旧部求得教习差事。','重核任内差簿，追回旧功。','护送旧部还乡。','请核中宫履职，获准复议。','为皇后分理积案。'][n-3])
+  if(ok)publicDeed(d,i,['替旧部求得教习差事。','重核任职期间值班记录，追回旧功。','护送旧部还乡。','请核中宫履职，获准复议。','为皇后分理积案。'][n-3])
 }
 // If the empress names the player, asking is not acceptance. A pending
 // 0.18 commission with no stored reply also goes back to the ministry.
@@ -327,7 +327,7 @@ function answerOffice(h,d,n){
   if(n===8&&req.why)throw Error(req.why)
   req.ruling.consent=n===8?1:-1
   if(n===8)d.people[h.me].energy-=8
-  const text='「'+req.title+'」'+(n===8?'你接过了'+req.issuer+'递来的簿子。办妥或失察，等回禀时见分晓。':
+  const text='「'+req.title+'」'+(n===8?'你接过了'+req.issuer+'递来的簿子。办好或没有查清，等回报时见分晓。':
     '你婉拒了'+req.issuer+'的托付，交由内务府接手。')
   record(d,text,4)
   return text
@@ -434,9 +434,9 @@ export function waitingList(h,d){
   const leader=[...peers,h.rows[h.me]].sort((a,b)=>d.people[b.i].serviceBook.acting-d.people[a.i].serviceBook.acting)[0]
   const wait='协理 '+p.serviceBook.acting+' 季。'+(peers.length?'另有 '+peers.length+' 人待议，'+(leader.i===h.me?'你':leader.name)+'资历居前（'+d.people[leader.i].serviceBook.acting+' 季）。':'暂无同阶候选。')
   if(earliest>when)return wait+'在任者任期尚短，最早 '+earliest+' 旬后初议，再隔九旬复核。'
-  if(p.ready>=0&&d.turn-p.ready+when<3&&!p.serviceBook.acting)return wait+'本次校考时满望不足三旬，下次方可协理。'
+  if(p.ready>=0&&d.turn-p.ready+when<3&&!p.serviceBook.acting)return wait+'本次校考时威望已满不足三旬，下次方可协理。'
   const pending=d.people.some(a=>!a.dead&&a.office===grade&&a.serviceBook.notice>=0&&a.serviceBook.notice===d.turn+when-9)
-  return wait+(pending?'上席有人待复核，本季表现可能左右去留。':'上席若接连两季落后，才会让位。')
+  return wait+(pending?'上座有人等待回复核，本季表现可能左右去留。':'上座若接连两季落后，才会让位。')
 }
 function rotate(h,d,level,waiting){
   // A seat can be challenged only after the incumbent has had a term to
@@ -456,7 +456,7 @@ function rotate(h,d,level,waiting){
     p.serviceBook.acting=Math.min(999,p.serviceBook.acting+1)
     p.silver=Math.min(20000000,p.silver+grade)
     if(r.i===h.me&&first){
-      record(d,'位次虽满，两宫命你协理宫务。每季满望受委，另给银 '+grade+' 两，履历计入复议。',4)
+      record(d,'位次虽满，两宫命你协理宫务。每季威望已满受委，另给银 '+grade+' 两，履历计入复议。',4)
       report(d,'内务府送来协理名帖，嘱你在位分册里留意本季差事。','旨意')
     }
   }
@@ -501,7 +501,7 @@ function reconsider(h,d,level,focus,best,atRisk){
   if(!warn){
     b.notice=d.turn
     if(r.i===h.me){
-      const line='两宫命内务府下季复审你的差事。'+best.r.name+'协理日久，已有为她进言的。'
+      const line='两宫命内务府下季复查你的差事。'+best.r.name+'协理日久，已有为她进言的。'
       record(d,line,4);report(d,line,'旨意')
     }
     return
@@ -536,7 +536,7 @@ function relinquish(h,d,r){
   Object.assign(b,{notice:-1,acting:0,debate:-1,rescue:-1})
   Object.assign(b.voice,{retired:d.turn,peak:9,pending:false})
   log(p,d.turn,'归印荣养',p.honor-old)
-  const text='皇后'+r.name+'年届'+age+'，亲自呈上凤印，愿在内苑静养。两宫准其荣养，另开新议。'+home
+  const text='皇后'+r.name+'年届'+age+'，亲自递上凤印，愿在内苑静养。两宫准其荣养，另开新议。'+home
   record(d,text,6)
   publicDeed(d,i,'亲呈凤印，自请荣养。'+home)
   d.writs.push({kind:'edict',i,from:9,to:5,title:'归印荣养',text})
@@ -580,7 +580,7 @@ function examineSeal(h,d){
     b.notice=d.turn
     const text='太后命内务府复查中宫事宜。因'+lapse+'，下季将议凤印去留。'
     if(r.i===h.me){
-      const remedy=text+'九旬后复审。办妥本季要务与另一类差事，或最晚在复审前三旬亲裁得当，可为自己分说。'
+      const remedy=text+'九旬后复查。办好本季要务与另一类差事，或最晚在复查前三旬亲裁得当，可为自己分说。'
       record(d,remedy,6);report(d,remedy,'旨意')
     }else record(d,text,4)
   }
@@ -593,7 +593,7 @@ function queenRequirement(h,d,r){
   if(p.affection>=180&&regard(r,p)>=30)return ''
   const g=merits(h,d,r)
   if(auspice(v,d.turn)||g.best>=25&&p.affection>=0&&g.regard>=5)return ''
-  if(p.affection<0||g.regard<5)return '失信于两宫，须先缓和嫌隙或等候恩诏'
+  if(p.affection<0||g.regard<5)return '皇帝或太后不信任你，需要先改善关系或等待特别恩旨'
   return '帝心 180、太后好感 30 可请议，有一途突出也可破格'
 }
 export function constraint(h,d,i){
@@ -613,30 +613,30 @@ export function constraint(h,d,i){
 }
 const questions=[
   {title:'凤印之前 · 一册旧账',text:'太后将一册旧账搁在你手边。「入冬的炭已经发尽，偏殿里却有人受了寒。若你掌印，这事怎么处置？」',
-    choices:[['先拨自己宫里的炭，明早逐宫查验。',3,'天未亮，偏殿先燃起了炭火。'],['调出库簿，与各宫领用的凭条逐一核对。',1,'两处错填的宫名很快被圈了出来。'],['请各宫主位来，当面议定补发的章程。',2,'诸宫当场画押，应下了今后的分例。']]},
-  {king:true,title:'凤印之前 · 空着的席位',text:'合宫宴前，两位妃嫔为一张席签争执。皇帝挥退旁人，把那张签子递来。「将来你坐在朕身边，这张签放在哪儿？」',
-    choices:[['查旧例定席，亲自送她们入座。',0,'你扶着两人落座，乐声恰好响起。'],['另开一席，请久病初愈的几位同坐。',4,'临窗添了几只暖炉，席间渐渐有了笑声。'],['问清席签为何更换，再按礼次落座。',1,'原来有人抄错了姓氏，席签当场换了回来。']]},
-  {title:'凤印之前 · 一纸家书',text:'太后看着一封拆过的家书。「若来日你父亲有事相求，这封信要送往何处？」',
-    choices:[['把公事交回有司，家常话另写一封。',0,'你裁开了两页信纸。'],['先去见陛下，请他过目。',2,'内侍展开奏匣，接过了信。'],['让旁人查清来由，臣妾回避。',1,'你把印匣推离了手边。']]},
+    choices:[['先拨自己宫里的炭，明早逐宫查验。',3,'天未亮，偏殿先燃起了炭火。'],['调出库簿，与各宫领取的凭条逐一核对。',1,'两处错填的宫名很快被圈了出来。'],['请各宫主位来，当面议定补发的章程。',2,'各宫当场签字，答应下来了今后的分例。']]},
+  {king:true,title:'凤印之前 · 空着的席位',text:'合宫宴前，两位妃嫔为一张座位签争执。皇帝挥退别人，把那张签子递来。「将来你坐在朕身边，这张签放在哪儿？」',
+    choices:[['查旧规矩定席，亲自送她们入座。',0,'你扶着两人落座，乐声恰好响起。'],['另开一席，请久病初愈的几位同坐。',4,'临窗添了几只暖炉，宴席上渐渐有了笑声。'],['问清座位签为何更换，再按礼次落座。',1,'原来有人抄错了姓氏，座位签当场换了回来。']]},
+  {title:'凤印之前 · 一纸家书',text:'太后看着一封拆过的家书。「若来日你父亲有事相求，这封信要送往哪里？」',
+    choices:[['公事交给负责的官员，家常话另写一封信吧。',0,'你裁开了两页信纸。'],['先去见陛下，请他过目。',2,'内侍展开奏匣，接过了信。'],['请其他人查清原因，臣妾先回避。',1,'你把印匣推离了手边。']]},
   {king:true,title:'凤印之前 · 书房的灯',text:'皇帝在廊下停了步。「有个孩子日日读书至夜半，还是背不出昨日的文章。若由你教他呢？」',
-    choices:[['先叫他歇下，明早陪他一起念。',3,'书房的灯终于灭了。'],['要他把那篇文章讲给幼弟幼妹听。',1,'孩子磕磕绊绊地把意思说清了。'],['请先生另择一本，因材施教。',4,'书案上多了一卷新翻开的书。']]},
+    choices:[['先叫他休息，明早陪他一起念。',3,'书房的灯终于灭了。'],['要他把那篇文章讲给幼弟幼妹听。',1,'孩子磕磕绊绊地把意思说清了。'],['请先生另选择一项本，因材施教。',4,'书案上多了一卷新翻开的书。']]},
   {title:'凤印之前 · 旧案余波',text:'太后案头摊着几册旧案。「同一件事，看着人下了轻重不同的罚。你若接手，当怎样服众？」',
-    choices:[['从自己宫里查起，先明示私心。',2,'你先呈了自己宫里的旧档。'],['请当事人各自作证，再断轻重。',1,'两份供词分放在案头。'],['订下例条，往后都照例行事。',0,'一纸新例被夹进了案卷。']]},
+    choices:[['从自己宫里查起，先明示私心。',2,'你先呈了自己宫里的旧档。'],['请当事人各自作证，再断轻重。',1,'两份供词分放在案头。'],['订下例条，往后都按惯例行事。',0,'一纸新例被夹进了案卷。']]},
   {king:true,title:'凤印之前 · 宴罢',text:'「筵席散了，御膳房说这一回省了四十两。朕是该赏，还是该问？」皇帝示意你看那页账。',
-    choices:[['查省在何处，再论功过。',1,'你挑出两笔不合时价的支出。'],['先问过下厨的，看可曾克扣人手。',3,'厨下几位掌勺的依次回了话。'],['把各项用度张榜，供诸宫核对。',4,'长廊下挂出一幅明细。']]},
+    choices:[['查省在何处，再论功过。',1,'你挑出两笔不合时价的支出。'],['先问过下厨的，看有没有克扣人手。',3,'厨下几位掌勺的按顺序回了话。'],['把各项开销张榜，供各宫核对。',4,'长廊下挂出一幅明细。']]},
   {title:'凤印之前 · 借来的绣样',text:'「有人说这绣样是她画的，献礼的人却拿得出底稿。」太后问，「这份赏赐又给谁？」',
-    choices:[['请两人各自续画缺的一角。',4,'窗前铺开两张一样大小的纸。'],['暂缓赏赐，查清来处再说。',0,'赏匣又合上了。'],['问她们可愿将各自的功劳分开说。',3,'一人说起描线，一人说起配色。']]},
+    choices:[['请两人各自续画缺的一角。',4,'窗前铺开两张一样大小的纸。'],['暂时搁置赏赐，查清来处再说。',0,'赏匣又合上了。'],['问她们可愿将各自的功劳分开说。',3,'一人说起描线，一人说起配色。']]},
   {king:true,title:'凤印之前 · 雨夜巡宫',text:'「西院漏雨，东院两人争执，另有一封加急的家信。」皇帝把三道帖子送到你面前。「先往哪儿？」',
     choices:[['亲去西院安顿住处，余事分派。',3,'你取下灯笼，领人先往西院去了。'],['先止住东院的争执，拨空屋避雨。',2,'争执声停了下来，空屋也点了灯。'],['分三路去，限半个时辰来报。',4,'三人各领了一道令牌。']]}
 ]
 const hearings=[
-  {title:'子凭母贵',text:'太后翻开皇嗣名册。「若明日掌了凤印，自己的孩子与旁人的孩子犯同样的错呢？」',choices:[['先问孩子原委，再同罚。',1,'两份口供递了上来。'],['由师傅按旧例断，我回避。',0,'师傅接过了名册。'],['我先向两位孩子赔失教之过。',3,'小手握住了你的袖子。']]},
-  {king:true,title:'帘后之言',text:'「你常往母后宫里去。若朕与她意见相左，你听谁的？」',choices:[['请陛下让我把缘由问清。',1,'他示意你坐下详谈。'],['请容我在两宫之间走一趟。',2,'门外备下了肩舆。'],['家事听慈训，国事听圣裁。',0,'皇帝将折子放在了一边。']]},
+  {title:'子凭母贵',text:'太后翻开皇嗣名册。「若明天掌了凤印，自己的孩子与别人的孩子犯同样的错呢？」',choices:[['先问孩子原委，再同罚。',1,'两份口供递了上来。'],['由师傅按旧规矩断，我回避。',0,'师傅接过了名册。'],['我先向两位孩子赔失教之过。',3,'小手握住了你的袖子。']]},
+  {king:true,title:'帘后之言',text:'「你常往母后宫里去。若朕与她意见相左，你听谁的？」',choices:[['请陛下让我把原因问清。',1,'他示意你坐下详谈。'],['请让我在两宫之间走一趟。',2,'门外备下了肩舆。'],['家事听慈训，国事听圣裁。',0,'皇帝将折子放在了一边。']]},
   {title:'独宠之疑',text:'太后叫你看御前起居册。「若册上只有一个人的名字，能听见几座宫里的话？」',choices:[['重排请安次序，亲自去听。',0,'纸上添了一行小字。'],['愿请久未露面的姐妹一同来。',3,'廊外多摆了几张凳子。'],['陛下自有判断，我只求问心无愧。',4,'太后抬眼看了你许久。']]},
   {king:true,title:'谁握着证词',text:'皇帝压着一封未署名的状纸。「若握证的人也不清白，这证词还算不算？」',choices:[['分案查办，证与人各归其位。',1,'两只空卷宗摆到了案头。'],['许她自首，换一份真证。',2,'一张免罪的文书留了半行空白。'],['不记私功，依律追究。',0,'掌事收走了那张状纸。']]},
-  {title:'空下来的掌事位',text:'「你手上的差事从未断过。若是病了，谁能接这本账？」',choices:[['让几位女史各领一册。',2,'女史们围了上来。'],['写下核账之法，谁都能来接。',1,'一本新册摊开了。'],['挑一个最小的徒弟，慢慢教。',3,'年轻女史在阶下跪谢。']]},
-  {king:true,title:'旧友的私情',text:'「今日替你说话的人，若明日都来讨赏呢？」',choices:[['明列功次，不许私请。',0,'赏簿盖上了印。'],['自备薄礼，谢她们相知。',3,'你留下了一张私账。'],['她们求的未必是赏，先听听。',4,'传话人领命而去。']]},
-  {title:'门楣',text:'太后问：「亲族荐你为后，想从你这里得到什么？」',choices:[['家人平安，至于富贵不敢求。',3,'太后推来一盏热茶。'],['请把外家的账也呈上来。',1,'帘外响起了翻页声。'],['从今日起家书只许谈家常。',0,'家书重新封起。']]},
+  {title:'空下来的掌事位',text:'「你手上的差事从未断过。如果是病了，谁能接这本账？」',choices:[['让几位女史各领一册。',2,'女史们围了上来。'],['写下核账之法，谁都能来接。',1,'一本新册摊开了。'],['挑一个最小的徒弟，慢慢教。',3,'年轻女史在阶下跪谢。']]},
+  {king:true,title:'旧友的私情',text:'「今天替你说话的人，若明天都来讨赏呢？」',choices:[['明列功次，不许私请。',0,'赏簿盖上了印。'],['自备薄礼，谢她们相知。',3,'你留下了一张私账。'],['她们求的未必是赏，先听听。',4,'传话人领命而去。']]},
+  {title:'门楣',text:'太后问：「亲族荐你为后，想从你这里得到什么？」',choices:[['家人平安，至于富贵不敢求。',3,'太后推来一盏热茶。'],['请把外家的账也递上来。',1,'帘外响起了翻页声。'],['从今天起家书只许谈家常。',0,'家书重新封起。']]},
   {king:true,title:'天降的名签',text:'「抽中了你的名字，连朕也意外。若宫里有人不服呢？」',choices:[['将名签交付宗室复核。',0,'名签送往宗正寺。'],['给我一季，先做一件让人服气的事。',4,'案前的沙漏被翻了过来。'],['请不服的人也来提一件难事。',2,'空白的奏纸发到了各宫。']]}
 ].map(q=>({...q,title:'凤印之前 · '+q.title}))
 export function coronation(h,d,r=h.rows[h.me]){
@@ -645,7 +645,7 @@ export function coronation(h,d,r=h.rows[h.me]){
   const work=merits(h,d,r)
   const q=d.turn>=72&&lot(h,qtr,408+r.index)<.58?hearings[work.k]:questions[idx]
   const note=recentOffenses(d,p)?'案卷里压着旧日的过失。':work.miss?'最上头是前些时办砸的那件差事。':
-    work.done.size>=3?'几处掌事都在你的差簿上署了名。':work.allies>=2?'有几位妃嫔递了联名的荐帖。':
+    work.done.size>=3?'几处掌事都在你的值班记录上署了名。':work.allies>=2?'有几位妃嫔递了联名的荐帖。':
     work.children?'案旁还放着皇嗣起居册。':'礼官捧来了你的履历。'
   const who=q.king?h.world.king:h.world.mother
   const styles=['守礼有度','问清原委','有话直说','先安人心','自有主意']
@@ -678,9 +678,9 @@ function sealDoubt(h,d,r){
     g.close>0||g.born>=3?'':'宗室想知道孩子是否愿意亲近你。',
     b.voice.visits>=5?'':'太后还在等你亲来问安。',
     p.resonance>=8||d.beloved===r.i?'':'宫中只见恩赏，还未见得长久。',
-    g.clout>=34&&recentOffenses(d,p)<2?'':'旧案未平，内廷恐你牵涉其中。',
-    g.done.size>=3&&!g.miss?'':'近半年的差簿还缺几件拿得出手的功劳。',
-    g.witnesses||g.sworn?'':'人人愿来赴宴，谁肯在难处替你说话？',
+    g.clout>=34&&recentOffenses(d,p)<2?'':'旧案未平，后宫恐你牵涉其中。',
+    g.done.size>=3&&!g.miss?'':'近半年的值班记录还缺几件拿得出手的功劳。',
+    g.witnesses||g.sworn?'':'人人愿来参加宴席，谁肯在难处替你说话？',
     g.backing>=45?'':'朝中有议，需家门拿出清白的履历。'
   ][g.k]
   if(!doubt)return ''
@@ -699,8 +699,8 @@ function trialPolicy(h,d,p){
   return (Math.floor(preference*5)+h.emperorId+h.world.mother.style.indexOf(2)+3)%3
 }
 function trialHint(n,b,d){
-  const wish=['先解宫人之急，愿见你自掏私银。','要看你能否托人办妥差事。','库中吃紧，须守住本月用度。'][n]
-  return '两宫要皇贵妃试理宫务。'+wish+(b.debate<0?'也可自初议起留任一年半免试。':'留任满 '+(b.debate+54-d.turn)+' 旬亦可免试。')
+  const wish=['先解决宫人的困难，希望你愿意拿出自己的银子帮忙。','要看你能不能安排人把这件差事办好。','库房银两紧张，需要控制本月开支。'][n]
+  return '两宫要皇贵妃试着管理宫务。'+wish+(b.debate<0?'也可自初议起留任一年半免试。':'留任满 '+(b.debate+54-d.turn)+' 旬亦可免试。')
 }
 function consider(h,d,r,n){
   const p=d.people[r.i],q=coronation(h,d,r),choice=q.choices[n]
@@ -731,9 +731,9 @@ function consider(h,d,r,n){
     p.hold=d.turn+9
     if(p.serviceBook.debate<0)p.serviceBook.debate=d.turn
     if(r.i===h.me){
-      const why=doubt||(!support?'还没有足够有力的凭据。膝下、两宫、差事、旧案，哪一处也可立身。':
-        offended?'这番回话，怕难服众。':challenger||pressure>m.score?'另有人在争这方印，你若有新的凭据，不妨呈来。':
-        '今日所议，尚有异声。请再候一季。')
+      const why=doubt||(!support?'还没有足够有力的证据。膝下、两宫、差事、旧案，哪一处也可立身。':
+        offended?'这番回话，怕难服众。':challenger||pressure>m.score?'另有人在争这方印，你若有新的证据，不如呈来。':
+        '今天所议，还有异声。请再候一季。')
       const text=choice[2]+(q.king?'皇帝摆了摆手。':'太后放下笔。')+'「'+why+'」\n威望保留，'+(doubt?'每季复核，疑虑消解后再召问。':'三个月后再议。')
       record(d,text,4)
       d.writs.push({kind:'delay',i:r.i,from:p.office,to:p.office,title:'暂缓册立',text})
@@ -790,8 +790,8 @@ function monthly(h,d,r){
         const gain=prestige(d,i,6+Math.min(6,g.tended*3),'宗室考察教养')
         if(i===h.me&&gain&&months%12===0){
           const child=g.kin.find(k=>k.bonds[i]>=50&&k.visits[i]>=0&&d.turn-k.visits[i]<=18)
-          const msg=d.turn-child.born<36?'听见你走近，便伸手朝你要抱。':d.turn-child.born<216?'在席间认出你，挪了挪凳子要挨着你坐。':'当着宗亲的面提起你陪伴的日子。'
-          record(d,(child.name||'孩子')+msg+'宗亲记下了这份情分。威望 +'+gain,5)
+          const msg=d.turn-child.born<36?'听见你走近，便伸手朝你要抱。':d.turn-child.born<216?'在宴席上认出你，挪了挪凳子要挨着你坐。':'当着皇族亲属的面提起你陪伴的日子。'
+          record(d,(child.name||'孩子')+msg+'皇族亲属记下了这份情分。威望 +'+gain,5)
         }
       }
       if(g.best>=15){
@@ -833,8 +833,8 @@ function unexpected(h,d){
   const p=d.people[r.i]
   p.serviceBook.voice.omens=d.turn
   prestige(d,r.i,90,'特旨赐恩')
-  const line=['太庙祈福抽得你的名签','一张旧年赏单遗漏了你的名字，今日补赐','太后重翻秀女旧册，只在你名下点了朱砂'][Math.floor(lot(h,d.turn,877)*3)]
-  const text=(r.i===h.me?line+'，得特旨赐恩':'宫中逢喜，'+r.name+'得特旨赐恩')+'。此后两年三个月，议位另有优待。'
+  const line=['太庙祈福抽得你的名签','一张旧年赏单遗漏了你的名字，今天补赐','太后重翻秀女旧册，只在你名下点了朱砂'][Math.floor(lot(h,d.turn,877)*3)]
+  const text=(r.i===h.me?line+'，得特旨赐恩':'宫中逢喜，'+r.name+'得特旨赐恩')+'。以后两年三个月，议位另有优待。'
   record(d,text,6);publicDeed(d,r.i,'逢恩典，名列赐封册。')
 }
 export function reviewRanks(h,d){
@@ -920,7 +920,7 @@ export function accept(h,d,action,n){
 // commission. A second scene after three xun uses the actual person designated.
 const matters=[
   ['库房漏雨','几箱绢帛淋了雨，管事想从众人月钱里扣。','买下湿绢作衬里','托人查验仓门','照库册追偿','湿绢晒干后做成了两百个护膝。','查出了屋瓦上的旧裂。','守库的认了短缺，却有两人求调。'],
-  ['夜学','几名小宫女想在值夜时跟着女史认字。','另添灯油笔墨','请人轮值授课','课业要让位差事','几个孩子已能照单领物。','案头送来一页新抄的诗。','值夜簿齐整了，习字帖却锁回箱中。'],
+  ['夜学','几名小宫女想在值夜时跟着女史认字。','另添灯油笔墨','请人轮值授课','课业要让位差事','几个孩子已能照单领物。','案头送来一页新抄的诗。','值夜簿齐整了，练字帖却锁回箱中。'],
   ['归宁书','家乡遭了水灾的宫人求一道出宫探亲的手令。','自掏路费遣人问安','请人代领差遣','守规矩，只许家信','家里回了一封报平安的信。','她赶在换值前回来了。','门籍分毫无误，只是连日有人红着眼。'],
   ['薄礼','宴后剩下的缎子不够每宫一匹。','添银补足各宫','请人搜罗零头拼色','照旧按位分领用','六宫都领了同色绸子。','各色小块竟拼出了一幅百花图。','得赏者来谢，几座偏殿却无人问津。'],
   ['药钱','当值太医为贫病宫人讨一笔药钱。','捐银另置药匣','请人核准药单','先守住本月用度','头一批药包已送去各院。','药单上两味重复的药材被勾了去。','账上留足了银子，求药的人却又来了。'],
@@ -984,10 +984,10 @@ function settleOrder(h,d,r){
       const good=lot(h,s.petition,j+23)*100<clamp(59+work.duty+link*.35,8,97)
       d.links[i][j]=d.links[j][i]=clamp(link+(good?6:-5),-100,100)
       const amount=prestige(d,j,good?6:-3,good?'协办宫务':'协办失察')
-      if(!good){result='交下去的差事没办妥，只得打回重办。';value=-5}
+      if(!good){result='交下去的差事没办好，只得打回重办。';value=-5}
       result='经手人'+h.rows[j].name+'回话。'+result
       if(j===h.me)result+='　威望 '+(amount>0?'+':'')+amount
-    }else{result='内务府接手了差事，照例办结。';value=1}
+    }else{result='内务府接手了差事，按惯例办结。';value=1}
   }else{
     p.elder=clamp(p.elder+(h.world.mother.name==='尚俭'?4:1),-r.initialRegard,100-r.initialRegard)
     for(const a of h.rows)if(a.i!==i&&!d.people[a.i].dead&&d.people[a.i].office<=5){
@@ -1010,12 +1010,12 @@ function settleOrder(h,d,r){
       if(!passed&&n===1&&peer&&value>0&&d.links[i][j]>=40&&
         lot(h,s.petition,j+73)<.4)passed=true
       result+=passed?'两宫认可了这番处置。':
-        ['急处未解，两宫仍要看实效。','两宫还在等可以复核的凭据。','两宫要看的是守住旧例与开支。'][priority]
+        ['急处未解，两宫仍要看实效。','两宫还在等可以复核的证据。','两宫要看的是守住旧规矩与开支。'][priority]
     }
     rememberOrder(h,d,r,id,n,n===1&&!peer?-1:j,value)
   }
   if(passed)s.rescue=d.turn
-  if(trial>=0)result+=passed?'两宫认可了这回处置，试理已毕。':'这番处置未合两宫本意，可下季再试。'
+  if(trial>=0)result+=passed?'两宫认可了这回处置，试着管理已毕。':'这番处置未合两宫本意，可下季再试。'
   const delta=prestige(d,i,value,label)
   const text=label+' · '+m[0]+'。'+result
   publicDeed(d,i,text)
@@ -1026,9 +1026,9 @@ function settleOrder(h,d,r){
 }
 
 export const tasks=[
-  {name:'核对宫账',skill:8,pass:'你把重记的两笔朱砂钱圈了出来，库里的账终于对上了。',miss:'领用的日子抄错了一旬，账册被退回重誊。'},
+  {name:'核对宫账',skill:8,pass:'你把重记的两笔朱砂钱圈了出来，库里的账终于对上了。',miss:'领取的日子抄错了一旬，账册被退回重誊。'},
   {name:'督制宫衣',skill:9,pass:'你拆开一处不平的接缝，让绣房照着改了。交衣时一件也没有退回。',miss:'衣缘错用了一道纹样，绣房忙到掌灯才赶及。'},
-  {name:'排演宫宴',skill:6,pass:'你听出尾声急了一拍，叫乐师看着你的手势再走一遍，恰与上席的时辰相合。',miss:'席间乐声起得太早，执事女官只好将人拦在帘外。'},
+  {name:'排演宫宴',skill:6,pass:'你听出尾声急了一拍，叫乐师看着你的手势再走一遍，恰与上座的时辰相合。',miss:'宴席上乐声起得太早，执事女官只好将人拦在帘子外面。'},
   {name:'领习仪舞',skill:7,pass:'你把难记的步子拆成三段，初次入殿的舞者也走得分毫不差。',miss:'两队舞者在阶前错了方向，宴散后掌事来问缘故。'}
 ]
 export function taskBlock(d,i){

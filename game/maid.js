@@ -1,15 +1,15 @@
-import {fineOf} from './traits.js?v=2600'
-import {record} from './records.js?v=2600'
-import {cold,duties,nextTale} from './retinue.js?v=2600'
-import {serviceAct} from './service.js?v=2600'
-import {prestige} from './rank.js?v=2600'
-import {storyFor,rememberAnswer,afterTale} from './maid-tales.js?v=2600'
+import {fineOf} from './traits.js?v=2700'
+import {record} from './records.js?v=2700'
+import {cold,duties,nextTale} from './retinue.js?v=2700'
+import {serviceAct} from './service.js?v=2700'
+import {prestige} from './rank.js?v=2700'
+import {storyFor,rememberAnswer,afterTale} from './maid-tales.js?v=2700'
 
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b
 const clamp=n=>Math.min(100,Math.max(0,n))
 const month=t=>Math.floor(t/3)
 const signed=n=>(n>0?'+':'')+n
-const warmth=['你递去一盏茶，她这才肯在杌子上坐半边。','她顺口学了两句窗外的画眉，惹得你也笑了。','她把今天不痛快的事一股脑讲了出来，末了，又有些不好意思。','她把一碟点心推向你，自己挑了块最小的。','她起初只点头，听你说得入神，竟忘了放下手里的绣绷。','你问起她从前当的差，她细数了半日，一件错也没漏掉。']
+const warmth=['你递去一盏茶，她这才肯在杌子上坐半边。','她顺口学了两句窗外的画眉，惹得你也笑了。','她把今天不痛快的事一股脑讲了出来，末了，又有些不好意思。','她把一碟点心推向你，自己挑了块最小的。','她起初只点头，听你说得入神，竟忘了放下手里的绣绷。','你问起她从前当的差，她细数了半天，一件错也没漏掉。']
 const jobStats=[3,0,1,2]
 const jobs=['侍读','查账','递礼','整院']
 const purpose=['替你温书，增进才学','核查月例，追回短银','向长宁宫奉茶问安','归拢被褥，多恢复精力']

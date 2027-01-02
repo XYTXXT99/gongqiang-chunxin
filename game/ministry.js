@@ -1,12 +1,12 @@
-import {official,handDown,restoreOfficial} from './elders.js?v=2600'
-import {buildClans,postTitle} from './clans.js?v=2600'
-import {familyHead,relation,syncFamily} from './kin.js?v=2600'
-import {COURT} from './lantern.js?v=2600'
-import {prestige} from './rank.js?v=2600'
-import {moveHeart} from './heart.js?v=2600'
-import {fineOf} from './traits.js?v=2600'
-import {record,publicDeed,familyEcho} from './records.js?v=2600'
-import {report} from './retinue.js?v=2600'
+import {official,handDown,restoreOfficial} from './elders.js?v=2700'
+import {buildClans,postTitle} from './clans.js?v=2700'
+import {familyHead,relation,syncFamily} from './kin.js?v=2700'
+import {COURT} from './lantern.js?v=2700'
+import {prestige} from './rank.js?v=2700'
+import {moveHeart} from './heart.js?v=2700'
+import {fineOf} from './traits.js?v=2700'
+import {record,publicDeed,familyEcho} from './records.js?v=2700'
+import {report} from './retinue.js?v=2700'
 
 const bound=(n,lo=0,hi=100)=>Math.max(lo,Math.min(hi,n))
 const int=(x,lo,hi)=>Number.isInteger(x)&&x>=lo&&x<=hi
@@ -20,14 +20,14 @@ const moodNames=['举荐','风闻','弹劾']
 const cases=[
   // Each matter has a record that can support either a commendation or a charge.
   ['调拨赈粮','使沿河三县免了饥荒','私扣赈粮','粮仓封条与各村领粮的花名册'],
-  ['修护长堤','赶在汛前合了最后一道堤口','虚报堤工用料','工匠画押的料单与堤石上的凿记'],
-  ['整顿驿路','叫误了两月的急递如期抵京','私役驿卒','驿站马簿与沿途换马的时辰'],
-  ['护送粮队','在山口大雪前保住了冬粮','冒领军粮','押运关文与营中点收的粮袋'],
-  ['夜巡边营','查出烽台接应的疏漏','擅离营地','巡夜腰牌与换防时的更簿'],
-  ['修整军械','使三营旧弓重又可用','挪用军械银','弓身烙印和匠人所领的工钱'],
-  ['协办乡里赈济','安顿了许多流民','冒名领赈','里正的保结与乡民的口供'],
-  ['为官仓转运粮米','省下一成脚银','借赈济抬高粮价','沿途税票和市面粮价'],
-  ['接应两国使团','化解了关口一场争执','夹带未报的货物','关津验单与使馆存底的货册']
+  ['修护长堤','赶在汛期前修好了最后一段堤坝','虚报堤工用料','工匠签字确认的用料清单和堤石上的记号'],
+  ['整顿驿路','让耽误了两个月的急件终于送到京城','私役驿卒','驿站的马匹登记册和沿途换马的时间'],
+  ['护送粮队','在山口大雪前保住了冬粮','冒领军粮','押运文书和军营收下的粮袋'],
+  ['夜巡边营','发现了烽火台传讯时的漏洞','擅离营地','巡夜腰牌和换班记录'],
+  ['修整军械','修好了三营士兵的旧弓','挪用军械银','弓身烙印和匠人所领的工钱'],
+  ['协办乡里赈济','安顿了许多流民','冒名领赈','地方管事的担保书和乡亲的证词'],
+  ['为官仓转运粮米','省下一成运费','借赈济抬高粮价','沿途税票和市面粮价'],
+  ['接应两国使团','化解了关口一场争执','夹带未报的货物','关口的验货单和使馆留存的货物清单']
 ]
 export const caseTitle=q=>moodNames[types.indexOf(q.kind)]+' · '+cases[q.topic][0]
 export const father=a=>a.birth===2?'养父':'父亲'
@@ -45,10 +45,10 @@ const raise=(a,merit,heat)=>{
 // These are remarks overheard on the steps, not a reading of anyone's
 // character. Freeze them before attempts to change the evidence.
 function corridor(q){
-  const witness=['守仓人','领工的石匠','值更的驿卒','随队的押粮官','当夜巡卒','军中弓匠','赈棚管事','船行掌柜','关口通译'][q.topic]
-  if(q.proof<35)return '一名书吏低声道：“'+witness+'的口供，和折上写的可不一样。”'
-  if(q.proof<65)return '两名小吏下阶时还在争执，说要等'+witness+'补一份画押的供词。'
-  return '你听见堂官吩咐：“'+witness+'的证言与原簿相合，两份都留着。”'
+  const witness=['守仓人','领工的石匠','当夜值班的驿卒','随队的押粮官','那晚巡夜的侍卫','军中弓匠','赈棚管事','船行掌柜','关口通译'][q.topic]
+  if(q.proof<35)return '一名书吏低声道：“'+witness+'说的可和奏折里写的不一样。”'
+  if(q.proof<65)return '两名小吏边走边争，说还得等'+witness+'补份供词，再签字确认。'
+  return '你听见负责审案的官员吩咐：“'+witness+'的证词和原来的记录对得上，两份都收好。”'
 }
 function publish(h,d,q,text,mood,echo,reason='',delta=0){
   const {i}=q,c=d.court
@@ -104,15 +104,15 @@ function opening(h,d,first){
     kind==='rumor'?'京中传言，'+name+'在'+task+'时'+bad+'。'+who+'请查原委，尚无定论。':
     who+'上疏弹劾'+name+'，指其'+task+'时'+bad+'。陛下命有司核查。'
   if(i===familyHead(d,h.me))report(d,'家中来信，'+contact(a)+official(a)+'因'+task+'一事'+
-    (kind==='commend'?'得了举荐':kind==='rumor'?'卷入风闻':'遭人弹劾')+'。下旬定议，您可在寝宫翻看「前朝」。','前朝')
-  publish(h,d,q,text,kind==='commend'?1:0,kind==='commend'?'陛下留了荐书，吩咐取来旧日的考语。':'陛下将奏疏压在案头，等着有司回话。')
+    (kind==='commend'?'得了举荐':kind==='rumor'?'卷入风闻':'遭人弹劾')+'。下旬会有结果，您可以在寝宫查看「前朝」。','前朝')
+  publish(h,d,q,text,kind==='commend'?1:0,kind==='commend'?'陛下收起举荐的奏折，让人找来过去的考核记录。':'陛下将奏疏压在案头，等官员查清后回报。')
 }
 function check(h,d,q){
   const a=d.court.clans[q.i],good=q.kind==='commend'
-  const detail=q.proof>=65?(good?'几处都合得上，具名作证的已有数人。':'几处数目对不上，已请经手人到堂。'):
-    q.proof<35?(good?'功劳似有旁人一份，尚难独归一人。':'两相对照，原先的指控已有了破绽。'):'还有一处关节，须等回文。'
-  publish(h,d,q,'为核'+official(a)+'一事，有司调来'+cases[q.topic][3]+'。'+detail,
-    good?0:q.proof>=65?-1:0,['御案上又添了几册卷宗，陛下正在逐页翻看。','陛下叫人点了两支新烛，案头还铺着'+official(a)+'的卷宗。','散朝后，陛下又召了两位老臣，细问'+cases[q.topic][0]+'的始末。'][month(d.turn)%3])
+  const detail=q.proof>=65?(good?'几处记录都对得上，已经有几个人签名作证。':'有几笔数目对不上，已经叫当时经手的人来问话。'):
+    q.proof<35?(good?'这份功劳似乎还有别人的一份，现在还不能全算在一人头上。':'两份记录一对照，原来的指控就有了疑点。'):'还有一个地方没查清楚，得等回信。'
+  publish(h,d,q,'为了调查'+official(a)+'的事，负责调查的官员找来了'+cases[q.topic][3]+'。'+detail,
+    good?0:q.proof>=65?-1:0,['御案上又添了几册卷宗，陛下正在逐页翻看。','陛下叫人点了两支新烛，案头还铺着'+official(a)+'的卷宗。','散朝后，皇帝又叫来两位老臣，仔细问起'+cases[q.topic][0]+'的始末。'][month(d.turn)%3])
 }
 function rule(h,d,q){
   const {i,kind,proof,help}=q,c=d.court,a=c.clans[i],family=daughters(d,i)
@@ -128,11 +128,11 @@ function rule(h,d,q){
   if(up){
     if(grade>=(before?55:66)&&proof>=24){
       a.rank=before?Math.max(1,before-1):9
-      decision=!before?(a.job<2?'准予起复，授':'破格录用，授')+postTitle(a):before===1?'已居一品，赐金帛以旌其功':'晋为'+postTitle(a)
+      decision=!before?(a.job<2?'准予起复，授':'破格录用，授')+postTitle(a):before===1?'已是一品大员，赐金银绸缎作为嘉奖':'晋为'+postTitle(a)
       delta=before===1?4:7;why=before===1?'家门受赏':'家门晋擢'
       raise(a,-42,10)
     }else{
-      decision='功劳尚待核实，此番留名候考';delta=0;why='留名候考'
+      decision='功劳还得再查清楚，这次先记下名字，等日后考核';delta=0;why='留名候考'
       raise(a,-9,1)
     }
   }else if(blame>=(kind==='impeach'?53:63)&&proof>=32){
@@ -142,10 +142,10 @@ function rule(h,d,q){
     delta=dismissed?-12:before?-8:-5;why=dismissed?'家门罢黜':'家门获罪'
     raise(a,-20,-44)
   }else if(blame<43||proof<32){
-    decision='原议失实，已奉旨澄清';delta=3;why='家门昭雪'
+    decision='原先的指控不实，皇帝下旨还他清白';delta=3;why='家门昭雪'
     raise(a,5,-38)
   }else{
-    decision='查无实据，暂不追究';delta=0;why='疑案暂结'
+    decision='没找到确凿证据，暂时不再追查';delta=0;why='疑案暂结'
     raise(a,0,-18)
   }
   const actor=c.clans[q.peer]
@@ -160,7 +160,7 @@ function rule(h,d,q){
   })
   const text=(before||a.job>=2?origin+' ':'已去职的')+official(a)+'所涉'+cases[q.topic][0]+'一事，'+decision+'。'
   publish(h,d,q,text,Math.sign(delta),delta<0?'陛下批过处分，独自在御书房坐了许久。':
-    delta>0?'案子有了着落，陛下用膳时也松了眉头。':'折子发还，陛下没有再提这件事。',why,change)
+    delta>0?'案子有了着落，陛下吃饭时也松了眉头。':'折子发还，陛下没有再提这件事。',why,change)
   c.docket=null
 }
 export function ministryMorning(h,d,first=false){
@@ -195,8 +195,8 @@ export function beginCourt(h,d,legacy=false){
 }
 
 const actions=[
-  ['家书叮嘱',4,0,'只劝家中备齐文书、行事谨慎，不经御前。'],
-  ['托请复核',6,6,'请人寻来原簿，交有司复核。若原议属实，未必能帮上忙。'],
+  ['家书叮嘱',4,0,'只劝家里备齐文书、行事谨慎，不经御前。'],
+  ['托请复核',6,6,'请人找出原来的记录，交给有关官员重新调查。如果原来的判定属实，可能帮不上忙。'],
   ['婉言举荐',8,0,'请陛下留意其功绩。根基浅薄，恐被疑为徇私。'],
   ['递出风声',8,0,'引人追查这家旧账。若被追问来处，自家也会受牵连。']
 ]
@@ -207,7 +207,7 @@ export function moveOptions(h,d,actor,i){
   const home=i===familyHead(d,actor)
   const p=d.people[actor],m=d.court.moves[actor]
   const stop=p.dead||p.banUntil>d.turn?'禁足期间，不宜通消息。':
-    month(m.last)===month(d.turn)?'本月已托过话，且等下月。':
+    month(m.last)===month(d.turn)?'本月已经干预过一次，下个月才能再试。':
     !d.ap?'本旬行动已尽。':''
   return actions.map(([name,energy,silver,hint],n)=>{
     const show=[home,live(d,i),true,!home][n]
@@ -239,8 +239,8 @@ export function petition(h,d,actor,i,n){
     const favor=moveHeart(h,d,actor,-loss*2,'court')
     p.impression=Math.max(-25,p.impression-2)
     familyEcho(d,actor,-3,8,'家门近来多受盘问。')
-    result=['陛下收了笑意：“这话，怎么传到你耳朵里了？”','陛下搁下笔：“内廷不宜干政。”',
-      '陛下摇头：“朕知你的心思，往后别再提了。”','陛下合上书：“今日谈的，竟是朝事。”',
+    result=['陛下收了笑意：“这话，怎么传到你耳朵里了？”','陛下搁下笔：“后宫不适合干政。”',
+      '陛下摇头：“朕知你的心思，往后别再提了。”','陛下合上书：“今天谈的，竟是朝事。”',
       '陛下追问了几句，便命内侍送客。','陛下沉了脸：“外朝自有法度。”'][h.emperorId]+
       (delta?' 威望 '+signed(delta):'')+(favor?' 圣心 '+signed(favor):'')
   }else{
@@ -255,7 +255,7 @@ export function petition(h,d,actor,i,n){
     if(n===0)raise(a,4,-6)
     if(n===2)raise(a,q?3:12,3)
     if(n===3)raise(a,0,q?4:15)
-    result=['家中回信，近日会把往来的文书再核一遍。','原簿已送到有司，尚待比对。','陛下记下了名字，吩咐留意往日功过。','话从茶房传了出去，已有官员问起旧账。'][n]+(q?'下旬见分晓。':'')
+    result=['家里回信，近日会把往来的文书再核一遍。','原来的记录已经交给负责调查的官员，正在核对。','陛下记下了名字，吩咐留意往日功过。','话从茶房传了出去，已有官员问起旧账。'][n]+(q?'下旬见分晓。':'')
   }
   if(n)m.risk=Math.min(4,m.risk+(n===3?2:1))
   if(actor===h.me)record(d,head+result,4)

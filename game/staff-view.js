@@ -1,12 +1,12 @@
-import {ageAt,maidDay} from './kin.js?v=2600'
-import {birthdayLabel} from './birthday.js?v=2600'
-import {feast} from './festival.js?v=2600'
-import {staffStage,nextTale,abilities,duties,natures,skills,specialty,coldStory,cold} from './retinue.js?v=2600'
-import {tasksFor} from './maid.js?v=2600'
-import {storyFor} from './maid-tales.js?v=2600'
-import {serviceList} from './service.js?v=2600'
-import {calendar} from './life.js?v=2600'
-import {highlight} from './journal.js?v=2600'
+import {ageAt,maidDay} from './kin.js?v=2700'
+import {birthdayLabel} from './birthday.js?v=2700'
+import {feast} from './festival.js?v=2700'
+import {staffStage,nextTale,abilities,duties,natures,skills,specialty,coldStory,cold} from './retinue.js?v=2700'
+import {tasksFor} from './maid.js?v=2700'
+import {storyFor} from './maid-tales.js?v=2700'
+import {serviceList} from './service.js?v=2700'
+import {calendar} from './life.js?v=2700'
+import {highlight} from './journal.js?v=2700'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const art=(dir,n)=>'assets/portraits/'+dir+'/'+String(n).padStart(3,'0')+'.png'
@@ -19,20 +19,20 @@ const introductions=[
   '您说一遍各宫的规矩，奴婢就记得住。要不要试试？',
   '奴婢不大会拐弯说话。若您跟前缺个说实话的，就留下我吧。',
   '进宫时带的箱笼可都收妥了？奴婢先替您把床铺好。',
-  '从前跟着姑姑管钥匙，来往何人、领过什么，都要记清楚。',
-  '奴婢有一样好处，旁人教过的差事，绝不肯再错第二回。'
+  '从前跟着姑姑管钥匙，来往谁、领过什么，都要记清楚。',
+  '奴婢有一样好处，别人教过的差事，绝不肯再错第二回。'
 ]
 const closeWords=[
-  '我替您把灯芯剪短了。今夜若想看书，就唤我一声。',
-  '您瞧，我一猜便知道您要问哪桩事。',
-  '旁人怎么说我不管。只要您开口，我便去。',
+  '我替您把灯芯剪短了。今晚要是想看书，就唤我一声。',
+  '您瞧，我一猜就知道道您要问哪桩事。',
+  '别人怎么说我不管。只要您开口，我就去。',
   '茶还温着。我知道您爱用那只白瓷盏，一早便留下了。',
   '该锁的都锁好了，钥匙在我这里。您放心。',
   '上回交我的差，这回我还想办得更好些。'
 ]
 const newsWords=[
-  '有几句话，奴婢问清了才来回您。','今儿有新消息，我赶着回来告诉您。','我就照听见的原话说了。',
-  '主子先坐，容奴婢慢慢说。','方才人多，奴婢等人都走了才进来。','值房一有动静，奴婢便回来了。'
+  '有几句话，奴婢问清了才来回您。','今天有新消息，我赶着回来告诉您。','我就照听见的原话说了。',
+  '主子先坐，容奴婢慢慢说。','刚才人多，奴婢等人都走了才进来。','值房一有动静，奴婢就回去来了。'
 ]
 const roleWork=['随侍传报，代买药物','管账查物，防备栽赃和下毒','迎来送往，留意流言与挑拨','巡看院门，留心可疑来客']
 const officeNames=['宫女','侍卫','太监','太医','回禀']
@@ -129,7 +129,7 @@ export function renderStaff(h,d,t){
   if(nextTale(m)&&m.last!==d.turn){
     body+=btn('Listen',k,'<b>听她说</b><span>'+esc(storyFor(m,k).title)+'</span>','answer privateTalk')
   }else if(!answer){
-    body+=line(m.loyalty<30?'奴婢手里还有些活，若是小事……':m.bond>=65?closeWords[m.temper]:
+    body+=line(m.loyalty<30?'奴婢手里还有些活，如果是小事……':m.bond>=65?closeWords[m.temper]:
       ['您要问什么，奴婢听着呢。','您想先听哪一件？','您吩咐，我这就去。','您坐，容我替您添盏茶。','门窗都掩好了，您说吧。','不必另叫人，我办得来。'][m.temper])
   }
   body+=resources+(m.last===d.turn?'<p class="attendantNote">本旬已当差，下旬再来。</p>':actionPairs(tasksFor(h,d,h.me,k)))+back('回寝宫')

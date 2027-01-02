@@ -1,12 +1,12 @@
-import {faithOf} from './promises.js?v=2600'
-import {lifeMorning,readLife,newLife} from './lives.js?v=2600'
-import {otherLetters,extraLetters,rootIds,followups,followupIds,threads as all,motives,promiseLine} from './late-letters.js?v=2600'
-export {lifeRetrospect} from './lives.js?v=2600'
-import {prestige} from './rank.js?v=2600'
-import {relation,familyHead} from './kin.js?v=2600'
-import {namedChild} from './lineage.js?v=2600'
-import {ranks} from './selection.js?v=2600'
-import {record,publicDeed,familyEcho} from './records.js?v=2600'
+import {faithOf} from './promises.js?v=2700'
+import {lifeMorning,readLife,newLife} from './lives.js?v=2700'
+import {otherLetters,extraLetters,rootIds,followups,followupIds,threads as all,motives,promiseLine} from './late-letters.js?v=2700'
+export {lifeRetrospect} from './lives.js?v=2700'
+import {prestige} from './rank.js?v=2700'
+import {relation,familyHead} from './kin.js?v=2700'
+import {namedChild} from './lineage.js?v=2700'
+import {ranks} from './selection.js?v=2700'
+import {record,publicDeed,familyEcho} from './records.js?v=2700'
 
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
 const turnOf=(h,year,r)=>r.i===h.me?year*36+3+((h.seed>>>year%24)+year*7)%15:
@@ -116,9 +116,9 @@ const wishes={
   friend:[0,4],child:[4,0],family:[2,3],office:[3,4],favor:[1,0],guard:[2,1]
 }
 const hints=[
-  ['「能有人陪着就好，别的倒在其次。」','她在落款后留了个空位，又描了一只茶盏。'],
+  ['「能有人陪着就好，别的倒在其次。」','她在落款后留了个空位，又描了一只茶杯。'],
   ['「旧东西要是丢了，往后就说不清了。」','信尾压着半截褪了色的旧丝带。'],
-  ['「眼下先把东西备齐，其他的容后再说。」','信背列了一张短短的用物单。'],
+  ['「现在先把东西备齐，其他的容后再说。」','信背列了一张短短的用物单。'],
   ['「我想知道事情的来龙去脉，免得往后再错。」','随信夹了一页名册，日期都用朱笔圈过。'],
   ['「也该让当事的人自己拿个主意了。」','有一句替人作主的话，让她用浓墨抹去了。']
 ]
@@ -189,8 +189,8 @@ function resolve(h,d,i,l){
   }
   const favor=broken?-2:old?(shelter?6:2):heard?[8,6,5,4,7][method]:[2,1,0,0,2][method]
   tie(d,i,j,favor)
-  const line=broken?'约定未能兑现。她遣人来取回了旧笺。':item[4+l.choice]+(old||l.id>=100&&heard?'':heard?
-    ['她说，难得旁人肯花这份心思。','她将来信放进妆匣最上面一层。','她长舒一口气。','这回她再也不必猜了。','她说，这样一来，自己也敢开口了。'][method]:
+  const line=broken?'约定未能兑现。她派人来取回了旧笺。':item[4+l.choice]+(old||l.id>=100&&heard?'':heard?
+    ['她说，难得别人肯花这份心思。','她将来信放进妆匣最上面一层。','她长舒一口气。','这回她再也不必猜了。','她说，这样一来，自己也敢开口了。'][method]:
     ['她特意道了谢，又问往后该怎么办。','她把回信读了又读，慢慢折了起来。','她道过谢，倒把原想说的话咽了回去。','她看过回信，轻轻叹了口气。','她捎来一句话，问还有没有别的法子。'][method])
   const worth=old?(shelter?1:3):[0,1,2,3,1][method]+(heard?1:0)
   const gain=prestige(d,i,broken?-1:worth,broken?'失约':'旧约有信')
@@ -338,8 +338,8 @@ export function yearSummary(h,d){
     const friends=h.rows.filter(r=>r.i!==i&&!d.people[r.i].dead&&d.people[r.i].acquainted&&d.links[i][r.i]>=30)
     const kin=kids.filter(k=>recent(k.visits?.[i]))
     const paths=[
-      ...kin.map(k=>'翻看起居册，'+namedChild(d,k)+'来往的日子一一圈着。'+(k.bonds[i]>=70?'见到你，孩子总有说不完的话。':'你又把来年的空白处折了个角。')),
-      ...friends.map(r=>r.name+'还在宫里。'+(d.links[i][r.i]>=60?'有些话，如今只放心说给她听。':'初识时说过的话，偶尔还会想起来。'))
+      ...kin.map(k=>'翻看起居册，'+namedChild(d,k)+'来往的日子一一圈着。'+(k.bonds[i]>=70?'见到你，孩子总有说不完的话。':'你又把明年的空白处折了个角。')),
+      ...friends.map(r=>r.name+'还在宫里。'+(d.links[i][r.i]>=60?'有些话，现在只放心说给她听。':'初识时说过的话，偶尔还会想起来。'))
     ]
     if(paths.length)annual.push(paths[((Math.floor(d.turn/36)+h.seed)>>>0)%paths.length])
   }
@@ -349,7 +349,7 @@ export function yearSummary(h,d){
   if(!annual.length){
     const peers=h.rows.filter(r=>r.i!==i&&r.joined===h.rows[i].joined&&!d.people[r.i].dead)
     const years=Math.floor((d.turn+6)/36)
-    annual.push('在宫中过了第'+years+'个岁末。'+(peers.length?'同年入宫的旧人还有'+peers.length+'位。':'入宫那一批人里，如今只余你一人。'))
+    annual.push('在宫中过了第'+years+'个岁末。'+(peers.length?'同年入宫的旧人还有'+peers.length+'位。':'入宫那一批人里，现在只余你一人。'))
   }
   return annual.join('').slice(0,600)
 }

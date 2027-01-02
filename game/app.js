@@ -1,37 +1,39 @@
-import {mount,warmCast} from './portraits.js?v=2600'
-import {casePause} from './inquest.js?v=2600'
-import {bookView} from './chronicle-view.js?v=2600'
-import {chapter} from './chronicle.js?v=2600'
-import {preserve,copies,copyOf,discard} from './safekeeping.js?v=2600'
-import {familyHead} from './kin.js?v=2600'
-import {official} from './elders.js?v=2600'
-import {request as yearRequest} from './years.js?v=2600'
-import {namedChild} from './lineage.js?v=2600'
-import {birthdayView} from './birthday-view.js?v=2600'
-import {birthdayLabel} from './birthday.js?v=2600'
-import {candidates} from './weddings.js?v=2600'
-import {scenesFor} from './album-hooks.js?v=2600'
-import {readAlbum,mergeAlbum,exportAlbum,unreadAlbum,modes} from './album.js?v=2600'
-import {exhibit,openAlbum} from './album-view.js?v=2600'
-import {ministryView} from './ministry-view.js?v=2600'
-import {clanLabel} from './clans.js?v=2600'
-import {festivalStage,office,feast,entryFor,giftName,proposal} from './festival.js?v=2600'
-import {festivalBook,registry,guestRoll} from './festival-view.js?v=2600'
-import {staffStage} from './retinue.js?v=2600'
-import {rankBook} from './rank-view.js?v=2600'
-import {awaiting} from './rank.js?v=2600'
-import './skins.js?v=2600'
-import { listSaves, readSave, writeSave, resumeManual, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=2600'
+import {createMusic,sceneMusic} from './music.js?v=2700'
+import {plainProse,polishRendered} from './prose.js?v=2700'
+import {mount,warmCast} from './portraits.js?v=2700'
+import {casePause} from './inquest.js?v=2700'
+import {bookView} from './chronicle-view.js?v=2700'
+import {chapter} from './chronicle.js?v=2700'
+import {preserve,copies,copyOf,discard} from './safekeeping.js?v=2700'
+import {familyHead} from './kin.js?v=2700'
+import {official} from './elders.js?v=2700'
+import {request as yearRequest} from './years.js?v=2700'
+import {namedChild} from './lineage.js?v=2700'
+import {birthdayView} from './birthday-view.js?v=2700'
+import {birthdayLabel} from './birthday.js?v=2700'
+import {candidates} from './weddings.js?v=2700'
+import {scenesFor} from './album-hooks.js?v=2700'
+import {readAlbum,mergeAlbum,exportAlbum,unreadAlbum,modes} from './album.js?v=2700'
+import {exhibit,openAlbum} from './album-view.js?v=2700'
+import {ministryView} from './ministry-view.js?v=2700'
+import {clanLabel} from './clans.js?v=2700'
+import {festivalStage,office,feast,entryFor,giftName,proposal} from './festival.js?v=2700'
+import {festivalBook,registry,guestRoll} from './festival-view.js?v=2700'
+import {staffStage} from './retinue.js?v=2700'
+import {rankBook} from './rank-view.js?v=2700'
+import {awaiting} from './rank.js?v=2700'
+import './skins.js?v=2700'
+import { listSaves, readSave, writeSave, resumeManual, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=2700'
 import { portraits, attributes, townOf, story, drawFamily, cost, base, two, picture, family,
-  nameOf, left, randomName, fresh, allocate, fillPoints, randomize, validName } from './character.js?v=2600'
-import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=2600'
-import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=2600'
-import { restoreGame, begin, act, costs, HOME, sceneDate, household } from './life.js?v=2600'
-import { drugs,plots,scenes } from './intrigue.js?v=2600'
-import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=2600'
-import { renderPalace, registerOf, visitor } from './palace.js?v=2600'
-import { parentOf } from './travel.js?v=2600'
-import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=2600'
+  nameOf, left, randomName, fresh, allocate, fillPoints, randomize, validName } from './character.js?v=2700'
+import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=2700'
+import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=2700'
+import { restoreGame, begin, act, costs, HOME, sceneDate, household } from './life.js?v=2700'
+import { drugs,plots,scenes } from './intrigue.js?v=2700'
+import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=2700'
+import { renderPalace, registerOf, visitor } from './palace.js?v=2700'
+import { parentOf } from './travel.js?v=2700'
+import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=2700'
 
 const $ = s => document.querySelector(s)
 const root = document.documentElement, overlay=$('#overlay'), confirmBox=$('#confirm')
@@ -41,6 +43,11 @@ const entryName = n => n ? '第 '+pad(n)+' 位' : '自动存档'
 const getPref = k => { try { return localStorage.getItem('cx.'+k) } catch { return null } }
 const setPref = (k,v) => { try { localStorage.setItem('cx.'+k,v) } catch {} }
 const {themeNames,skinParts,skinDir}=globalThis.chunxinSkins
+const music=createMusic()
+// Gesture unlock works in mobile Safari/PWA and does not block game controls.
+document.addEventListener('pointerdown',()=>{void music.unlock()},{passive:true})
+document.addEventListener('keydown',()=>{void music.unlock()})
+document.addEventListener('visibilitychange',()=>music.visibility())
 function theme(n) {
   root.dataset.theme=n
   const dir=skinDir(n)
@@ -74,7 +81,7 @@ async function recoveryPage(){
   recovery=await copies()
   const rows=recovery.map(({slot,updatedAt,original,summary:s},i)=>
     '<article><h3>'+escape(s.name)+' · '+entryName(slot)+'</h3><p>'+(original?'旧版原档':'上次替换前')+'　'+time(updatedAt)+'</p><p>'+escape([s.label,s.moment].filter(Boolean).join(' · '))+'</p><div class="tools">'+button('retrieve','另存到空位','link',i)+button('getCopy','导出','link',i)+button('dropCopy','移除副本','link',i)+'</div></article>').join('')
-  modal('rescue','找回簿','<div class="prefs rescue"><p>每个位置保留一份首次换版前的原档和最近一次主动替换或删除前的新版进度。日常自动记录不逐次留存。找回时只写空位。</p>'+ (rows||'<p>暂时没有副本。</p>')+'</div>',button('settings','返回设置','link'))
+  modal('rescue','找回簿','<div class="prefs rescue"><p>每个档位保留首次更新前的存档，以及最近一次覆盖或删除前的存档。自动存档不会每次都留副本。恢复时只写入空档位。</p>'+ (rows||'<p>暂时没有副本。</p>')+'</div>',button('settings','返回设置','link'))
 }
 async function retrieve(i){
   const old=await copyOf(recovery[i])
@@ -104,7 +111,7 @@ const radio=(key,v,text,chosen,extra='')=>button(key,text,'choice'+(chosen?' sel
 function note(message,error=false){
   const el=$('#notice')
   ;(confirmBox.open?confirmBox:overlay.open?overlay:$('#stage')).append(el)
-  el.textContent=message
+  el.textContent=plainProse(message)
   el.hidden=false
   el.classList.toggle('error',error)
   clearTimeout(toastTimer)
@@ -116,7 +123,7 @@ function ask(title,message,ok='确认',alternative=''){
   extra.hidden=!alternative
   extra.textContent=alternative
   $('#askTitle').textContent=title
-  $('#askText').textContent=message
+  $('#askText').textContent=plainProse(message)
   $('#yes').textContent=ok
   return new Promise(resolve=>{
     confirmBox.returnValue='cancel'
@@ -130,6 +137,7 @@ function modal(kind,title,body,foot='') {
   $('#windowTitle').textContent=title
   mount($('#windowContent'),body)
   $('#windowFoot').innerHTML=foot
+  polishRendered($('#windowFoot'))
   if(!overlay.open) overlay.showModal()
   if(prev!==kind) $('#windowContent').scrollTop=0
 }
@@ -196,6 +204,7 @@ async function refreshHome(snapshot){
 async function home(){
   if(c && !(await flush()) && !(await ask('自动保存失败','本次修改未能保存。建议取消返回并手动存档，仍要回首页吗？','仍然返回'))) return
   c=null;dirty=false;photoMemory=null;original=null;pending=Promise.resolve(true)
+  music.scene('day')
   $('#selection').replaceChildren()
   $('#editor').hidden=true
   $('#home').hidden=false
@@ -216,7 +225,7 @@ async function illustrate(action,n,before){
   const {shown,saved}=await exhibit(ids,turn,+getPref('cgMode'),turn===lastPicture)
   if(shown)lastPicture=turn
   flagPictures(unreadAlbum())
-  if(!saved)note('本机未能保存画卷，退出前请导出备份。',true)
+  if(!saved)note('本机没能保存画卷，退出前请导出备份。',true)
 }
 function present(data){
   c=data
@@ -249,6 +258,7 @@ function refreshFigure(){
   $('#turn').hidden=c.stage==='done'
 }
 function showEditor(keepScroll=false){
+  music.scene(sceneMusic(c.life))
   const done=c.stage==='done'
   const active=!!c.selection
   const back=$('.head .back')
@@ -283,6 +293,7 @@ function showEditor(keepScroll=false){
   $('#tabs').innerHTML=done?'<h2>待选名册</h2>':tabs.map((s,i)=>
     button('tab',s,'tab'+(i===c.tab?' current':''),i,'aria-pressed="'+(i===c.tab)+'"')).join('')
   $('#content').innerHTML=done?review():[identity,faces,abilities,talents][c.tab]()
+  polishRendered($('#content'))
   $('#content').scrollTop=pos
   $('#actions').innerHTML=done?
     button('edit','继续修改','btn sub')+button('enter','入殿应选','btn main'):
@@ -353,7 +364,7 @@ function abilities(){
         ${button('plus','','circle plus',i,`aria-label="增加${s}" ${val===8||left(c)===0?'disabled':''}`)}
       </div>`
     }).join('')}</div>
-    <div class="footnote">每级 100 点，小字为计入特质后的实际数值。</div>
+    <div class="footnote">每级增加100点。小字显示加上特质效果后的实际数值。</div>
   </div>`
 }
 function talents(){
@@ -365,7 +376,7 @@ function talents(){
     ${group===4?`<div class="giftCount">自选 ${c.traits.length}　·　${familyTrait(c)?.name||"出身 0"}　·　隐性 ${c.hidden.length}</div>`:""}
     <div class="traits">${options.map(t=>radio('trait',t.i,`<b>${t.name}</b><small>${t.detail}</small>`,selected(t.i))).join('')}
     ${!options.length?'<p class="blank">暂无自选特质</p>':''}</div>
-    <div class="footnote">出身、隐性特质也占名额。再点已选项可退回点数。</div>
+    <div class="footnote">出身和隐藏特质也会占用特质名额。再点一次已选项即可返还点数。</div>
   </div>`
 }
 function review(){
@@ -475,7 +486,7 @@ async function loadSlot(slot,rev){
   }
   const data=restoreGame(entry.data)
   if(slot && (autoRev||c) && !(await ask('读取存档','读取「'+nameOf(data)+'」将替换当前自动进度，所有手动档不变。','读取'))) return
-  if(c && !await flush())return note('自动档未能保存，已保留当前进度。请先另存到空档位，再返回首页读取。',true)
+  if(c && !await flush())return note('自动档未能保存，已保留当前进度。请先保存到空档位位，再返回首页读取。',true)
   const previous=autoRev
   if(slot){
     try{
@@ -515,6 +526,7 @@ function toggleDevice(){
 }
 syncDevice()
 function settings(){
+  const sound=music.state()
   modal('settings','设置',`<div class="prefs"><h3>界面样式</h3>
     <div class="styles">${themeNames.map((s,i)=>radio('theme',i,`<i class="swatch hue${i}"></i>${s}`,i===+root.dataset.theme)).join('')}</div>
     ${device?`<div class="tools"><b>画面方向</b><div class="spacer"></div>${button('direction',directionLabel(),'link')}</div>`:''}
@@ -525,6 +537,10 @@ function settings(){
       ${button('motion',root.classList.contains('still')?'已关闭':'已开启','link')}</div>
     <label class="tools"><b>剧情画卷</b><span class="spacer"></span>
       <select data-do="cgMode">${modes.map((s,i)=>'<option value="'+i+'"'+(i===+getPref('cgMode')?' selected':'')+'>'+s+'</option>').join('')}</select></label>
+    <div class="tools"><b>背景音乐</b><div class="spacer"></div>
+      ${button('toggleMusic',sound.enabled?'已开启':'已关闭','link')}</div>
+    <label class="tools musicVolume"><b>音乐音量</b><input id="musicVolume" type="range" min="0" max="100" step="5" value="${sound.volume}" aria-label="音乐音量"><output id="musicValue">${sound.volume}%</output></label>
+    <p class="musicHint">游玩时随日常、夜晚和宫斗切换原创配乐。可随时关闭。</p>
     <div class="release">
       <div class="tools"><h3>版本 ${VERSION}</h3><div class="spacer"></div>${button('update','检查更新','link')}</div>
       <small id="updateStatus" aria-live="polite">${escape(updateStatus())}</small>
@@ -581,10 +597,10 @@ async function importFile(file){
       if(!img.naturalWidth||!img.naturalHeight)throw Error()
       checked.add(data.custom)
     }catch{
-      throw new Error(entryName(slot)+'的自选小像无法读取，未导入任何存档。')
+      throw new Error(entryName(slot)+'的自选画像无法读取，未导入任何存档。')
     }finally{img.removeAttribute('src')}
   }
-  if(c && !await flush())return note('自动档未能保存，导入已暂停。请先另存到空档位。',true)
+  if(c && !await flush())return note('自动档未能保存，导入已暂停。请先保存到空档位位。',true)
   const existing=await listSaves()
   const count=list.filter(e=>existing.some(p=>p.slot===e.slot)).length
   $('#notice').hidden=true
@@ -688,16 +704,16 @@ async function turn(action,n){
   }
   if(action==='feastSign'){
     const event=feast(c.life,1,Math.floor(n/4))
-    if(!await ask('递上名帖','以「'+giftName(event,proposal(c.life,event,n%4))+'」参加'+event.name+'献礼？报名用 1 行动，递帖后不可改选。','报名'))return
+    if(!await ask('递上名帖','以「'+giftName(event,proposal(c.life,event,n%4))+'」参加'+event.name+'献礼？报名用 1 行动，递帖子后不可改选。','报名'))return
   }
   if(action==='feastSkip'&&entryFor(c.life,c.life.staff.owner,c.life.turn)&&
-    !await ask('辞宴','尚衣局会一并撤下你的节礼，已用的行动不会退回。','辞宴'))return
+    !await ask('辞宴','尚衣局会一起撤下你的节礼，已用的行动不会退回。','辞宴'))return
   if(action==='retinueWork'&&c.life.staff.page<4&&n>=4){
     const s=c.life.staff,m=s.homes[s.owner].crew[s.page]
     if(n===5&&!await ask('调任贴身','将'+m.name+'调到身边，原贴身宫女改任她的差事，忠诚降低 6 点。每月限一次。','调任'))return
     if(n===4&&!await ask('责问','当面训诫'+m.name+'会折损好感与忠诚。仍要责问吗？','责问'))return
   }
-  if((action==='heirSeason'||action==='skipSeason')&&!await ask('静度一季','放下手中事务，最多度过九旬。日常照料照旧，遇到临期旧案、复议、待答来信、寿帖、托养、伴驾或宫中大事会停下。每旬未用的行动不会保留。','静养'))return
+  if((action==='heirSeason'||action==='skipSeason')&&!await ask('静度一季','放下手中事务，最多度过九旬。日常照料照旧，遇到临期旧案、复议、等待答复来信、寿帖、托养、伴驾或宫中大事会停下。每旬未用的行动不会保留。','静养'))return
   if(action==='heirWed'){
     const d=c.life,k=d.children[d.nursery.index],list=candidates(household(c),d,k),pick=list[n]
     const warning=list.some(p=>p.liked)&&!pick.liked?'孩子另有所属，恐怕会伤心。':''
@@ -712,7 +728,7 @@ async function turn(action,n){
   }
   if(action==='next'&&c.life.ap>0){
     const stop=casePause(c.life)
-    if(!await ask('入夜',(stop?stop+' ':'')+'本旬还剩 '+c.life.ap+' 点行动。入夜后余下的行动不再保留。','入夜'))return
+    if(!await ask('入夜',(stop?stop+' ':'')+'本旬还剩 '+c.life.ap+' 点行动。入夜后剩余行动不再保留。','入夜'))return
   }
   if(action==='sealYears'&&!await ask('收笔','记下这一刻，暂停时间。仍可另存或随时续写，已有手动存档不会改变。','收笔'))return
   if(action==='writePage'){
@@ -721,9 +737,9 @@ async function turn(action,n){
     const {label,effects}=q.opts[n]
     if(!await ask(q.title,'决定「'+label+'」？用 1 点行动'+(effects.silver?'、'+(-effects.silver)+' 两银':'')+'，落笔后无法重选。','落笔'))return
   }
-  if(action==='talk'&&n===6&&!await ask('当众责难','当着旁人的面揭她的短，恐怕要结下深怨。仍要开口吗？','开口'))return
+  if(action==='talk'&&n===6&&!await ask('当众责难','当着别人的面揭她的短，恐怕要结下深怨。仍要开口吗？','开口'))return
   if(action==='royalReply'&&c.life.royal?.kind==='vow'&&c.life.royal.step===2&&n===2&&
-    !await ask('归还画卷','将画送回后，往后便不再有落款之约。仍要送回吗？','归还'))return
+    !await ask('归还画卷','将画送回后，往后就不再有落款之约。仍要送回吗？','归还'))return
   if(action==='schemeCommit'){
     const s=c.life.scheme,h=household(c),other=h.rows[s.target]
     const verb=plots.find(v=>v.id===s.kind).label
@@ -786,10 +802,10 @@ function almanac(){
 }
 function guide(){
   modal('arts','初入宫',`<div class="firstSteps">
-    <p><b>一旬五次行动。</b>想早些入夜，余下的行动便作罢。精力不足时，回寝宫歇息。</p>
-    <p><b>想结识人</b>，出门看地图不费行动。下帖未见，也可登门。每人每旬各一次。</p>
-    <p><b>想晋封</b>，点威望条看宫务与空位。御前、家门和子嗣也会影响前程。</p>
-    <p><b>想慢慢过日子</b>，闲日可习四艺，宫历可查生辰、赴宴或静度一季。点近事回看往事。</p>
+    <p><b>一旬五次行动。</b>可以提前入夜，但会放弃剩余行动。精力不够时回寝宫休息。</p>
+    <p><b>想结识人</b>，查看地图不消耗行动。每旬可以邀请同一人一次、拜访一次，两种机会互不影响。</p>
+    <p><b>想晋封</b>，点击威望条查看宫务和晋升条件。皇帝、太后、家世和孩子都会影响晋升。</p>
+    <p><b>想慢慢过日子</b>，在闲日练习才艺，在宫历查看生日和宴会。想快速跳过一段时间，可以静度一季。</p>
     </div>`,button('close','知道了','btn main'))
 }
 const actions={
@@ -800,7 +816,7 @@ const actions={
   album:async()=>{
     const saved=await openAlbum(readAlbum())
     flagPictures(unreadAlbum())
-    if(!saved)note('本机未能保存画卷，退出前请导出备份。',true)
+    if(!saved)note('本机没能保存画卷，退出前请导出备份。',true)
   },
   cgMode:n=>{
     setPref('cgMode',n)
@@ -810,6 +826,7 @@ const actions={
   deleteMode:()=>{activeSlot=activeSlot?null:'delete';saveGrid()},
   page:n=>{page=n;setPref('page',n);saveGrid(true)},slot:useSlot,close:closeModal,
   settings,direction:toggleDevice,update:()=>{checkUpdates(true)},theme:n=>{theme(n);setPref('theme',n);settings()},
+  toggleMusic:()=>{music.toggle();settings()},
   motion:()=>{setPref('still',root.classList.toggle('still')?'1':'0');settings()},
   reading:()=>{root.dataset.reading=root.dataset.reading==='large'?'normal':'large';setPref('reading',root.dataset.reading);settings()},
   fullScreen:async()=>{if(document.fullscreenElement)await document.exitFullscreen();else await root.requestFullscreen();settings()},
@@ -888,7 +905,7 @@ const actions={
       if(positives[n].pending)return
       if(ordinaryCount(c)>=traitLimit)return note('常规特质最多六项，出身和隐性特质也占名额。')
       if(!canPick(c,n))return note('与已有特质相冲，无法兼得。')
-      if(left(c)<cost) return note('点数不足，请先退回一些属性点或特质。')
+      if(left(c)<cost) return note('点数不够，请先取消一些已选属性或特质。')
       c.traits=[...c.traits,n]
     }
     changed()
@@ -935,6 +952,7 @@ document.addEventListener('compositionend',e=>{
   if(c&&e.target.id==='name'){c.name=e.target.value;refreshFigure();schedule();flush()}
 })
 document.addEventListener('input',e=>{
+  if(e.target.id==='musicVolume'){const n=music.setVolume(e.target.value);$('#musicValue').textContent=n+'%';return}
   if(e.target.id==='findYear'){
     const value=e.target.value.trim(),items=overlay.querySelectorAll('.trailList article')
     let found=0

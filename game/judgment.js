@@ -1,25 +1,25 @@
-import {faithOf} from './promises.js?v=2600'
-import {memory,callOath,guarantees} from './inquest.js?v=2600'
-import {moveHeart} from './heart.js?v=2600'
-import {fineOf} from './traits.js?v=2600'
-import {prestige,standing,lower} from './rank.js?v=2600'
-import {householdStaff,exile} from './retinue.js?v=2600'
-import {relation} from './kin.js?v=2600'
+import {faithOf} from './promises.js?v=2700'
+import {memory,callOath,guarantees} from './inquest.js?v=2700'
+import {moveHeart} from './heart.js?v=2700'
+import {fineOf} from './traits.js?v=2700'
+import {prestige,standing,lower} from './rank.js?v=2700'
+import {householdStaff,exile} from './retinue.js?v=2700'
+import {relation} from './kin.js?v=2700'
 
 // 按 audience.js 中的皇帝次序。看不看得出、看出来后肯不肯护短、
 // 真要问罪时罚得多重，分开判断。口谕分别对应存疑、偏护、问罪。
 const emperors=[
   {strict:-5,mercy:18,
     doubt:'几句闲话就能定人的罪？散了罢。',
-    spare:'朕知道是你。把帘子放下，今儿的事，谁也不许再提。',
+    spare:'朕知道是你。把帘子放下，今天的事，谁也不许再提。',
     blame:'朕是喜欢听好话，可也没糊涂到这份上。'},
   {strict:9,mercy:-15,
     doubt:'凭据不够。退下。',
-    spare:'朕心里有数。今日免了，别让朕后悔。',
+    spare:'朕心里有数。今天免了，别让朕后悔。',
     blame:'供词留下，不必再说了。'},
   {strict:-6,mercy:12,
-    doubt:'来龙去脉尚未弄清，怎好先罚了人？',
-    spare:'此事确是你做的。朕念着旧情，饶你这一回。',
+    doubt:'事情还没弄清楚，怎么能先处罚人呢？',
+    spare:'这件事确是你做的。朕念着旧情，饶你这一回。',
     blame:'朕若只顾你，受委屈的那一个，又该去求谁？'},
   {strict:0,mercy:4,
     doubt:'这几处前后接不上，搁笔吧。',
@@ -31,7 +31,7 @@ const emperors=[
     blame:'朕把话放在前头，谁再求情也没用。'},
   {strict:10,mercy:-10,
     doubt:'案情未明，依例不议罚。',
-    spare:'朕明知你有过，今日破例免罚。下不为例。',
+    spare:'朕明知你有过，今天破例免罚。下不为例。',
     blame:'宫规写得明白。宣给各宫听。'}
 ]
 
@@ -43,7 +43,7 @@ export const defenses=[
 ]
 const challenges={
   rumor:'同一句话传了几道，怎知头一个开口的是谁？',
-  slander:'还请陛下把那前后几句话，一并问清楚。',
+  slander:'还请陛下把那前后几句话，一起问清楚。',
   frame:'既说有人动了手脚，倒请把经手的人都叫来对一对。',
   divide:'一人听了一半，不如请两人当面对一对。',
   poison:'请陛下细查来历，莫凭一面之词定妾的罪。'
@@ -52,16 +52,16 @@ const challenges={
 const intercede=[
   '妾同她素有往来，愿为她说一句公道话。',
   '她有几分急性子，陛下何妨慢些问？',
-  '妾知道旁人不肯出头。这句话，妾替她说！',
+  '妾知道别人不肯出头。这句话，妾替她说！',
   '妾求陛下给她留一分余地。',
-  '今日妾既站了出来，也就不怕落个偏心的名声。'
+  '今天妾既站了出来，也就不怕落个偏心的名声。'
 ]
 const insist=[
   '事关宫规，求陛下明察。',
   '若只顾着替她开脱，受委屈的人该向谁讨公道？',
   '求陛下查到底！这口气，妾都咽不下。',
   '陛下也想一想，受苦的是谁呀。',
-  '这么多双眼睛瞧着，今日可得有个说法。'
+  '这么多双眼睛瞧着，今天可得有个说法。'
 ]
 const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n))
 const chance=p=>Math.random()*100<p
@@ -167,12 +167,12 @@ export function judge(h,d,k,choice){
   const defense=choice===undefined?npcDefense(h,d,k,voicesHere,stats):choice
   if(!Number.isInteger(defense)||!defenses[defense])throw Error('请选一句回话。')
   const plea=[challenges[k.kind],'若陛下肯听，妾想请一人作保。',
-    '陛下从前肯听妾说心里话，今日可还念着那点情分？','是妾一时糊涂，甘愿领罚。'][defense]
+    '陛下从前肯听妾说心里话，今天还要不要念着那点情分？','是妾一时糊涂，甘愿领罚。'][defense]
   const lines=[r.name+' · '+defenses[defense].label+'「'+plea+'」']
   const oath=defense===1?callOath(h,d,k):null
   const witness=oath?.kept?{r:h.rows[oath.a],ally:true}:
     speaker(oath?voicesHere.filter(v=>v.r.i!==oath.a):voicesHere,defense,evidence)
-  if(oath&&!oath.kept)lines.push(h.rows[oath.a].name+'曾许下作保之约，今日却避而不见。')
+  if(oath&&!oath.kept)lines.push(h.rows[oath.a].name+'曾许下作保之约，今天却避而不见。')
   let delta=0
   let help=0
   if(witness){
@@ -183,7 +183,7 @@ export function judge(h,d,k,choice){
     delta=value-d.links[actor][w.i]
     d.links[actor][w.i]=d.links[w.i][actor]=value
     const plea=ally?(pleas[relation(d,w.i,actor)]||intercede[w.nature]):insist[w.nature]
-    if(oath?.kept)lines.push(w.i===h.me?'你备下的保状已送至御前。':w.name+'依旧约出面作保。「'+plea+'」')
+    if(oath?.kept)lines.push(w.i===h.me?'你准备好的担保书已送至御前。':w.name+'依旧约出面作保。「'+plea+'」')
     else lines.push(w.name+(ally?'替她美言':'请旨严查')+'「'+plea+'」')
   }
   // The attendant can vouch for her mistress, not invent an alibi. Her
@@ -193,8 +193,8 @@ export function judge(h,d,k,choice){
   if(support){
     help+=(witness?.ally?3:6)+maid.stats[1]/20
     lines.push('贴身宫女'+maid.name+'跪了下来。「'+[
-      '求陛下许奴婢取来那日的值事簿，与证词一一核对。','奴婢跟了主子这些日子，愿以身作保。',
-      '主子急得话都说不全了，求陛下再听她说一句。','主子有错，奴婢也有失察之罪，求陛下开恩。'
+      '求陛下许奴婢取来那天的值事簿，与证词一一核对。','奴婢跟了主子这些日子，愿以身作保。',
+      '主子急得话都说不全了，求陛下再听她说一句。','主子有错，奴婢也有没有查清之罪，求陛下开恩。'
     ][defense]+'」')
   }else if(defense===1&&!witness?.ally)lines.push('殿里静了片刻，无人作保。')
   const petition=petitionOf(h,d,k)

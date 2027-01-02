@@ -1,4 +1,4 @@
-import { positives, hiddenTraits, rollHidden, assignConsortTraits, fitChoices, ordinaryCount, traitLimit, familyTrait } from './traits.js?v=2600'
+import { positives, hiddenTraits, rollHidden, assignConsortTraits, fitChoices, ordinaryCount, traitLimit, familyTrait } from './traits.js?v=2700'
 export const portraits = '海棠照水 金铃逐风 春山初见 霁月流光 紫藤晚照 丹阙惊鸿 杏雨初晴 沧海明珠 墨竹疏影 绛雪凝香'.split(' ')
 export const attributes = '体质 容貌 气质 魅力 心计 福缘 音律 舞艺 才学 刺绣'.split(' ')
 export const grades = [
@@ -60,13 +60,13 @@ export function drawFamily(previous){
   return result
 }
 export function story(c){
-  if(c.job===2) return '离家那日，娘把攒了半年的碎银缝进了你的衣角。'
-  if(c.job===3) return '父亲的商船走遍南北。头一回，他托人给你捎的是家书，没夹银票。'
-  if(c.job===4) return '使团明早便要回国。今夜，你又听见了驿馆里的故乡小调。'
-  if(c.birth===2) return '养母替你理好衣襟，忽然说起接你进门那天，也是这样的春雨。'
-  if(c.birth===1) return '正院备了整整两箱衣裳。你只把生母绣的那只香囊贴身收好。'
-  if(c.job===1) return c.rank<=3?'父亲领兵在外，送你来应选的，是跟了他十年的老副将。':'从前听惯了校场的鼓声。应选前一夜，窗外只有檐铃在响。'
-  return c.rank<=3?'拜帖堆了半案。父亲一张也没拆，只叫你早些歇下。':'父亲校了半辈子的书，落笔写你名字时，偏偏洇了一滴墨。'
+  if(c.job===2) return '离家那天，娘把攒了半年的碎银缝进了你的衣角。'
+  if(c.job===3) return '父亲的商船走遍南北。第一次，他托人给你捎的是家书，没夹银票。'
+  if(c.job===4) return '使团明早便要回国。今晚，你又听见了驿馆里的故乡小调。'
+  if(c.birth===2) return '养母替你整理衣襟，忽然笑着说：“接你回家的那天，也下着这样的春雨。”'
+  if(c.birth===1) return '嫡母准备了整整两箱衣裳，你却把生母亲手绣的香囊贴身藏好。'
+  if(c.job===1) return c.rank<=3?'父亲领兵在外，送你来应选的，是跟了他十年的老副将。':'从前你早已听惯了练兵的鼓声。选秀前一晚，窗外只剩屋檐下风铃的声音。'
+  return c.rank<=3?'拜帖堆了半案。父亲一张也没拆，只叫你早些休息。':'父亲校对了半辈子的书，写下你的名字时却紧张得滴了一点墨。他笑着说：“这一走，也不知什么时候能再见。”'
 }
 
 // Attribute budgets and talent costs are identical for either side of the selection.

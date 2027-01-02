@@ -1,9 +1,9 @@
-import {artNames,giftName,proposal,dateOf,entryFor,episode,feast,feasts,annualFeasts,prepBlock,signupBlock} from './festival.js?v=2600'
-import {styles,taste,gradeOf} from './tribute.js?v=2600'
-import {fineOf} from './traits.js?v=2600'
-import {calendar} from './life.js?v=2600'
-import {highlight} from './journal.js?v=2600'
-import {portraitOf} from './palace.js?v=2600'
+import {artNames,giftName,proposal,dateOf,entryFor,episode,feast,feasts,annualFeasts,prepBlock,signupBlock} from './festival.js?v=2700'
+import {styles,taste,gradeOf} from './tribute.js?v=2700'
+import {fineOf} from './traits.js?v=2700'
+import {calendar} from './life.js?v=2700'
+import {highlight} from './journal.js?v=2700'
+import {portraitOf} from './palace.js?v=2700'
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const btn=(key,text,cls='answer',n=0,disabled=false)=>'<button class="'+cls+'" data-do="'+key+'" data-v="'+n+'"'+(disabled?' disabled':'')+'>'+text+'</button>'
@@ -63,9 +63,9 @@ function cast(src,name,custom=false){
   return '<div class="cast"><div class="onstage'+(custom?' imported':'')+'"><img fetchpriority="high" src="'+esc(src)+'" alt="'+esc(name)+'"></div><span class="speaker">'+esc(name)+'</span></div>'
 }
 const show=[
-  ['一声泛音没能按住，余下半阕也弹得急了。','弦音依次落下，掌乐女官收了拍板。','帘外一声鸟鸣，你顺手和进了曲尾。','弦已收住，举杯的人却还在等下一声。'],
-  ['转身迟了半拍，水袖绊住了脚尖。','你稳稳收袖，依礼向座上行了一礼。','长袖挑起一瓣落花，恰在鼓声歇处落地。','最后一折腰如月沉水底，满座隔了一息才喝彩。'],
-  ['临到末句忽然忘了韵脚，你只得低头重念。','一篇读罢，侍从将诗笺收入匣内。','末句借了席间的一桩趣事，满座会心。','你吟完最后一句，席间已有好几人取笔传抄。'],
+  ['一声泛音没能按住，余下半阕也弹得急了。','弦音按顺序落下，掌乐女官收了拍板。','帘子外面一声鸟鸣，你顺手和进了曲尾。','弦已收住，举杯的人却还在等下一声。'],
+  ['转身迟了半拍，水袖绊住了脚尖。','你稳稳收袖，按礼数向座上行了一礼。','长袖挑起一瓣落花，恰在鼓声歇处落地。','最后一折腰如月沉水底，满座隔了一息才喝彩。'],
+  ['临到最后一句忽然忘了韵脚，你只得低头重念。','一篇读罢，侍从将写诗的纸收入盒子里。','最后一句借了宴席上的一件趣事，满座会心。','你吟完最后一句，宴席上已有好几人取笔传抄。'],
   ['绣面展开，斜光照出了一截没藏好的线头。','女官将绣面展平，请两宫过目。','你将绣面微微一转，丝线竟换了一层颜色。','近看针脚细如发丝，翻到背面，竟还藏着一幅小景。']
 ]
 export function guestRoll(h,d){

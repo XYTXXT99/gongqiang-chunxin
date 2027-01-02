@@ -1,14 +1,14 @@
-import {faceCounts,faceIds} from './face-catalog.js?v=2600'
-import {caseKey,caseDate,echoScene,openEchoes,docket} from './casebook.js?v=2600'
-import {caseTitle,clue,inquiryBlock,memory,canSettle,remaining,offers,guarantees,caseSignal} from './inquest.js?v=2600'
-import {lifeRetrospect} from './years.js?v=2600'
-import {portraitOf} from './palace.js?v=2600'
-import {condition} from './lantern.js?v=2600'
-import {highlight} from './journal.js?v=2600'
-import {plots,scenes,drugs,preview,quote,guardReason,errand} from './intrigue.js?v=2600'
-import {defenses} from './judgment.js?v=2600'
-import {householdStaff,cold} from './retinue.js?v=2600'
-import {serviceList} from './service.js?v=2600'
+import {faceCounts,faceIds} from './face-catalog.js?v=2700'
+import {caseKey,caseDate,echoScene,openEchoes,docket} from './casebook.js?v=2700'
+import {caseTitle,clue,inquiryBlock,memory,canSettle,remaining,offers,guarantees,caseSignal} from './inquest.js?v=2700'
+import {lifeRetrospect} from './years.js?v=2700'
+import {portraitOf} from './palace.js?v=2700'
+import {condition} from './lantern.js?v=2700'
+import {highlight} from './journal.js?v=2700'
+import {plots,scenes,drugs,preview,quote,guardReason,errand} from './intrigue.js?v=2700'
+import {defenses} from './judgment.js?v=2700'
+import {householdStaff,cold} from './retinue.js?v=2700'
+import {serviceList} from './service.js?v=2700'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const art=(group,n)=>'assets/portraits/'+group+'/'+String(n).padStart(3,'0')+'.png'
@@ -106,8 +106,8 @@ function caseArchive(h,d,p,nav){
     const id=caseKey(j,f)*2
     return card('待你答复 · '+caseTitle(h,j,f),
       '<p>'+esc(h.rows[j].name)+'已查到你头上。她愿免去记过，条件是你认下过失，三年内替她作保一次。</p>'+
-      hint('若答应，仍须亲自在此备好保状，才会递呈。')+
-      warning('余 '+(f.until-d.turn)+' 旬。拒绝或不回话，她会呈证，内廷将记过并追责。')+
+      hint('若答应，仍须亲自在此备好担保书，才会递呈。')+
+      warning('余 '+(f.until-d.turn)+' 旬。拒绝或不回话，她会呈证，后宫将记过并追责。')+
       group(b('schemeReply','认过，立下约定','choice',id)+
         confirm('不愿立约',b('schemeReply','让她呈报','choice',id+1))),true)
   }).join('')

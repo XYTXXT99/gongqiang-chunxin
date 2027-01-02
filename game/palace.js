@@ -1,7 +1,7 @@
-import {bows, performances, mine, courtOf, artMark, results} from './selection.js?v=2600'
-import {family, picture, attributes, townOf} from './character.js?v=2600'
-import {encounters} from './exchanges.js?v=2600'
-import {effectsOf,fineOf} from './traits.js?v=2600'
+import {bows, performances, mine, courtOf, artMark, results} from './selection.js?v=2700'
+import {family, picture, attributes, townOf} from './character.js?v=2700'
+import {encounters} from './exchanges.js?v=2700'
+import {effectsOf,fineOf} from './traits.js?v=2700'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const art=(type,n)=>'assets/portraits/'+type+'/'+String(n).padStart(3,'0')+'.png'
@@ -12,11 +12,11 @@ const quote=t=>'「'+t+'」'
 const artLines=[
   ['按弦的手心出了汗。有个音没按实，你索性收了尾。','你弹了半阕，听见引礼官说了声“好”，便收住了。','最后一声泛音已散，掌拍的乐工还举着手。'],
   ['转身时裙边擦着鞋尖。你少走两步，才赶上鼓点。','你踩着末一记鼓点收袖，退回原处。','鼓声忽停。你趁着这一静回眸，长袖恰在肩头落定。'],
-  ['写到末句，笔尖顿了顿，纸上洇出一点墨。','你把诗笺交给女官。墨还没干，她接得很小心。','女官念到第三句，御案后的笔也跟着停了。'],
+  ['写到最后一句，笔尖顿了顿，纸上洇出一点墨。','你把写诗的纸交给女官。墨还没干，她接得很小心。','女官念到第三句，御案后的笔也跟着停了。'],
   ['绣样翻过去，一截没收好的线头露在外头。','宫人捧起绣样，照着窗边的亮光看了看。','宫人将绣绷转了半圈，那尾小鱼便像游进了荷叶底下。']
 ]
 const waits=[
-  ['将掌中的名牌翻了个面。','方才姑姑说，唱过名再上前。你也听见了吧？'],
+  ['将掌中的名牌翻了个面。','刚才姑姑说，唱过名再上前。你也听见了吧？'],
   ['正拿扇子遮着嘴。','我数着呢。从咱们出来，里头已经换过两盏茶了。'],
   ['松开了攥皱的袖口。','我在家练了十来遍，临了还是忘了该先迈哪只脚。'],
   ['把廊下的空位让了半个给你。','往里站些，靠着柱子能省些力气。'],
@@ -49,9 +49,9 @@ function parting(c,a,self,count){
   const s=c.selection,answer=mine(s).moves
   const arts=a.slice(6),best=arts.indexOf(Math.max(...arts))
   const walk=bows.map(x=>a[x.skill]),pose=walk.indexOf(Math.max(...walk))
-  if(arts[best]>arts[answer[1]]+50)return '姑姑替你别上绢花。「下回试试'+performances[best].label+'，那才是你的长处。」'
-  if(walk[pose]>walk[answer[0]]+50)return '姑姑轻声提点。「见礼时若能'+bows[pose].label+'，许会更从容。」'
-  if(self.response<4.6)return '姑姑陪你走下长阶。「下回听清两宫的问话，拣自己最拿手的答。」'
+  if(arts[best]>arts[answer[1]]+50)return '姑姑替你别上绢花。「下次试试'+performances[best].label+'，那才是你的长处。」'
+  if(walk[pose]>walk[answer[0]]+50)return '姑姑轻声提点。「见礼时如果能'+bows[pose].label+'，许会更从容。」'
+  if(self.response<4.6)return '姑姑陪你走下长阶。「下次听清两宫的问话，拣自己最拿手的答。」'
   if(count===1)return '姑姑替你别上绢花。「只留一人，你也不必怪自己。」'
   return '姑姑握了握你的手。「各人眼缘不同，别拿这一回定了自己。」'
 }
@@ -67,7 +67,7 @@ export function renderPalace(c){
     html=stageLayout(s,'皇帝 · '+world.kingName,emperor,lead,'入殿见礼',speech(greeting),
       options(bows.map(p=>({text:p.label,hint:attributes[p.skill]+' '+a[p.skill]}))))
   }else if(s.step===1){
-    const lead=['你屈膝行过礼，听见上头一声轻轻的咳嗽。','一抬眼，正撞上皇帝的目光。','身旁人悄悄冲你点了点头。'][intro.moves[0]]
+    const lead=['你屈膝行过礼，听见上头一声轻轻的咳嗽。','一抬眼，正撞上皇帝的目光。','身别人悄悄冲你点了点头。'][intro.moves[0]]
     const origin=c.job>=2&&king.householdGreeting?'内侍又唱了声「'+townOf(c).name+'人氏」，这才退到一旁。':''
     html=stageLayout(s,'太后 · '+world.motherName,elder,lead+origin+'女官低声问你，可有拿手的才艺。','殿前献艺',
       speech(mother.greeting),options(performances.map(p=>({text:p.label,hint:attributes[p.skill]+' '+a[p.skill]})),true))

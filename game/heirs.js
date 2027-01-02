@@ -1,9 +1,9 @@
-import {title,namedChild} from './lineage.js?v=2600'
-import {counsel} from './succession.js?v=2600'
-import {wed,chooseMatch,familyVisit,npcFamily} from './weddings.js?v=2600'
-import {roll} from './character.js?v=2600'
-import {inherited,restoreGrowth,growMonth,interact,subjects,siblingVisit} from './upbringing.js?v=2600'
-import {milestones,childTale,taleChoice,applyTale,grownDestiny} from './heir-tales.js?v=2600'
+import {title,namedChild} from './lineage.js?v=2700'
+import {counsel} from './succession.js?v=2700'
+import {wed,chooseMatch,familyVisit,npcFamily} from './weddings.js?v=2700'
+import {roll} from './character.js?v=2700'
+import {inherited,restoreGrowth,growMonth,interact,subjects,siblingVisit} from './upbringing.js?v=2700'
+import {milestones,childTale,taleChoice,applyTale,grownDestiny} from './heir-tales.js?v=2700'
 
 const valid=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b
 const invalid=()=>{throw Error('皇嗣名册不完整，无法读取。')}
@@ -40,7 +40,7 @@ function friendship(d,i,j,inc){
 // Only the people involved receive a private account. A change of residence
 // and an appointment at coming of age are public matters.
 const parting=[
-  ['离开时，襁褓里还裹着旧日那床薄被。','乳母换了只手抱，孩子便从睡梦中惊醒。','摇篮旁的小银铃也一并取走了。','宫女把缝了一半的小衣塞进包袱。'],
+  ['离开时，襁褓里还裹着旧日那床薄被。','乳母换了只手抱，孩子便从睡梦中惊醒。','摇篮别的小银铃也一起取走了。','宫女把缝了一半的小衣塞进包袱。'],
   ['走到门口，孩子又折回来拿那只布虎。','孩子不肯坐轿，一步一回头地走过长廊。','一路上都在问，旧院的猫能不能也跟来。','小手紧攥着一根绣线，到了新住处才松开。'],
   ['孩子把旧书夹进包袱，连一张废纸都舍不得丢。','临走前，孩子又量了一次门框上标的身高。','长廊走到一半，孩子停下，朝旧日的窗子行了礼。','孩子亲手收好最后一页字帖，没让宫人代劳。']
 ]
@@ -129,7 +129,7 @@ function care(h,d,k,i,n,record){
     if(changes.length)line+='\n'+changes.join('，')
   }
   if(i===h.me)note(d,k,line,record)
-  else if(k.guardian===h.me&&i===k.mother)note(d,k,'生母'+h.rows[i].name+'今日来看孩子，坐到掌灯才回去。')
+  else if(k.guardian===h.me&&i===k.mother)note(d,k,'生母'+h.rows[i].name+'今天来看孩子，坐到掌灯才回去。')
   return line
 }
 function setFocus(h,d,k,i,n){
@@ -162,11 +162,11 @@ export function nurseryMorning(h,d,record){
     const age=d.turn-k.born
     if(age>0&&age%36===0&&familyOf(k,h.me)&&!k.notes.some(x=>x.turn===d.turn&&x.text.startsWith('生辰 · '))){
       const years=age/36
-      const lines=years<4?['两手捧着寿桃，咬了半天，只留下两点小小的牙印。','抓起一根长面不肯松手，逗得席间的人都笑了。']:
-        years<12?['悄悄把最大的一块寿糕藏在袖里，说要留给母妃。','吹过灯又把两手合上，「方才的愿望忘了带上母妃，再许一回。」']:
+      const lines=years<4?['两手捧着寿桃，咬了半天，只留下两点小小的牙印。','抓起一根长面不肯松手，逗得宴席上的人都笑了。']:
+        years<12?['悄悄把最大的一块寿糕藏在袖里，说要留给母妃。','吹过灯又把两手合上，「刚才的愿望忘了带上母妃，再许一回。」']:
         years<18?['去年量的衣裳已短了半截，孩子说不必扔，拆下袖上的绣片还能做个香囊。','将幼时收的长命锁取出，问起当年是谁替自己系上的。']:
-        years<25?['府里捎来一张旧方子，想照着宫里从前的做法煮寿面。','家书末尾多写了一行，问母妃可还记得从前分吃的那碗寿面。']:
-        years<35?['送来的寿饼上压着故乡的花样。','家书落款添了句「今年，换我给您做面。」','翻出来一幅旧日习字。「这一个寿字，竟写了半天。」']:
+        years<25?['府里捎来一张旧方子，想照着宫里从前的做法煮寿面。','家书末尾多写了一行，问母妃还要不要记得从前分吃的那碗寿面。']:
+        years<35?['送来的寿饼上压着故乡的花样。','家书落款添了句「今年，换我给您做面。」','翻出来一幅旧日练字。「这一个寿字，竟写了半天。」']:
         ['家书里夹着半页发黄的日历，记着从前办寿宴的菜色。','「鬓边添了几根白发，我却总想起幼时那根红绳。」','临窗看花，给旧年故人各写了一封信。']
       const line=lines[(years+k.seed)%lines.length]+(k.favor>=300?'御前也送来一方亲题的寿笺。':'')
       note(d,k,'生辰 · '+years+' 岁。'+line,record)

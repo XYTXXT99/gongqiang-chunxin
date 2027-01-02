@@ -486,7 +486,7 @@ console.log('PASS equal rumour reach, charges consume shared slots once, capped 
     if(after.night.target===me)break
   }
   assert.equal(after.night.topic,'cups')
-  assert.match(questionOf(hh,after).ask,/茶盏/)
+  assert.match(questionOf(hh,after).ask,/茶(?:盏|杯)/)
   continueNight(hh,after,'welcome',0,record)
   continueNight(hh,after,'talkNight',0,record)
   continueNight(hh,after,'showArt',0,record)
