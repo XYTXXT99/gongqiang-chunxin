@@ -52,7 +52,12 @@ function run(id,mode,years=10){
      if(c.life.affair?.success)result.success=(result.success||0)+1
    }
  }
- function move(loc){if(c.life.at!==loc)go('go',loc)}
+ function move(loc){
+   if(c.life.at===loc)return
+   go('go',loc)
+   // Returning home may open the attendant's report before the chosen action.
+   if(staffStage(c.life)==='news')go('retinueHear')
+ }
  for(let j=0;j<60000;j++){
   const d=c.life,p=d.people[me],t=d.turn
   if(d.people.length!==h.rows.length)h=household(c)
@@ -109,7 +114,7 @@ function run(id,mode,years=10){
    const kid=route===0?d.children.findIndex(k=>k.mother===me&&!careBlock(d,k,me,0)&&k.bonds[me]<78):-1
    if(route===3){
      const index=p.inquest.files.findIndex(f=>!inquiryBlock(d,me,f))
-     if(index>=0){move(-1);go('schemeOpen',-1);go('schemeTab',3);go('schemeInquire',index);continue}
+     if(index>=0){move(-1);go('schemeOpen',-1);go('schemeTab',3);go('schemeInquire',10+2*p.inquest.files[index].id);continue}
    }
    if(mode==='shadow'&&t%5===0&&(p.caseAt<0||t-p.caseAt>=9)&&p.banUntil<=t&&lastPlot!==t&&p.energy>=6&&p.inquest.clout<58&&d.ap>1){
      lastPlot=t
@@ -146,7 +151,7 @@ function run(id,mode,years=10){
    else if(kid>=0){move(-1);go('heirOpen');go('heirSelect',kid);go('heirCare',0)}
    else if(!taskBlock(d,me)&&(route<0||route===4||order||p.office===9||t%6===0)){
     move(-1)
-    go('rankDuty',order&&(order.trial!==0||p.silver>=36)?4+(order.trial>=0?order.trial:p.silver>=36?0:1):plan)
+    go('rankDuty',order&&(order.trial!==0||p.silver>=order.cost)?4+(order.trial>=0?order.trial:p.silver>=order.cost?0:1):plan)
    }
    else if(q){move(-1);go('yearAnswer',p.silver>=q.price+18?0:1)}
    else if(slot>=0){move(11);go('feastSign',top+4*slot)}

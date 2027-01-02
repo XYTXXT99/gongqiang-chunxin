@@ -1,19 +1,20 @@
 // Offline resources are scoped to this game. Never touch saves or sibling sites.
-const BUILD = '1800'
+const BUILD = '2300'
 importScripts('./game/skins.js?v='+BUILD)
 const ROOT = self.registration.scope
 const PREFIX = 'gongqiang-chunxin:' + new URL(ROOT).pathname + ':'
 const CACHE = PREFIX + BUILD
 // Keep location and cast images that the player has actually seen across code releases.
 const GALLERY = PREFIX + 'gallery'
-const isGallery = url => ['portraits','maps','scenes'].some(dir=>url.startsWith(asset('assets/'+dir+'/'))) ||
+const isGallery = url => url.startsWith(asset('game/art/faces/')) && /-\d{3}\.webp$/.test(url) || ['portraits','maps','scenes'].some(dir=>url.startsWith(asset('assets/'+dir+'/'))) ||
   url.startsWith(asset('game/art/cg/')) && /\/\d{3}\.webp$/.test(url)
 const asset = path => new URL(path, ROOT).href
 const HOME = asset('./?v=' + BUILD)
 const shell = [
   HOME, asset('manifest.webmanifest'), ...self.chunxinSkins.paths.map(asset),
-  ...['mandates.js','promises.js','elders.js','inquest.js','seal.js','late-letters.js','lives.js','lineage.js','echoes.js','years.js','birthday.js','birthday-view.js','birthday.css','kin.js','intake.js','succession.js','weddings.js','dynasty-view.js','dynasty.css','album.js','album-view.js','album-lines.js','album-hooks.js','album.css','clans.js','lady-view.js','lady.css','ministry.js','ministry-view.js','ministry.css','festival.js','festival-view.js','festival-tales.js','tribute.js','festival.css','retinue.js','service.js','maid-tales.js','maid.js','staff-view.js','staff.css','rank.js','rank-view.js','rank.css','records.js','bulletins.js','heirs.js','heir-tales.js','upbringing.js','heir-view.js','heir-art.js','heirs.css','heart.js','royal-view.js','private-scenes.js','garden.js','intrigue.js', 'intrigue-view.js', 'intrigue.css', 'judgment.js', 'skins.js', 'app.js', 'character.js', 'traits.js', 'lantern-lines.js', 'lantern.js', 'night-view.js', 'alignment.css', 'lamps.css', 'journal.js', 'journal.css', 'travel.js', 'travel.css', 'outings.js', 'exchanges.js', 'life.js', 'chamber.js', 'chamber.css', 'selection.js', 'audience.js', 'palace.js', 'palace.css', 'storage.js', 'update.js', 'style.css', 'song.woff']
+  ...['visit-tales.js','visits.js','portraits.js','portrait.css','chronicle.js','chronicle-view.js','casebook.js','safekeeping.js','mandates.js','promises.js','elders.js','inquest.js','seal.js','late-letters.js','lives.js','lineage.js','echoes.js','years.js','birthday.js','birthday-view.js','birthday.css','kin.js','intake.js','succession.js','weddings.js','dynasty-view.js','dynasty.css','album.js','album-view.js','album-lines.js','album-hooks.js','album.css','clans.js','lady-view.js','lady.css','ministry.js','ministry-view.js','ministry.css','festival.js','festival-view.js','festival-tales.js','tribute.js','festival.css','retinue.js','service.js','maid-tales.js','maid.js','staff-view.js','staff.css','rank.js','rank-view.js','rank.css','records.js','bulletins.js','heirs.js','heir-tales.js','upbringing.js','heir-view.js','heir-art.js','heirs.css','heart.js','royal-view.js','private-scenes.js','garden.js','intrigue.js', 'intrigue-view.js', 'intrigue.css', 'judgment.js', 'skins.js', 'app.js', 'character.js', 'traits.js', 'lantern-lines.js', 'lantern.js', 'night-view.js', 'alignment.css', 'lamps.css', 'journal.js', 'journal.css', 'travel.js', 'travel.css', 'outings.js', 'exchanges.js', 'life.js', 'chamber.js', 'chamber.css', 'selection.js', 'audience.js', 'palace.js', 'palace.css', 'storage.js', 'update.js', 'style.css', 'song.woff']
     .map(name => asset('game/' + name + '?v=' + BUILD)),
+  ...['maids','guards','eunuchs','emperors','dowagers','consorts'].map(n=>asset('game/art/faces/'+n+'.webp')),
   ...['cg/previews.webp','cg/kin.webp','feast.webp','physician.webp','lake-hd.webp','hill-hd.webp','heirs-girls.webp','heirs-boys.webp','cover.webp','cover-tall.webp','brand.webp','room.webp','city.webp','garden.webp','app-180.png','app-192.png','app-512.png',
     ...Array.from({length:10},(_,i)=>String(i+1).padStart(2,'0')).flatMap(n=>['P'+n+'.webp','t'+n+'.webp'])]
     .map(name => asset('game/art/' + name))
@@ -100,7 +101,7 @@ async function navigate(request) {
   return saved||Response.error()
 }
 
-async function staticFile(request) {
+async function staticFile(request,event) {
   const cache = await caches.open(isGallery(request.url)?GALLERY:CACHE)
   const cached = await cache.match(request)
   if (cached) return cached
@@ -114,7 +115,7 @@ async function staticFile(request) {
     return Response.error()
   }
   if (response.ok && response.status === 200 && !response.redirected)
-    await cache.put(request, response.clone()).catch(() => {})
+    event.waitUntil(cache.put(request, response.clone()).catch(() => {}))
   return response
 }
 
@@ -129,5 +130,5 @@ self.addEventListener('fetch', event => {
   }
   // Version metadata, updates and anything outside this game always use the network.
   if (artwork(url.href) || /^game\/[^/]+\.(?:js|css|woff)$/.test(path) || path === 'manifest.webmanifest')
-    event.respondWith(staticFile(req))
+    event.respondWith(staticFile(req,event))
 })

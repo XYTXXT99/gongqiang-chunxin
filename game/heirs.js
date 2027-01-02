@@ -1,9 +1,9 @@
-import {title,namedChild} from './lineage.js?v=1800'
-import {counsel} from './succession.js?v=1800'
-import {wed,chooseMatch,familyVisit,npcFamily} from './weddings.js?v=1800'
-import {roll} from './character.js?v=1800'
-import {inherited,restoreGrowth,growMonth,interact,subjects,siblingVisit} from './upbringing.js?v=1800'
-import {milestones,childTale,taleChoice,applyTale,grownDestiny} from './heir-tales.js?v=1800'
+import {title,namedChild} from './lineage.js?v=2300'
+import {counsel} from './succession.js?v=2300'
+import {wed,chooseMatch,familyVisit,npcFamily} from './weddings.js?v=2300'
+import {roll} from './character.js?v=2300'
+import {inherited,restoreGrowth,growMonth,interact,subjects,siblingVisit} from './upbringing.js?v=2300'
+import {milestones,childTale,taleChoice,applyTale,grownDestiny} from './heir-tales.js?v=2300'
 
 const valid=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b
 const invalid=()=>{throw Error('皇嗣名册不完整，无法读取。')}
@@ -211,9 +211,15 @@ export function npcParent(h,d,r,record){
     return true
   }
   const children=d.children.filter(k=>k.name&&active(k)&&familyOf(k,i)&&!sameMonth(d,k.visits[i])&&!due(d,k))
-  if(!children.length||roll(100)>=(4+(children.length-1)*3+(r.nature===3?3:0)))return npcFamily(h,d,r)
-  const k=children[roll(children.length)]
-  if(k.guardian===i&&i===k.mother&&!offerOpen(d,k)&&
+  // The child in her wish gets a greater share of ordinary visits. No
+  // extra action, energy, companionship or monthly allowance is created.
+  const a=d.people[i].past?.aim
+  const target=a?.kind==='child'?d.children[a.child]:null
+  const tending=target?.guardian===i&&children.includes(target)&&
+    (a.start>=90?a.visits<3:a.visits<1||target.bonds[i]<a.start+10)
+  if(!children.length||roll(100)>=(4+(children.length-1)*3+(r.nature===3?3:0)+(tending?2:0)))return npcFamily(h,d,r)
+  const k=tending&&roll(4)!==0?target:children[roll(children.length)]
+  if(!(tending&&k===target)&&k.guardian===i&&i===k.mother&&!offerOpen(d,k)&&
     (k.changed<0||d.turn-k.changed>=18)&&roll(100)<(load(d,i)>=2?10:3)){
     const others=h.rows.filter(o=>!moveBlock(d,k,i,o.i)&&d.links[i][o.i]>=10)
     const other=others.sort((a,b)=>d.links[i][b.i]-d.links[i][a.i])[0]
@@ -235,7 +241,7 @@ export function npcParent(h,d,r,record){
     const focus=roll(3)?k.interest:[2,4,3,1,4][r.nature]
     if(focus!==k.focus)setFocus(h,d,k,i,focus)
   }
-  const n=k.guardian!==i?0:roll(4)===0?2:roll(2)
+  const n=k.guardian!==i||tending&&k===target&&roll(3)>0?0:roll(4)===0?2:roll(2)
   if(careBlock(d,k,i,n))return false
   care(h,d,k,i,n,record)
   return true

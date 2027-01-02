@@ -1,5 +1,5 @@
-import {cards,artURL} from './album.js?v=1800'
-import {calendar} from './life.js?v=1800'
+import {cards,artURL,collect,readAlbum,pendingAlbum,viewed} from './album.js?v=2300'
+import {calendar} from './life.js?v=2300'
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const number=id=>String(id).padStart(3,'0')
@@ -19,60 +19,89 @@ function panel(cls,label,body){
   return dialog
 }
 function thumbnail(card,entry){
-  const i=card.id-1
-  const title=entry?esc(card.title):'未收录'
-  const serial=number(card.id)
-  if(!entry)return '<div class="cgTile cgLocked"><div class="cgMini"><i></i></div><span>'+serial+'　'+title+'</span></div>'
-  // The original 10×10 sheet stays cached when a new volume comes out.
+  const i=card.id-1,serial=number(card.id)
+  if(!entry)return '<div class="cgTile cgLocked"><div class="cgMini"><i></i></div><span>'+serial+'　未收录</span></div>'
+  const label=entry.source==='legacy'?'旧藏':entry.source==='kept'?'未展':''
+  const mark=label?'<em>'+label+'</em>':''
   const position=i<100?(i%10)*100/9+'% '+Math.floor(i/10)*100/9+'%':
     (i-100)%3*50+'% '+Math.floor((i-100)/3)*100+'%;background-size:300% 200%;background-image:url('+kinURL+')'
-  return '<button type="button" class="cgTile" data-cg="'+card.id+'"><span class="cgMini" style="background-position:'+position+'"></span>'+
-    '<span><small>'+serial+'</small>'+title+'</span></button>'
+  return '<button type="button" class="cgTile" data-cg="'+card.id+'"><span class="cgMini" style="background-position:'+position+'">'+mark+'</span>'+
+    '<span><small>'+serial+'</small>'+esc(card.title)+'</span></button>'
 }
 export function openAlbum(book){
-  const total=cards.filter(c=>book[c.id]).length
   const chapters=[...new Set(cards.map(c=>c.chapter))]
-  const groups=chapters.map((name,i)=>{
-    const list=cards.filter(c=>c.chapter===name)
-    return '<option value="'+i+'">'+esc(name)+'　'+list.filter(c=>book[c.id]).length+' / '+list.length+'</option>'
-  }).join('')
+  const groups=chapters.map((name,i)=>'<option value="'+i+'">'+esc(name)+'</option>').join('')
   const d=panel('cgLibrary','宫墙拾影',
-    '<section class="paper cgBook"><header><h2>宫墙拾影</h2><span>已收录 <b>'+total+'</b> / '+cards.length+'</span>'+
+    '<section class="paper cgBook"><header><h2>宫墙拾影</h2><span>已收录 <b></b> / '+cards.length+'</span>'+
     '<button class="circle close" aria-label="合上画卷"></button></header>'+
     '<div class="cgFilters"><select aria-label="画卷分卷"><option value="-1">全部画卷</option>'+groups+'</select>'+
     '<button class="cgSeen" aria-pressed="false">只看已收录</button></div>'+
+    '<button type="button" class="cgWaiting" hidden></button>'+
     '<div class="scroll cgShelf" aria-label="画卷目录"></div></section>')
   const chapter=d.querySelector('select'),filter=d.querySelector('.cgSeen'),shelf=d.querySelector('.cgShelf')
-  let seen=false,list=[]
-  function paint(){
+  const waiting=d.querySelector('.cgWaiting')
+  let seen=false,list=[],saved=true,atlas
+  function paint(keep=false){
+    const scroll=keep?shelf.scrollTop:0
+    const focused=keep?document.activeElement?.dataset?.cg:null
+    const pending=Object.keys(pendingAlbum()).length
+    waiting.hidden=!pending
+    waiting.textContent='待展 '+pending+' 幅　·　点此看画入册 ›'
     const name=chapters[+chapter.value]
     list=cards.filter(c=>(!name||c.chapter===name)&&(!seen||book[c.id]))
+    const total=cards.filter(c=>book[c.id]).length
+    d.querySelector('header b').textContent=total
+    chapters.forEach((name,i)=>{
+      const group=cards.filter(c=>c.chapter===name)
+      chapter.options[i+1].textContent=name+'　'+group.filter(c=>book[c.id]).length+' / '+group.length
+    })
+    if(total&&!atlas){
+      atlas=new Image()
+      atlas.onload=()=>shelf.style.setProperty('--cg-preview','url("'+previewURL+'")')
+      atlas.src=previewURL
+    }
     shelf.innerHTML=list.map(c=>thumbnail(c,book[c.id])).join('')||
       '<p class="cgBlank">尚未收录画卷。<br>待故事走到此处，再来翻看。</p>'
-    shelf.scrollTop=0
+    shelf.scrollTop=scroll
+    if(focused)shelf.querySelector('[data-cg="'+focused+'"]')?.focus({preventScroll:true})
   }
-  if(total){
-    const atlas=new Image()
-    atlas.onload=()=>shelf.style.setProperty('--cg-preview','url("'+previewURL+'")')
-    atlas.src=previewURL
-  }
-  chapter.onchange=paint
+  chapter.onchange=()=>paint()
   filter.onclick=()=>{
     seen=!seen
     filter.setAttribute('aria-pressed',String(seen))
     paint()
   }
+  async function browse(id,choices){
+    const result=await inspect(book,id,choices)
+    saved=saved&&result.saved
+    book=readAlbum()
+    paint(true)
+  }
+  waiting.onclick=()=>{
+    const pending=pendingAlbum(),choices=cards.filter(c=>pending[c.id])
+    if(choices.length)browse(choices[0].id,choices)
+    else{book=readAlbum();paint(true)}
+  }
   shelf.onclick=e=>{
     const tile=e.target.closest('button[data-cg]')
-    if(tile)inspect(book,Number(tile.dataset.cg),list.filter(c=>book[c.id]))
+    if(tile)browse(Number(tile.dataset.cg),list.filter(c=>book[c.id]))
   }
   d.onclick=e=>{if(e.target===d||e.target.closest('.close'))d.close()}
   paint()
-  return new Promise(resolve=>{d.onclose=()=>{d.remove();resolve()}})
+  return new Promise(resolve=>{d.onclose=()=>{d.remove();resolve(saved)}})
 }
 
-export function showScene(book,id){
-  return inspect(book,id,null)
+// Queue first, reveal in story order. A failed fetch, background tab or
+// early close leaves a recoverable pending picture without awarding it.
+export async function exhibit(ids,turn,mode,already){
+  const plan=collect(ids,turn,mode,already)
+  let shown=false,saved=plan.saved
+  for(const [i,id] of plan.show.entries()){
+    const result=await inspect(readAlbum(),id,null,i,plan.show.length)
+    shown=shown||result.shown
+    saved=saved&&result.saved
+  }
+  return {shown,saved}
 }
 
 // Translation is bounded by the actual painted rectangle, not the blurred
@@ -147,9 +176,9 @@ function gestures(mat,flip,toggle){
   }
 }
 
-function inspect(book,id,list){
+function inspect(book,id,list,index=0,total=1){
   let current=cards.find(c=>c.id===id)
-  if(!current)return Promise.resolve()
+  if(!current)return Promise.resolve({shown:false,saved:true})
   const manual=!!list,many=list?.length>1
   const d=panel('cgScene','赏画',
     '<div class="cgMist"></div><div class="cgMat" role="button" tabindex="0" aria-label="轻点显隐题签"></div>'+
@@ -164,7 +193,7 @@ function inspect(book,id,list){
   const find=q=>d.querySelector(q)
   const mat=find('.cgMat'),zoom=find('.cgZoom'),status=find('.cgStatus'),retry=status.querySelector('button')
   const title=find('h2'),caption=find('footer p'),stamp=find('footer small')
-  let image,timer
+  let image,timer,frame,saved=true,shown=false
   function toggle(){
     if(!status.hidden)return
     d.classList.toggle('cgBare')
@@ -177,34 +206,58 @@ function inspect(book,id,list){
   function load(card){
     current=card
     clearTimeout(timer)
+    cancelAnimationFrame(frame)
     view.attach(null)
     mat.replaceChildren()
     d.classList.remove('cgBare')
     find('.cgMist').style.backgroundImage=''
     title.textContent=card.title
-    find('header small').textContent=card.chapter+'　·　'+number(card.id)
+    find('header small').textContent=card.chapter+'　·　'+number(card.id)+
+      (total>1?'　'+(index+1)+' / '+total:'')
     caption.textContent=card.caption
     const entry=book[card.id]
-    stamp.textContent=manual&&entry?(entry.turn<0?'旧档补录':'初见于'+calendar(entry.turn).stamp)+'　·　共遇 '+entry.count+' 次':''
+    stamp.textContent=manual&&entry?(entry.turn<0?'旧藏':'初遇于'+calendar(entry.turn).stamp)+'　·　共遇 '+entry.count+' 次':''
+    const pending=!entry
+    const leave=find('.main')
+    leave.textContent=manual?'回画册':pending?'稍后看':'继续'
     zoom.disabled=true
     status.hidden=false
     status.querySelector('p').textContent='画卷徐展…'
     retry.hidden=true
     const img=image=new Image()
     img.alt=card.title
-    img.onload=()=>{
-      if(img!==image||!d.open)return
+    img.fetchPriority='high'
+    const active=()=>image===img&&d.open
+    function commit(){
+      if(!active())return
+      if(document.hidden||!img.clientWidth||!img.clientHeight){
+        frame=requestAnimationFrame(commit)
+        return
+      }
+      shown=true
+      if(!viewed(card.id))saved=false
+      book=readAlbum()
+      leave.textContent=manual?'回画册':index+1<total?'下一幅':'继续'
+      if(pending)stamp.textContent='已收录'
+    }
+    img.onload=async()=>{
+      if(!active())return
+      try{await img.decode?.()}catch{if(active())img.onerror();return}
+      if(!active()||!img.naturalWidth||!img.naturalHeight)return
       clearTimeout(timer)
       status.hidden=true
       zoom.disabled=false
       mat.replaceChildren(img)
       view.attach(img)
       find('.cgMist').style.backgroundImage='url("'+img.src+'")'
+      // Give the newly attached picture a paint opportunity. If a tap on
+      // "later" has already closed the dialog there is nothing to commit.
+      frame=requestAnimationFrame(()=>{if(active())frame=requestAnimationFrame(commit)})
     }
     img.onerror=()=>{
-      if(img!==image||!d.open)return
+      if(!active())return
       clearTimeout(timer)
-      status.querySelector('p').textContent='画卷未能载入，请联网重试。'
+      status.querySelector('p').textContent=pending?'尚未入册，可重试或到画卷中补看。':'画卷未能载入，请联网重试。'
       retry.hidden=false
     }
     timer=setTimeout(img.onerror,12000)
@@ -227,9 +280,10 @@ function inspect(book,id,list){
   load(current)
   return new Promise(resolve=>{d.onclose=()=>{
     clearTimeout(timer)
+    cancelAnimationFrame(frame)
     view.close()
     image=null
     d.remove()
-    resolve()
+    resolve({shown,saved})
   }})
 }

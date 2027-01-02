@@ -4,7 +4,7 @@ import {housed} from './housed.mjs'
 const {build}=JSON.parse(readFileSync(new URL('../version.json',import.meta.url)))
 const mod=name=>import('../game/'+name+'.js?v='+build)
 const {fresh,allocate}=await mod('character')
-const {startSelection,advance}=await mod('selection')
+const {startSelection,advance}=await import('./legacy-selection.js')
 const {act,begin,household,restoreGame}=await mod('life')
 const {initialMonth}=await mod('intrigue')
 const {newChild}=await mod('heirs')

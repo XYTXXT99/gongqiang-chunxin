@@ -1,10 +1,10 @@
-import {faithOf} from './promises.js?v=1800'
-import {memory} from './inquest.js?v=1800'
-import {moveHeart} from './heart.js?v=1800'
-import {fineOf} from './traits.js?v=1800'
-import {prestige,standing,lower} from './rank.js?v=1800'
-import {householdStaff,exile} from './retinue.js?v=1800'
-import {relation} from './kin.js?v=1800'
+import {faithOf} from './promises.js?v=2300'
+import {memory,callOath,guarantees} from './inquest.js?v=2300'
+import {moveHeart} from './heart.js?v=2300'
+import {fineOf} from './traits.js?v=2300'
+import {prestige,standing,lower} from './rank.js?v=2300'
+import {householdStaff,exile} from './retinue.js?v=2300'
+import {relation} from './kin.js?v=2300'
 
 // 按 audience.js 中的皇帝次序。看不看得出、看出来后肯不肯护短、
 // 真要问罪时罚得多重，分开判断。口谕分别对应存疑、偏护、问罪。
@@ -108,6 +108,8 @@ function npcDefense(h,d,k,list,stats){
   const r=h.rows[k.actor],s=d.people[k.actor]
   const confess=k.evidence>=85 || k.evidence>=62&&r.nature===2
   if(confess)return standing(s)>=50&&[3,4].includes(r.nature)?2:3
+  if(guarantees(d,k.actor).some(({a,oath})=>a!==k.target&&oath.owner===k.actor&&
+    (a!==h.me||oath.ready)&&d.people[a].banUntil<=d.turn))return 1
   if(list.some(v=>v.ally)&&(r.nature===0||r.nature===3||list[0].will>=60))return 1
   if(r.nature===4||standing(s)>45&&stats[3]>stats[4])return 2
   return k.evidence>69?3:0
@@ -167,16 +169,22 @@ export function judge(h,d,k,choice){
   const plea=[challenges[k.kind],'若陛下肯听，妾想请一人作保。',
     '陛下从前肯听妾说心里话，今日可还念着那点情分？','是妾一时糊涂，甘愿领罚。'][defense]
   const lines=[r.name+' · '+defenses[defense].label+'「'+plea+'」']
-  const witness=speaker(voicesHere,defense,evidence)
+  const oath=defense===1?callOath(h,d,k):null
+  const witness=oath?.kept?{r:h.rows[oath.a],ally:true}:
+    speaker(oath?voicesHere.filter(v=>v.r.i!==oath.a):voicesHere,defense,evidence)
+  if(oath&&!oath.kept)lines.push(h.rows[oath.a].name+'曾许下作保之约，今日却避而不见。')
+  let delta=0
   let help=0
   if(witness){
     const {r:w,ally}=witness,s=d.people[w.i]
     const influence=7+w.level+standing(s)*.08+w.e.response*2
     help=ally?influence:-influence
     const value=clamp(d.links[actor][w.i]+(ally?3:-3),-100,100)
+    delta=value-d.links[actor][w.i]
     d.links[actor][w.i]=d.links[w.i][actor]=value
     const plea=ally?(pleas[relation(d,w.i,actor)]||intercede[w.nature]):insist[w.nature]
-    lines.push(w.name+(ally?'替她美言':'请旨严查')+'「'+plea+'」')
+    if(oath?.kept)lines.push(w.i===h.me?'你备下的保状已送至御前。':w.name+'依旧约出面作保。「'+plea+'」')
+    else lines.push(w.name+(ally?'替她美言':'请旨严查')+'「'+plea+'」')
   }
   // The attendant can vouch for her mistress, not invent an alibi. Her
   // intervention never erases the evidence or rules out a severe sentence.
@@ -207,7 +215,7 @@ export function judge(h,d,k,choice){
     argument-help-favor*.13-elder*.06
   const finish=(verdict,quote,result)=>{
     lines.push('皇帝「'+quote+'」',result)
-    return {text:lines.join('\n'),verdict,defense,result,petition,witness:witness?{i:witness.r.i,ally:witness.ally}:null}
+    return {text:lines.join('\n'),verdict,defense,result,petition,oath,witness:witness?{i:witness.r.i,ally:witness.ally,delta}:null}
   }
   if(defense!==3&&evidence<85&&!chance(clamp(burden,5,97)))
     return finish('clear',king.doubt,'证据不足，暂不追究。')

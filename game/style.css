@@ -1,4 +1,4 @@
-@font-face{font-family:Chunxin;src:url(song.woff?v=1800) format("woff");font-display:swap;font-weight:400 900}
+@font-face{font-family:Chunxin;src:url(song.woff?v=2300) format("woff");font-display:swap;font-weight:400 900}
 :root{
   --ink:#502d25;--accent:#8d3028;--muted:#84604e;--paper:#fff8ec;--shade:#f4e3ce;
   --light:#fff9ef;--gold:#b5824d;--line:#c0986e83;--tint:#b85f3112;--btnText:#fff0c6;
@@ -523,3 +523,10 @@ dialog::backdrop{background:#30191480;backdrop-filter:blur(5px);-webkit-backdrop
   [data-kind="bank"] .slot.occupied .slotInfo{text-align:center;gap:0;line-height:1.12}
   [data-kind="bank"] .slot.occupied .slotInfo b{margin-left:22px;font-size:13px}
 }
+.rescue article{border-top:1px solid var(--line);padding:.65em 0}
+.rescue article .tools{justify-content:space-between;margin-top:.25em}
+.rescue article h3{font-size:1em;overflow-wrap:anywhere}
+.rescue article .tools .link{min-height:40px;padding-inline:.15em}
+:root[data-reading=large] :is(.scriptText,.birthPlan p,.plotBody p,.lifeMemo p,.journalEntry,.timePages p,.lastPage p,.spoken,.visitBody p,.rankNote){font-size:1.12em;line-height:1.86}
+:root[data-reading=large] .timePages .pageOption{font-size:1.08em}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}

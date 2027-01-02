@@ -80,3 +80,23 @@ button.rankProgress{color:var(--accent);padding:.1em 0;min-height:2.5em;min-widt
 .rankBook .rankCue{margin:.35em 0;padding:.35em .6em;border-left:2px solid var(--gold);background:var(--tint);font-size:.88em;line-height:1.45}
 .appeals .answer{justify-content:flex-start;text-align:left}
 .appeals .answer small{margin-left:auto}
+.rankBook .caseWord{font-size:.92em;margin:.35em 0;color:var(--accent)}
+.rankBook .tooLate{display:block;color:var(--journalDown)}
+.rankBook .rankTasks.ordinary{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rankBook .ordinary .answer{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.12em;min-width:0;padding:.32em}
+.rankBook .ordinary small{white-space:normal;text-align:center;margin:0}
+.rankBook .rankRow small{max-width:65%;text-align:right;font-size:.86em}
+.rankBook .rankTasks .answer small{white-space:normal}
+.rankBook summary{min-height:2.1em;line-height:1.65}
+.rankBook .rankBalance details:not([open]) summary{margin:0}
+.rankBook .rankBalance details[open]{padding-bottom:.38em}
+@media (max-width:460px){
+  .rankBook{gap:.52em}
+  .rankBook .rankBalance{padding:.42em .6em}
+  .rankBook .rankBalance .rankCue{padding:.24em .48em}
+  .rankBook .rankRow strong{letter-spacing:0}
+}
+.rankBalance .officeCall{padding:.58em .72em;margin:.5em 0;background:var(--paper);border:1px solid var(--line);border-radius:5px}
+.rankBalance .officeCall b{color:var(--accent)}
+.rankBalance .officeCall p{font-size:.89em}
+.rankBalance .officeCall .rankTasks{margin-bottom:0}

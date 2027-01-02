@@ -1,30 +1,37 @@
-import {request as yearRequest} from './years.js?v=1800'
-import {namedChild} from './lineage.js?v=1800'
-import {birthdayView} from './birthday-view.js?v=1800'
-import {birthdayLabel} from './birthday.js?v=1800'
-import {candidates} from './weddings.js?v=1800'
-import {scenesFor} from './album-hooks.js?v=1800'
-import {readAlbum,mergeAlbum,backfill,collect,modes} from './album.js?v=1800'
-import {showScene,openAlbum} from './album-view.js?v=1800'
-import {ministryView} from './ministry-view.js?v=1800'
-import {clanLabel} from './clans.js?v=1800'
-import {festivalStage,office,feast,entryFor,giftName,proposal} from './festival.js?v=1800'
-import {festivalBook,registry,guestRoll} from './festival-view.js?v=1800'
-import {staffStage} from './retinue.js?v=1800'
-import {rankBook} from './rank-view.js?v=1800'
-import {awaiting} from './rank.js?v=1800'
-import './skins.js?v=1800'
-import { listSaves, readSave, writeSave, resumeManual, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=1800'
+import {mount,warmCast} from './portraits.js?v=2300'
+import {casePause} from './inquest.js?v=2300'
+import {bookView} from './chronicle-view.js?v=2300'
+import {chapter} from './chronicle.js?v=2300'
+import {preserve,copies,copyOf,discard} from './safekeeping.js?v=2300'
+import {familyHead} from './kin.js?v=2300'
+import {official} from './elders.js?v=2300'
+import {request as yearRequest} from './years.js?v=2300'
+import {namedChild} from './lineage.js?v=2300'
+import {birthdayView} from './birthday-view.js?v=2300'
+import {birthdayLabel} from './birthday.js?v=2300'
+import {candidates} from './weddings.js?v=2300'
+import {scenesFor} from './album-hooks.js?v=2300'
+import {readAlbum,mergeAlbum,exportAlbum,unreadAlbum,modes} from './album.js?v=2300'
+import {exhibit,openAlbum} from './album-view.js?v=2300'
+import {ministryView} from './ministry-view.js?v=2300'
+import {clanLabel} from './clans.js?v=2300'
+import {festivalStage,office,feast,entryFor,giftName,proposal} from './festival.js?v=2300'
+import {festivalBook,registry,guestRoll} from './festival-view.js?v=2300'
+import {staffStage} from './retinue.js?v=2300'
+import {rankBook} from './rank-view.js?v=2300'
+import {awaiting} from './rank.js?v=2300'
+import './skins.js?v=2300'
+import { listSaves, readSave, writeSave, resumeManual, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=2300'
 import { portraits, attributes, townOf, story, drawFamily, cost, base, two, picture, family,
-  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=1800'
-import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=1800'
-import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=1800'
-import { restoreGame, begin, act, HOME, sceneDate, household } from './life.js?v=1800'
-import { drugs,plots,scenes } from './intrigue.js?v=1800'
-import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=1800'
-import { renderPalace, registerOf, visitor } from './palace.js?v=1800'
-import { parentOf } from './travel.js?v=1800'
-import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=1800'
+  nameOf, left, randomName, fresh, allocate, fillPoints, randomize, validName } from './character.js?v=2300'
+import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=2300'
+import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=2300'
+import { restoreGame, begin, act, costs, HOME, sceneDate, household } from './life.js?v=2300'
+import { drugs,plots,scenes } from './intrigue.js?v=2300'
+import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=2300'
+import { renderPalace, registerOf, visitor } from './palace.js?v=2300'
+import { parentOf } from './travel.js?v=2300'
+import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=2300'
 
 const $ = s => document.querySelector(s)
 const root = document.documentElement, overlay=$('#overlay'), confirmBox=$('#confirm')
@@ -49,10 +56,44 @@ function theme(n) {
 }
 theme([1,2].includes(+getPref('theme'))?+getPref('theme'):0)
 root.classList.toggle('still',getPref('still')==='1')
+root.dataset.reading=getPref('reading')==='large'?'large':'normal'
 $('#petals').innerHTML=Array.from({length:10},(_,i)=>
   `<i style="--x:${(i*31+6)%103}%;--t:${10+i%8}s;--d:-${i*3.78}s;--s:${6+i%6}px"></i>`).join('')
 
 let c=null, autoTimer, toastTimer, pending=Promise.resolve(true), listed=[], mode='', page=1, activeSlot=null
+let original=null
+// Snapshot a specific revision. A concurrent save is never silently used as a replacement.
+async function protect(slot,rev){
+  if(!rev)return
+  const prior=await readSave(slot)
+  if(!prior||prior.rev!==rev)throw Error('存档已更改，请重新打开后再操作。')
+  await preserve([prior])
+}
+let recovery=[]
+async function recoveryPage(){
+  recovery=await copies()
+  const rows=recovery.map(({slot,updatedAt,original,summary:s},i)=>
+    '<article><h3>'+escape(s.name)+' · '+entryName(slot)+'</h3><p>'+(original?'旧版原档':'上次替换前')+'　'+time(updatedAt)+'</p><p>'+escape([s.label,s.moment].filter(Boolean).join(' · '))+'</p><div class="tools">'+button('retrieve','另存到空位','link',i)+button('getCopy','导出','link',i)+button('dropCopy','移除副本','link',i)+'</div></article>').join('')
+  modal('rescue','找回簿','<div class="prefs rescue"><p>每个位置保留一份首次换版前的原档和最近一次主动替换或删除前的新版进度。日常自动记录不逐次留存。找回时只写空位。</p>'+ (rows||'<p>暂时没有副本。</p>')+'</div>',button('settings','返回设置','link'))
+}
+async function retrieve(i){
+  const old=await copyOf(recovery[i])
+  const used=new Set((await listSaves()).map(e=>e.slot))
+  let slot=1
+  while(used.has(slot))slot++
+  if(slot>160)throw Error('没有空档位，请先导出副本。')
+  const data=restoreGame(old.data)
+  if(!await ask('找回旧档','将「'+nameOf(data)+'」复制到'+entryName(slot)+'，当前进度和原副本均保留。','另存'))return
+  await writeSave(slot,data,summary(data),null)
+  setPref('page',Math.ceil(slot/20))
+  note('已另存到'+entryName(slot)+'，请在读取存档中打开。')
+}
+async function dropCopy(i){
+  const meta=recovery[i]
+  if(!await ask('移除副本','只移除找回簿中「'+meta.summary.name+'」的这一份副本，无法撤销。正常档位不变。','移除'))return
+  await discard(meta)
+  await recoveryPage()
+}
 let autoRev=null, dirty=false, busy=false, photoMemory=null
 const categories=['天资','才艺','交际','处世']
 let group=0
@@ -70,13 +111,16 @@ function note(message,error=false){
   toastTimer=setTimeout(()=>{el.hidden=true;el.classList.remove('error')},error?5000:Math.min(5800,Math.max(2100,message.length*100)))
 }
 function failure(e) { note(e?.message||'操作失败，请重试。',true) }
-function ask(title,message,ok='确认'){
+function ask(title,message,ok='确认',alternative=''){
+  const extra=$('#alternative')
+  extra.hidden=!alternative
+  extra.textContent=alternative
   $('#askTitle').textContent=title
   $('#askText').textContent=message
   $('#yes').textContent=ok
   return new Promise(resolve=>{
     confirmBox.returnValue='cancel'
-    confirmBox.addEventListener('close',()=>resolve(confirmBox.returnValue==='ok'),{once:true})
+    confirmBox.addEventListener('close',()=>resolve(alternative&&confirmBox.returnValue==='other'?'other':confirmBox.returnValue==='ok'),{once:true})
     confirmBox.showModal()
   })
 }
@@ -84,7 +128,7 @@ function modal(kind,title,body,foot='') {
   const prev=overlay.dataset.kind
   overlay.dataset.kind=kind
   $('#windowTitle').textContent=title
-  $('#windowContent').innerHTML=body
+  mount($('#windowContent'),body)
   $('#windowFoot').innerHTML=foot
   if(!overlay.open) overlay.showModal()
   if(prev!==kind) $('#windowContent').scrollTop=0
@@ -105,9 +149,9 @@ const nightLabels={intercept:'候驾',welcome:'接驾',talk:'夜谈',art:'献艺
 function summary(data){
   const d=data.life
   const now=d&&sceneDate(d)
-  const where=d&&awaiting(d)?'听旨':d&&staffStage(d)?({pick:'挑选宫女',desk:'宫人',news:'回禀',cold:'长门院'})[staffStage(d)]:festivalStage(d)?feast(d).name:d?.nursery?'皇嗣':d?.royal?({garden:'偶遇',birth:'皇嗣',vow:'私语',letter:'御前'})[d.royal.kind]:d?.affair?(d.affair.stage==='result'?'风波':'问话'):d?.scheme?'宫斗':nightLabels[d?.night?.stage]
+  const where=d?.chronicle?.closed>=0?'已收笔':d&&awaiting(d)?'听旨':d&&staffStage(d)?({pick:'挑选宫女',desk:'宫人',news:'回禀',cold:'长门院'})[staffStage(d)]:festivalStage(d)?feast(d).name:d?.nursery?'皇嗣':d?.royal?({garden:'偶遇',birth:'皇嗣',vow:'私语',letter:'御前'})[d.royal.kind]:d?.affair?(d.affair.stage==='result'?'风波':'问话'):d?.scheme?'宫斗':nightLabels[d?.night?.stage]
   const moment=d?now.stamp+' '+(where||now.phase):''
-  return {moment,label:labelOf(data),name:nameOf(data),family:data.life?.court?clanLabel(data.life.court.clans[data.life.staff.owner]):family(data),face:data.face,custom:!!data.custom,stage:data.stage,age:data.age}
+  return {edition:VERSION,moment,label:labelOf(data),name:nameOf(data),family:data.life?.court?clanLabel(data.life.court.clans[data.life.staff.owner]):family(data),face:data.face,custom:!!data.custom,stage:data.stage,age:data.age}
 }
 function schedule(){
   dirty=true
@@ -121,6 +165,10 @@ function flush(){
   dirty=false
   pending=pending.then(async()=>{
     try{
+      if(original&&original.rev===autoRev){
+        await preserve([original])
+        original=null
+      }
       const r=await writeSave(0,data,summary(data),autoRev)
       autoRev=r.rev
       return true
@@ -147,7 +195,7 @@ async function refreshHome(snapshot){
 }
 async function home(){
   if(c && !(await flush()) && !(await ask('自动保存失败','本次修改未能保存。建议取消返回并手动存档，仍要回首页吗？','仍然返回'))) return
-  c=null;dirty=false;photoMemory=null
+  c=null;dirty=false;photoMemory=null;original=null;pending=Promise.resolve(true)
   $('#selection').replaceChildren()
   $('#editor').hidden=true
   $('#home').hidden=false
@@ -157,6 +205,7 @@ async function home(){
   if(updateStatus().startsWith('发现新版')) checkUpdates(false)
 }
 let lastPicture=-1
+flagPictures(unreadAlbum())
 function flagPictures(on){
   for(const el of document.querySelectorAll('.cgAccess'))el.classList.toggle('unread',on)
 }
@@ -164,18 +213,15 @@ async function illustrate(action,n,before){
   const ids=scenesFor(c,action,n,before)
   if(!ids.length)return
   const turn=c.life.turn
-  const {show,book,fresh,saved}=collect(ids,turn,+getPref('cgMode'),turn===lastPicture)
-  if(fresh.some(id=>!show.includes(id)))flagPictures(true)
-  for(const id of show){
-    lastPicture=turn
-    await showScene(book,id)
-  }
+  const {shown,saved}=await exhibit(ids,turn,+getPref('cgMode'),turn===lastPicture)
+  if(shown)lastPicture=turn
+  flagPictures(unreadAlbum())
   if(!saved)note('本机未能保存画卷，退出前请导出备份。',true)
 }
 function present(data){
   c=data
   lastPicture=-1
-  if(backfill(c.life))flagPictures(true)
+  flagPictures(unreadAlbum())
   group=0
   photoMemory=c.custom
   $('#home').hidden=true
@@ -184,8 +230,12 @@ function present(data){
 }
 async function start(){
   if(autoRev && !await ask('新建游戏','新建后会替换“继续上回”的自动档，手动存档全部保留。','新建')) return
+  await protect(0,autoRev)
+  original=null
+  warmCast(null)
   present(fresh())
   schedule()
+  await flush()
 }
 function refreshFigure(){
   const src=picture(c)
@@ -218,7 +268,8 @@ function showEditor(keepScroll=false){
     $('#selection').classList.toggle('atHome',!!c.life&&!c.life.event&&!c.life.night&&!layout)
     $('#screenTitle').textContent=title
     $('.scene').style.backgroundImage='linear-gradient(0deg,#31141155,transparent 68%),url("'+bg+'"),url("game/art/room.webp")'
-    $('#selection').innerHTML=html
+    mount($('#selection'),html)
+    if(!c.life?.staff?.chosen)warmCast(c)
     const plaque=$('#selection .speaker')
     if(plaque && plaque.textContent.trim().length>11)plaque.classList.add('longName')
     $('#selection').scrollTop=0
@@ -258,11 +309,11 @@ function identity(){
       ${button('reroll','重抽家世','link')}</div>
     <div class="homeTown"><span>家乡</span>${townOf(c).name}　·　${townOf(c).region}</div>
     <p>${story(c)}</p>
-    <div class="allowance"><span>可分配 <b>${c.budget}</b> 点</span>
+    <div class="allowance"><span>余 <b>${left(c)}</b> 点</span>
       ${familyTrait(c)?'<small>'+familyTrait(c).name+' · '+familyTrait(c).detail+'</small>':''}
     </div>
   </section>
-  <div class="footnote">初封位分还要看殿选时的表现。</div></div>`
+  <div class="footnote">${left(c)?button('topUp','一键补齐余点','link'):button('tab','查看加点','link',2)}</div></div>`
 }
 async function reroll(){
   const next=drawFamily(c)
@@ -332,7 +383,11 @@ async function finish(){
   if(!validName(c.name.trim())){
     tab(0);$('#name').focus();note('请填写 1 至 8 个字的姓名。');return
   }
-  if(left(c) && !await ask('还剩 '+left(c)+' 点','入殿后无法改动姓名、家世与加点。余下点数暂不分配，照此入殿吗？','入殿')) return
+  if(left(c)){
+    const choice=await ask('还剩 '+left(c)+' 点','可随机补齐余点，已选属性和特质不变。入殿后不能再改。','补齐入殿','舍弃余点入殿')
+    if(!choice)return
+    if(choice===true)fillPoints(c)
+  }
   c.name=c.name.trim()
   c.selection=startSelection(c)
   c.stage='done'
@@ -349,6 +404,7 @@ async function playMove(n){
 }
 async function retry(){
   if(!await ask('再试一局','保留你的人物与加点，另抽皇帝、太后与同届秀女。原局自动进度会被替换，手动存档保留。','再试')) return
+  await protect(0,autoRev)
   c.selection=startSelection(c,true)
   changed(false)
   await flush()
@@ -392,7 +448,8 @@ async function openBank(type){
 async function useSlot(slot){
   const prev=listed.find(e=>e.slot===slot)
   if(activeSlot==='delete'){
-    if(!prev || !await ask('删除存档',`删除${entryName(slot)}「${prev.summary.name}」？删除后无法恢复。`,'删除')) return
+    if(!prev || !await ask('删除存档',`删除${entryName(slot)}「${prev.summary.name}」？本机会留存替换前的副本。`,'删除')) return
+    await protect(slot,prev.rev)
     await deleteSave(slot,prev.rev)
     listed=await listSaves()
     saveGrid()
@@ -401,6 +458,7 @@ async function useSlot(slot){
   }
   if(mode==='save'){
     if(prev && !await ask('覆盖存档',`将${entryName(slot)}「${prev.summary.name}」替换成「${nameOf(c)}」的当前进度？`,'覆盖')) return
+    if(prev)await protect(slot,prev.rev)
     await writeSave(slot,c,summary(c),prev?.rev??null)
     closeModal()
     note('已保存到'+entryName(slot))
@@ -416,11 +474,12 @@ async function loadSlot(slot,rev){
     return note('存档已更改，请重新选择。',true)
   }
   const data=restoreGame(entry.data)
-  const previous=autoRev
   if(slot && (autoRev||c) && !(await ask('读取存档','读取「'+nameOf(data)+'」将替换当前自动进度，所有手动档不变。','读取'))) return
   if(c && !await flush())return note('自动档未能保存，已保留当前进度。请先另存到空档位，再返回首页读取。',true)
+  const previous=autoRev
   if(slot){
     try{
+      await protect(0,previous)
       const saved=await resumeManual(slot,rev,data,summary(data),previous)
       autoRev=saved.rev
     }catch(e){
@@ -434,8 +493,8 @@ async function loadSlot(slot,rev){
   if(overlay.open) closeModal()
   pending=Promise.resolve(true)
   dirty=false
+  original=!slot&&!entry.summary.edition?entry:null
   present(data)
-  if(!slot&&(entry.data.version<4 || entry.data.life?.v<12)) schedule()
   note(slot?'已读取'+entryName(slot):'已续上回')
 }
 const device=window.frameElement?.id==='installed-game'?window.frameElement:null
@@ -459,6 +518,9 @@ function settings(){
   modal('settings','设置',`<div class="prefs"><h3>界面样式</h3>
     <div class="styles">${themeNames.map((s,i)=>radio('theme',i,`<i class="swatch hue${i}"></i>${s}`,i===+root.dataset.theme)).join('')}</div>
     ${device?`<div class="tools"><b>画面方向</b><div class="spacer"></div>${button('direction',directionLabel(),'link')}</div>`:''}
+    <div class="tools"><b>阅读字号</b><div class="spacer"></div>
+      ${button('reading',root.dataset.reading==='large'?'大字':'标准','link')}</div>
+    ${document.fullscreenEnabled?'<div class="tools"><b>全屏显示</b><div class="spacer"></div>'+button('fullScreen',document.fullscreenElement?'退出全屏':'进入全屏','link')+'</div>':''}
     <div class="tools"><b>首页落花</b><div class="spacer"></div>
       ${button('motion',root.classList.contains('still')?'已关闭':'已开启','link')}</div>
     <label class="tools"><b>剧情画卷</b><span class="spacer"></span>
@@ -467,9 +529,9 @@ function settings(){
       <div class="tools"><h3>版本 ${VERSION}</h3><div class="spacer"></div>${button('update','检查更新','link')}</div>
       <small id="updateStatus" aria-live="polite">${escape(updateStatus())}</small>
     </div>
-    <h3>本机存档</h3>
+    <div class="tools"><h3>本机存档</h3><div class="spacer"></div>${button('rescue','找回簿 ›','link')}</div>
     <p>自动记录最近一次进度，另有 8 页手动存档，每页 20 位。清理网站数据或使用无痕浏览，可能丢失存档。</p>
-    <p>换设备前请导出备份。备份包含自选图片和跨局收录的画卷记录，请妥善保管。</p>
+    <p>换设备前请导出备份，包含小像与画卷。找回簿只在本机保留，需单独导出。</p>
     <div class="pair">${button('export','导出备份','btn sub')+button('import','导入备份','btn main')}</div>
   </div>`)
 }
@@ -477,8 +539,11 @@ async function exportFile(){
   if(c && !await flush()) return note('自动档更新失败，请先尝试手动存档。',true)
   const entries=await getAllSaves()
   if(!entries.length) return note('还没有可以导出的存档。')
+  downloadEntries(entries)
+}
+function downloadEntries(entries,suffix=''){
   // Keep the existing backup format, but avoid one giant string for the entire bank.
-  const chunks=['{"game":"gongqiang-chunxin","version":1,"album":'+JSON.stringify(readAlbum())+',"entries":[']
+  const chunks=['{"game":"gongqiang-chunxin","version":1,"album":'+JSON.stringify(exportAlbum())+',"entries":[']
   for(const entry of entries){
     if(chunks.length>1)chunks.push(',')
     chunks.push(new Blob([JSON.stringify(entry)]))
@@ -486,7 +551,7 @@ async function exportFile(){
   const blob=new Blob([...chunks,']}'],{type:'application/json'})
   const link=document.createElement('a')
   link.href=URL.createObjectURL(blob)
-  link.download='宫墙春信-'+time(Date.now()).slice(0,10).replaceAll('.','-')+'.json'
+  link.download='宫墙春信-'+time(Date.now()).slice(0,10).replaceAll('.','-')+suffix+'.json'
   overlay.append(link);link.click();link.remove()
   setTimeout(()=>URL.revokeObjectURL(link.href),60000)
 }
@@ -522,9 +587,15 @@ async function importFile(file){
   if(c && !await flush())return note('自动档未能保存，导入已暂停。请先另存到空档位。',true)
   const existing=await listSaves()
   const count=list.filter(e=>existing.some(p=>p.slot===e.slot)).length
+  $('#notice').hidden=true
   if(!await ask('导入备份',`导入 ${list.length} 个存档，其中 ${count} 个会覆盖本机对应位置。其余存档保留，导入后回到首页。`,'导入')) return
+  const overwrites=new Set(list.map(e=>e.slot))
+  const displaced=(await getAllSaves()).filter(e=>overwrites.has(e.slot))
+  if(displaced.length!==count||displaced.some(e=>!existing.some(x=>x.slot===e.slot&&x.rev===e.rev)))throw Error('确认期间存档发生了变化，未导入任何内容。请核对后再试。')
+  await preserve(displaced)
   await restoreSaves(list,existing)
   const merged=mergeAlbum(input.album)
+  flagPictures(unreadAlbum())
   closeModal()
   c=null
   pending=Promise.resolve(true)
@@ -583,7 +654,7 @@ window.addEventListener('online',()=>{
     host?.classList.remove('missingArt')
     delete img.dataset.unavailable
     img.hidden=false
-    img.src=img.src
+    if(!img.dataset.face)img.src=img.src
   }
   if(c?.life&&!overlay.open&&$('#selection').dataset.view==='atlas')showEditor()
 })
@@ -610,10 +681,10 @@ function neighbor(i,page=0){
 }
 async function turn(action,n){
   if(action==='courtMove'&&n.n!==0){
-    const a=c.life.court.clans[n.i]
+    const a=c.life.court.clans[familyHead(c.life,n.i)]
     const what=['','托请复核','婉言举荐','递出风声'][n.n]
     const cost=n.n===1?'用精力 6、银 6 两':'用精力 8'
-    if(!await ask(what+' · '+a.name,cost+'，耗行动 1。本月不能再次托话。若惹陛下疑心，会损及圣心、威望和家门。','递话'))return
+    if(!await ask(what+' · '+official(a),cost+'，耗行动 1。本月不能再次托话。若惹陛下疑心，会损及圣心、威望和家门。','递话'))return
   }
   if(action==='feastSign'){
     const event=feast(c.life,1,Math.floor(n/4))
@@ -626,7 +697,7 @@ async function turn(action,n){
     if(n===5&&!await ask('调任贴身','将'+m.name+'调到身边，原贴身宫女改任她的差事，忠诚降低 6 点。每月限一次。','调任'))return
     if(n===4&&!await ask('责问','当面训诫'+m.name+'会折损好感与忠诚。仍要责问吗？','责问'))return
   }
-  if(action==='heirSeason'&&!await ask('静度一季','放下手中事务，最多度过九旬。日常照料照旧，遇到待回的寿帖、伴驾、抉择、暗市警讯或遇到宫中大事时停下。每旬未用的行动不会保留。','静养'))return
+  if((action==='heirSeason'||action==='skipSeason')&&!await ask('静度一季','放下手中事务，最多度过九旬。日常照料照旧，遇到临期旧案、复议、待答来信、寿帖、托养、伴驾或宫中大事会停下。每旬未用的行动不会保留。','静养'))return
   if(action==='heirWed'){
     const d=c.life,k=d.children[d.nursery.index],list=candidates(household(c),d,k),pick=list[n]
     const warning=list.some(p=>p.liked)&&!pick.liked?'孩子另有所属，恐怕会伤心。':''
@@ -639,7 +710,17 @@ async function turn(action,n){
     const line='让'+namedChild(d,k)+'随'+(n===h.me?'你':target.rank+target.name)+'生活，三旬后可重新安排。'+fee
     if(!await ask('更换抚养人',line,'确定'))return
   }
-  if(action==='next'&&c.life.ap>0&&!await ask('入夜','本旬还剩 '+c.life.ap+' 点行动。直接进入亥时，余下的行动将不再保留。','入夜'))return
+  if(action==='next'&&c.life.ap>0){
+    const stop=casePause(c.life)
+    if(!await ask('入夜',(stop?stop+' ':'')+'本旬还剩 '+c.life.ap+' 点行动。入夜后余下的行动不再保留。','入夜'))return
+  }
+  if(action==='sealYears'&&!await ask('收笔','记下这一刻，暂停时间。仍可另存或随时续写，已有手动存档不会改变。','收笔'))return
+  if(action==='writePage'){
+    const q=chapter(household(c),c.life)
+    if(!q)return
+    const {label,effects}=q.opts[n]
+    if(!await ask(q.title,'决定「'+label+'」？用 1 点行动'+(effects.silver?'、'+(-effects.silver)+' 两银':'')+'，落笔后无法重选。','落笔'))return
+  }
   if(action==='talk'&&n===6&&!await ask('当众责难','当着旁人的面揭她的短，恐怕要结下深怨。仍要开口吗？','开口'))return
   if(action==='royalReply'&&c.life.royal?.kind==='vow'&&c.life.royal.step===2&&n===2&&
     !await ask('归还画卷','将画送回后，往后便不再有落款之约。仍要送回吗？','归还'))return
@@ -665,6 +746,9 @@ async function turn(action,n){
   await illustrate(action,n,before)
   if(!c.life.event&&!c.life.affair&&!c.life.royal&&!awaiting(c.life)&&!staffStage(c.life)&&!festivalStage(c.life)&&(!c.life.nursery||action==='heirSeason')&&info.message&&!notice.classList.contains('error'))note(info.message)
   if(action==='birthdaySet')birthdays()
+  if(action==='writePage'&&c.life.ap&&!c.life.event&&!c.life.affair&&!staffStage(c.life)&&!awaiting(c.life)&&!festivalStage(c.life)){
+    chronicles(0)
+  }
   if(action==='birthdayInvite'||action==='birthdayRespond'){
     birthdays()
     const target=action==='birthdayInvite'?household(c).me:Math.floor(n/10)-2
@@ -682,21 +766,62 @@ function openRegistry(){
   modal('feasts','尚衣局 · 节礼名帖',body,foot)
 }
 function chooseFace(n){c.face=n;c.custom=null;changed()}
+function chronicles(n=0){
+  modal('times','流年册',bookView(household(c),c.life,n))
+  $('#windowContent').scrollTop=0
+}
+function arts(){
+  const attr=fineOf(c,c.life.people[c.life.staff.owner].gains)
+  modal('arts','闲日 · 四艺','<div class="pageAnswers">'+['练琴','习舞','读书','刺绣'].map((x,i)=>
+    button('activity',x+'　'+attr[6+i]+'<small>行动 1 · 精力 '+costs[i]+'</small>','answer pageOption',i)
+  ).join('')+'</div>')
+}
+function almanac(){
+  const entries=[
+    ['feastCalendar','节历','赴宴与献礼'],['birthdayOpen','生辰','生辰簿与邀帖'],
+    ['courtOpen','前朝','家门与朝局'],['skipSeason','静度','至多九旬，遇事停下']
+  ]
+  modal('arts','宫历','<div class="pageAnswers">'+entries.map(([a,l,h])=>
+    button(a,l+'<small>'+h+'</small>','answer pageOption')).join('')+'</div>')
+}
+function guide(){
+  modal('arts','初入宫',`<div class="firstSteps">
+    <p><b>一旬五次行动。</b>想早些入夜，余下的行动便作罢。精力不足时，回寝宫歇息。</p>
+    <p><b>想结识人</b>，出门看地图不费行动。下帖未见，也可登门。每人每旬各一次。</p>
+    <p><b>想晋封</b>，点威望条看宫务与空位。御前、家门和子嗣也会影响前程。</p>
+    <p><b>想慢慢过日子</b>，闲日可习四艺，宫历可查生辰、赴宴或静度一季。点近事回看往事。</p>
+    </div>`,button('close','知道了','btn main'))
+}
 const actions={
-  album:()=>{flagPictures(false);return openAlbum(readAlbum())},
-  cgMode:n=>setPref('cgMode',n),
+  almanac,guide,
+  chronicle:chronicles,arts,writePage:n=>turn('writePage',n),sealYears:n=>turn('sealYears',n),
+  skipSeason:()=>turn('skipSeason'),unseal:()=>turn('unseal'),
+  coldFiles:async()=>{await turn('schemeOpen',-1);if(c.life.scheme)await turn('schemeTab',3)},
+  album:async()=>{
+    const saved=await openAlbum(readAlbum())
+    flagPictures(unreadAlbum())
+    if(!saved)note('本机未能保存画卷，退出前请导出备份。',true)
+  },
+  cgMode:n=>{
+    setPref('cgMode',n)
+    if(n===3)note('新画直接入册，标为「未展」。')
+  },
   new:start,home,continue:()=>loadSlot(0,autoRev),load:()=>openBank('load'),save:()=>openBank('save'),
   deleteMode:()=>{activeSlot=activeSlot?null:'delete';saveGrid()},
   page:n=>{page=n;setPref('page',n);saveGrid(true)},slot:useSlot,close:closeModal,
   settings,direction:toggleDevice,update:()=>{checkUpdates(true)},theme:n=>{theme(n);setPref('theme',n);settings()},
   motion:()=>{setPref('still',root.classList.toggle('still')?'1':'0');settings()},
+  reading:()=>{root.dataset.reading=root.dataset.reading==='large'?'normal':'large';setPref('reading',root.dataset.reading);settings()},
+  fullScreen:async()=>{if(document.fullscreenElement)await document.exitFullscreen();else await root.requestFullscreen();settings()},
+  rescue:recoveryPage,retrieve,dropCopy,
+  getCopy:async i=>downloadEntries([await copyOf(recovery[i])],'-副本-'+pad(recovery[i].slot)),
   export:exportFile,import:()=>$('#backup').click(),
   enter:finish,answer:playMove,proclaim:()=>playMove(),settle:()=>playMove(),retry,
   yearRead:()=>{
     const q=yearRequest(household(c),c.life)
     if(!q)return
     const opt=(n,label)=>button('yearAnswer',escape(label),'answer',n,n===0&&c.life.people[c.life.staff.owner].silver<q.price?'disabled':'')
-    modal('birthday',q.title,'<article class="birthEvent"><div class="birthPlan"><div><h3>'+escape(q.name)+' 来笺</h3><p>「'+escape(q.text)+'」</p><p class="birthNote">余 '+q.days+' 旬 · 回信不耗行动</p></div><div class="birthOptions">'+opt(0,q.a+' · '+q.price+' 两')+opt(1,q.b)+opt(2,'婉言回绝')+'</div></div></article>',button('journal','先看近事','link',0))
+    modal('birthday',q.title,'<article class="birthEvent"><div class="birthPlan"><div><h3>'+escape(q.name)+' 来笺</h3><p>「'+escape(q.text)+'」</p>'+(q.hint?'<p>'+escape(q.hint)+'</p>':'')+'<p class="birthNote">余 '+q.days+' 旬 · 回信不耗行动</p></div><div class="birthOptions">'+opt(0,q.a+' · '+q.price+' 两')+opt(1,q.b)+opt(2,'婉言回绝')+'</div></div></article>',button('journal','先看近事','link',0))
   },
   yearAnswer:n=>turn('yearAnswer',n),
   birthdayOpen:()=>birthdays(),birthdayPage:n=>birthdays(n),
@@ -730,9 +855,10 @@ const actions={
   visits:()=>modal('roster','择人下帖',roster(c,true)),
   activity:n=>turn('do',n),go:n=>turn('go',n),explore:n=>turn('explore',n),story:n=>turn('story',n),
   walkTo:peer=>turn('call',{peer,invite:false}),sendTo:peer=>turn('call',{peer,invite:true}),
+  switchCall:()=>turn('switchCall'),storyVisit:n=>turn('storyVisit',n),
   knock:()=>turn('knock'),talk:n=>turn('talk',n),dismiss:()=>turn('dismiss'),
   ...Object.fromEntries(['Open','Shop','Tab','Kind','Target','Listener','Scene','Drug','Buy','Maid','Guard',
-    'Commit','Defend','Plead','Finish','Close','Inquire','LetGo'].map(v=>['scheme'+v,n=>turn('scheme'+v,n)])),
+    'Commit','Defend','Plead','Finish','Close','Inquire','LetGo','Reply','Pledge','Publish','Return'].map(v=>['scheme'+v,n=>turn('scheme'+v,n)])),
   backScene:()=>staffStage(c.life)==='desk'?turn('retinueBack'):c.life.nursery?turn('heirBack'):c.life.royal?turn('royalClose'):c.life.scheme?turn('schemeClose'):c.life.trip?turn('dismiss'):turn('go',parentOf(c.life.at)),
   resolve:n=>turn('resolve',n),nextTurn:()=>turn('next'),
   observe:()=>turn('observe'),intercept:n=>turn('intercept',n),welcome:n=>turn('welcome',n),talkNight:n=>turn('talkNight',n),
@@ -752,6 +878,7 @@ const actions={
   zoom:()=>{modal('zoom',c.custom?'自选小像':portraits[c.face-1],'<img id="full" alt="完整立绘">');$('#full').src=picture(c)},
   lock:()=>{c.locked=!c.locked;changed()},
   upload:()=>$('#upload').click(),localPic:()=>{c.custom=photoMemory;changed()},
+  topUp:()=>{fillPoints(c);tab(2)},
   reset:()=>{c.stats=[...base];changed()},allocate:()=>{allocate(c);changed()},
   minus:n=>{if(c.stats[n]>base[n]){c.stats[n]--;changed()}},
   plus:n=>{if(left(c)>0 && c.stats[n]<8){c.stats[n]++;changed()}},
@@ -773,24 +900,58 @@ async function run(fn){
   try {await fn()} catch(e) {failure(e)}
   finally {busy=false}
 }
+// A second physical tap must not answer the *next* question. Track the original
+// target across DOM replacement and dialog boundaries. Leave keyboard navigation,
+// repeated stat +/− presses, scrolling and taps elsewhere responsive.
+let recentTap=null
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!e.repeat&&!busy&&!document.querySelector('dialog[open]')&&c?.life&&$('.head .back').dataset.do==='backScene'){
+    e.preventDefault();run(actions.backScene);return
+  }
+  if(e.repeat&&(e.key==='Enter'||e.key===' ')&&e.target.closest('button')){
+    e.preventDefault();e.stopImmediatePropagation()
+  }
+},true)
+document.addEventListener('click',e=>{
+  const btn=e.target.closest('button')
+  if(!btn||btn.disabled||!e.detail)return
+  const t=performance.now(),prev=recentTap
+  const repeat=['plus','minus'].includes(btn.dataset.do)&&prev?.btn.dataset.do===btn.dataset.do&&prev.btn.dataset.v===btn.dataset.v
+  if(prev&&t-prev.t<400&&Math.hypot(e.clientX-prev.x,e.clientY-prev.y)<32&&
+    !repeat&&(prev.btn!==btn||btn.id==='yes')&&(btn.value!=='cancel')){
+    e.preventDefault();e.stopImmediatePropagation()
+    prev.t=t
+    return
+  }
+  recentTap={btn,t,x:e.clientX,y:e.clientY}
+},true)
 document.addEventListener('click',event=>{
   const el=event.target.closest('button[data-do]')
-  if(!el || el.disabled || confirmBox.open) return
+  if(!el || el.disabled || confirmBox.open || !Object.hasOwn(actions,el.dataset.do)) return
   if(!$('#notice').classList.contains('error'))$('#notice').hidden=true
   run(()=>actions[el.dataset.do](Number(el.dataset.v)))
 })
+document.addEventListener('compositionend',e=>{
+  if(c&&e.target.id==='name'){c.name=e.target.value;refreshFigure();schedule();flush()}
+})
 document.addEventListener('input',e=>{
+  if(e.target.id==='findYear'){
+    const value=e.target.value.trim(),items=overlay.querySelectorAll('.trailList article')
+    let found=0
+    for(const a of items){a.hidden=!a.textContent.includes(value);if(!a.hidden)found++}
+    $('#noMatch').hidden=!!found
+  }
   if(e.target.id==='name' && c){
     c.name=e.target.value
     refreshFigure()
-    if(!e.isComposing) schedule()
+    if(!e.isComposing){schedule();flush()}
   }
 })
 document.addEventListener('change',e=>{
   if(e.target.matches('select[data-do]'))return run(()=>actions[e.target.dataset.do](Number(e.target.value)))
   if(e.target.id==='birthday'){c.birthday=+e.target.value;changed()}
   if(e.target.id==='age'){c.age=+e.target.value;changed()}
-  if(e.target.id==='name'){c.name=e.target.value;schedule()}
+  if(e.target.id==='name'&&c&&c.name!==e.target.value){c.name=e.target.value;schedule();flush()}
   const file=e.target.files?.[0]
   if(!file)return
   e.target.value=''

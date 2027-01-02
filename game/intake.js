@@ -1,18 +1,20 @@
-import {assess,entryLevel,ranks,halls} from './selection.js?v=1800'
-import {validName} from './character.js?v=1800'
-import {natures} from './exchanges.js?v=1800'
-import {effectsOf} from './traits.js?v=1800'
-import {buildClans,surname} from './clans.js?v=1800'
-import {kinBond,kinName,relation,ageAt,syncFamily} from './kin.js?v=1800'
-import {birthdayOf} from './birthday.js?v=1800'
-import {residence,residences,palaceNames} from './rank.js?v=1800'
-import {newHome,report} from './retinue.js?v=1800'
-import {buildService} from './service.js?v=1800'
-import {publicDeed,record} from './records.js?v=1800'
+import {assess,entryLevel,ranks,halls} from './selection.js?v=2300'
+import {grandCount} from './audience.js?v=2300'
+import {validName} from './character.js?v=2300'
+import {natures} from './exchanges.js?v=2300'
+import {effectsOf} from './traits.js?v=2300'
+import {buildClans,surname} from './clans.js?v=2300'
+import {kinBond,kinName,relation,ageAt,syncFamily} from './kin.js?v=2300'
+import {birthdayOf} from './birthday.js?v=2300'
+import {residence,residences,palaceNames} from './rank.js?v=2300'
+import {newHome,report} from './retinue.js?v=2300'
+import {buildService} from './service.js?v=2300'
+import {publicDeed,record} from './records.js?v=2300'
 
 export const courtLimit=30
 export const availableSeats=d=>Math.max(0,courtLimit-d.people.filter(p=>!p.dead).length)
 export function selectionAt(t){
+  if(t===0)return '大选'
   const year=Math.floor((t+6)/36)+1
   return t>0&&t%36===0&&year%3===0?'小选':t%36===15&&year%5===0?'大选':''
 }
@@ -66,7 +68,7 @@ export function readAdmissions(h,d){
     const {slot,name,face,joined,palace,wing,kind,anchor,branch,town,rank}=e
     const event=selectionAt(joined)
     count=prev===joined?count+1:1
-    if(!int(joined,prev,d.turn)||!event||count>(event==='大选'?10:5)||
+    if(!int(joined,Math.max(1,prev),d.turn)||!event||count>(event==='大选'?10:5)||
       !int(slot,0,99)||slots.has(slot)||!int(face,1,100)||faces.has(face)||!validName(name)||names.has(name)||
       (!int(palace,0,palaceNames.length-1)||palace===halls.length)||!int(wing,0,3)||!int(town,0,15)||!int(rank,0,9)||
       !int(anchor,-1,h.rows.length-1)||!int(branch,-1,5)||!['','sister','clan'].includes(kind))invalid()
@@ -98,7 +100,7 @@ function proposals(h,d,big){
   for(const home of d.staff.homes)for(const m of home.crew)names.add(m.name)
   // Keep the candidate stream independent of the decree and of later reloads.
   const lots=draw(100)
-  const wanted=Math.min(availableSeats(d),big?1+lots%10:Math.floor(lots*6/100))
+  const wanted=Math.min(availableSeats(d),big?grandCount(h.world.king,lots):Math.floor(lots*6/100))
   if(!wanted)return []
   while(pool.length&&portraits.length&&list.length<Math.max(wanted+3,big?9:5)){
     const slot=take(pool),base=h.pool[slot],face=take(portraits)
@@ -157,7 +159,8 @@ function extendCourt(h,d,old){
 }
 export function intake(h,d,newResident,seedFriend){
   const event=selectionAt(d.turn)
-  if(!event||d.admissions.at(-1)?.joined===d.turn)return
+  // The founding great selection was already settled in the palace.
+  if(!event||!d.turn||d.admissions.at(-1)?.joined===d.turn)return
   const old=h.rows.length,arrivals=proposals(h,d,event==='大选')
   const names=new Set([...h.rows.map(r=>r.name),...arrivals.map(e=>e.name),...d.staff.homes.flatMap(a=>a.crew.map(m=>m.name))])
   for(const e of arrivals){

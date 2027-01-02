@@ -1,5 +1,5 @@
-import {calendar} from './life.js?v=1800'
-import {latestImportant} from './bulletins.js?v=1800'
+import {calendar} from './life.js?v=2300'
+import {latestImportant} from './bulletins.js?v=2300'
 
 const labels=['全部','日常','往来','耳闻','宫斗','御前','皇嗣','岁记','重要']
 const tabOrder=[0,8,1,2,3,4,5,6,7]
@@ -44,8 +44,18 @@ export function journal(d,filter=0){
   if(!Number.isInteger(filter)||filter<0||filter>=labels.length)filter=0
   const recent=latestImportant(d)
   const nav=tabOrder.map(i=>`<button data-do="journal" data-v="${i}" aria-pressed="${i===filter}"${i===8&&recent?' class="recentNotice"':''}>${labels[i]}</button>`).join('')
+  // 0.18 marked evidence and retrials as important without a topic flag.
+  // Match only established docket headings, never names in unrelated prose.
+  const caseEntry=e=>e.kind===6&&/^(?:旧案(?:重审|和解|待答|回信|作保)? · |(?:.{1,8} · )?(?:无名闲话|私语流传|一封口信|错位的礼册|药膳疑云)　\d+年\d+月。)/u.test(e.text)
   const book=filter===7?d.years:filter===8?d.important??d.log.filter(e=>e.kind===6):
-    d.log.filter(row=>!filter||row.kind===filter-1||filter===6&&row.heirs)
+    d.log.filter(row=>!filter||row.kind===filter-1||filter===4&&caseEntry(row)||filter===6&&row.heirs)
+  if(filter===4&&d.important){
+    // Important notices can outlive the daily journal. Preserve their place
+    // in the case history without printing a second copy of recent entries.
+    const seen=new Set(book.filter(caseEntry).map(row=>row.turn+'|'+row.text))
+    book.push(...d.important.filter(row=>caseEntry(row)&&!seen.has(row.turn+'|'+row.text)))
+    book.sort((a,b)=>b.turn-a.turn)
+  }
   const entries=grouped(book)
   let lastTurn=-1
   const notes=entries.map(row=>{

@@ -32,11 +32,108 @@ const confidences=[
   ['半枚旧钱','小时候爹说，走远路得把这枚钱带上。我想把它送给您。',[
     ['和她各执半枚。','你替她穿好红绳，两只手腕碰在一起。',11,7],['替她收好，约定出宫时归还。','她反复念着「约定」两个字，忽然笑了。',7,10]]]
 ]
+// No extra random draws. The four ordinary tale numbers remain stable.
+// Each recorded answer packs the duty index and the answer at that time.
+// A missing answer in an older life is deliberately unknown, not option 0.
+const tracks=[
+  ['灯油单','您缝的小袋，今儿装满了灯芯。','照您吩咐记的夜账，今儿第一次对平了。','值夜的姐姐手伤了，这几天想让我替她管灯。','替她守三夜。','带她挑个人轮值。','她在风口罩了层绢，火到天明都没灭。','交班时，三个人在灯下核过了账。'],
+  ['第一封帖','那回您陪我去赔礼，姑姑可记住我了。','您教我迎客之后，姑姑总让我先回话。','她托我替一个口吃的丫头递帖子。','替她念这一回。','陪她练到自己敢念。','她放慢语气，句句等着人家点头。','次日，那丫头竟能独自报完一串嘉宾的名。'],
+  ['一只空匣','那回您让我自己认下碎瓷的事。','那回您替我担下碎瓷的事。','看门的小姑娘给我送了空匣，说是孝敬。我问她要装什么，她只管哭。','还她匣子，问清原委。','请她进来当面说。','原来有人逼她拿匣子来讨茶钱。她陪小姑娘去了值房。','小姑娘说出一个名字，你们当面划掉了那笔假账。'],
+  ['甜笺','上回咱们分过糖的那丫头，','上回您教着晒桂花的那丫头，','家里捎来一袋新米，她想请值房的人喝粥。','准她借小灶。','把米留下，给她熬一碗。','她记住了每个人爱吃甜还是咸。','那丫头抱着碗，许久才舍得动勺子。'],
+  ['窗下的钥匙','那晚咱们守到猫儿上窗。','上回循着爪印找着了猫儿。','今儿它叼来一把库门钥匙。这可得有人作证。','陪她交还钥匙。','叫掌事来当场封存。','交接簿上，她把你的名字也写得端端正正。','掌事封好钥匙，留下她做了见证。'],
+  ['代笔','您赏的字帖，我临完了。','上回您允我给您挑错，我才敢告诉您。','有人请我照着掌事的字替她签一张领条。','不代笔，教她自己写。','拿空白领条去问掌事。','那人学了半晌，总算写出了自己的名。','姑姑扣下了那张纸。隔日，值房换了记号。']
+]
+const wishes=['想管值夜的排班','想去礼房学唱名','想去值房核冤账','想带一班新进的小宫女','想学着管库门的钥匙','想跟女史学写公文']
+const ambition=['值夜的排班簿','礼房的唱名册','值房的新账','新宫人的名册','库房的钥匙簿','女史的誊本']
+const decisions=['你替她画的小像','她寄回家的四页信','你答应替她作保的那天','你说舍不得她走的那天','你腕上的半枚旧钱','你替她收着的半枚钱']
+const remembered=[
+  ['您跟我说过那只香囊的来历。','那只香囊还锁在妆奁里。'],
+  ['您陪我核过一次库门的签条。','那本账，您放手让我自己查。'],
+  ['那回我照您的话退了帖子。','您陪我去传事厅问过一封家信。'],
+  ['您替我改了扫花的时辰。','您和我捡过一篮花。']
+]
+const firstStep=[
+  ['替人值夜的那几天，我学会了一手剪灯芯的功夫。','那本轮值簿，人人都能看懂。'],
+  ['我替她念的那封帖子，姑姑还留着呢。','如今那丫头报起名字，比我还清楚。'],
+  ['送匣子的姑娘，后来常来找我。','从那回当面对账起，再没人敢跟她讨茶钱。'],
+  ['那锅粥，大家都说好。','那丫头总念着您给她熬的粥。'],
+  ['钥匙还了，交接簿上有您作证。','那把钥匙，还有掌事的封条作证。'],
+  ['她会自己写名字了。','自从换了记号，再没人请我代签过。']
+]
+const role=['贴身','掌事','传话','洒扫']
+export function extraTale(m){
+  const a=m.thread
+  if(!a)return -1
+  if(m.tale===1&&a.answers[0]>=0&&a.steps[0]===-1&&m.bond>=20&&m.bond<45)return 0
+  if(m.tale===2&&a.answers[1]>=0&&a.steps[1]===-1&&m.bond>=45&&m.bond<72)return 1
+  if(m.tale===4&&a.answers[3]>=0&&a.steps[2]===-1&&m.bond>=72)return 2
+  return -1
+}
+export function readThread(m,invalid){
+  if(m.thread===undefined)return {}
+  const {answers,steps}=m.thread||{}
+  if(!Array.isArray(answers)||answers.length!==m.tale||!m.tale||
+     !Array.isArray(steps)||steps.length!==3||
+     answers.some(v=>!Number.isInteger(v)||v< -1||v>7)||
+     answers.at(-1)<0||answers.some((v,i)=>v<0&&i>0&&answers[i-1]>=0)||
+     steps.some((n,j)=>![-1,0,1].includes(n)||n>=0&&!(answers[[0,1,3][j]]>=0)))invalid()
+  return {thread:{answers:answers.slice(),steps:steps.slice()}}
+}
+export function rememberAnswer(m,k,pick,extra){
+  const a=m.thread??={answers:Array(m.tale).fill(-1),steps:[-1,-1,-1]}
+  if(extra>=0)a.steps[extra]=pick
+  else a.answers.push(2*k+pick)
+}
+function extraScene(m,k,index){
+  const {answers,steps}=m.thread,t=m.temper,w=tracks[t]
+  const steady=m.loyalty>=65,close=m.bond>=90
+  if(index===0){
+    const left=[0,1,0,1,1,0][t]===0
+    return [w[0],w[1+answers[0]%2]+w[3],[
+      [w[4],w[6],left?6:4,left?3:6],[w[5],w[7],left?3:6,left?7:3]]]
+  }
+  if(index===1){
+    const prior=answers[1]>>1,subject=business[prior][0]
+    const request=prior===k?'自打办过「'+subject+'」那件事，':'从前做'+role[prior]+'，经手过「'+subject+'」那件事。'
+    const ask=steady?'我也有了自己的打算。':'我心里就搁着件事，怕您嫌我心野。'
+    return ['她自己的差事',request+ask+'我'+wishes[t]+'，您看成么？',[
+      ['替她向师傅递个话。',steady?'她回来时摊开手，掌心写着明早上课的时辰。':'她走到门边又折回来，问你能不能陪她走这一趟。',steady?5:7,steady?7:2],
+      ['让她先在自己宫里试一回。','她挑了个空闲的午后，试着整理'+ambition[t]+'。',steady?3:6,steady?4:8]]]
+  }
+  const choice=answers[3]%2
+  const memory=choice?'您说过，去留由我。':'您替我系的红线，我一直戴着。'
+  const step=steps[1]===0?'那位师傅问，我敢不敢带个徒弟。':steps[1]===1?'在咱们院里试过一回，我想教新人。':'新进的宫人里，有个孩子很像那时的我。'
+  return ['传灯',memory+step+(steady?'我想教她，也想留在这儿。':'若教坏了她，我可担不起。'),[
+    ['给她半日，教新人入门。','她头一回被人叫作姑姑。'+(steady?'第一课，就从'+ambition[t]+'讲起。':'她把要说的话在你面前演练了三回。'),2,steady?4:7],
+    ['请新人跟你们一道当差。',close?'她多摆了一张小凳，挨着你们从前坐的地方。':'她轻声应了，先去收拾桌案。',6,3]]]
+}
 export function storyFor(m,k){
-  const origin=beginnings[m.temper]
-  const last=['同心结',origin[3]+'她取出一对同心结。「主子，若有一日这扇宫门不开了，您还肯留我么？」',[
+  const side=extraTale(m)
+  if(side>=0){
+    const [title,line,options]=extraScene(m,k,side)
+    return {title,line,options,extra:side}
+  }
+  const t=m.temper,origin=beginnings[t],a=m.thread
+  let start=''
+  if(a&&a.answers[2]>=0)start='她又提起'+decisions[(m.face%3)*2+a.answers[2]%2]+'。'
+  const last=['同心结',start+'她取出一对同心结。「主子，若有一日这扇宫门不开了，您还肯留我么？」',[
     ['把其中一个结系在她腕上。','她说，若真有那么一日，也要替你点起第一盏灯。',0,20],
     ['告诉她，去留都由她自己。','她低头把两根红线并在了一处。「那奴婢便自己选。」',0,25]]]
   const [title,line,options]=[origin,business[k],confidences[m.face%3],last][m.tale]||last
-  return {title,line,options}
+  let prefix=''
+  if(m.tale===1&&a?.steps[0]>=0)prefix=firstStep[t][a.steps[0]]
+  if(m.tale===2&&a?.answers[1]>=0){
+    const prev=a.answers[1],part=prev>>1
+    prefix=(part===k?'':'从前做'+role[part]+'时，')+remembered[part][prev%2]
+  }
+  return {title,line:prefix+line,options,extra:-1}
+}
+export function afterTale(m){
+  const a=m.thread
+  if(!a)return ''
+  if(a.steps[2]===0)return '她拿来一张学徒写的字条，背面是自己改过三遍的批语。'
+  if(a.steps[2]===1)return '她叫新人也过来坐，给你们各斟了一杯茶。'
+  if(a.steps[1]===0)return '她讲起跟师傅学的事，连茶凉了也没察觉。'
+  if(a.steps[1]===1)return '她将'+ambition[m.temper]+'摊开给你看。'
+  return ''
 }

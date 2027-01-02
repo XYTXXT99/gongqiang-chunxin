@@ -1,5 +1,5 @@
 // 地点、事件和选项的序号随存档保留。增补时在各自的末尾追加。
-import {expandPlaces} from './echoes.js?v=1800'
+import {expandPlaces} from './echoes.js?v=2300'
 const choice = (label,line,effect={}) => ({label,line,effect})
 const incident = (text,...options) => ({text,options})
 

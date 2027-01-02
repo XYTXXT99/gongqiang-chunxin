@@ -125,3 +125,30 @@
   .plotNav .mapTab{padding-inline:.34em;letter-spacing:.02em;min-width:2.9em}
   .plotNav small{font-size:.8em}
 }
+.plotDossier.caseCall{padding:.72em .64em;background:var(--tint);border-inline-start:3px solid var(--accent)}
+.plotMeasures .caseConfirm{min-width:6em;flex:1 1 auto}
+.plotMeasures .caseConfirm summary,.caseLedger summary{cursor:pointer;line-height:1.6;min-height:42px;padding:.55em .22em}
+.plotMeasures button{max-width:100%;line-height:1.4;height:auto}
+.caseLedger{border-top:1px solid var(--line);margin:.64em 0}
+.caseLedger>summary{color:var(--accent)}
+.caseLedger>details{border-top:1px solid var(--line);font-size:.94em}
+.caseLedger small{display:block;color:var(--muted);margin-top:.45em}
+@media(orientation:portrait) and (max-width:410px){
+  .plotNav .mapTab{padding-inline:.24em;letter-spacing:0}
+  .plotNav small{margin-left:.2em}
+  .plotMeasures{gap:.4em}
+}
+/* .mapTab usually shares the width evenly. A longer case status needs its
+   full intrinsic width before the remaining space can be divided. */
+.plotMeasures>.choice{flex:1 1 auto;min-width:min(6em,100%)}
+.plotMeasures .caseConfirm .choice{width:100%}
+@media(orientation:portrait){
+  .plotNav .mapTab{flex:1 0 auto;min-width:2.72em;padding-inline:.22em;letter-spacing:0}
+  .plotNav small{margin-left:auto}
+  .plotMeasures>.choice{min-height:44px}
+}
+@media(orientation:portrait) and (max-width:374px){
+  .plotNav small{font-size:.8em}
+  .plotDossier h4{font-size:.96em}
+  .plotDossier.caseCall{padding:.55em .45em}
+}

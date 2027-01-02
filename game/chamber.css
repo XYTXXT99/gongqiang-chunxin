@@ -295,3 +295,57 @@
   .atHome .chamber :is(.toRoyal,.rankProgress,.snippet,.roomFoot button){min-height:36px}
   .atHome .chamber .roomFoot .quick{font-size:12px}
 }
+/* A stitched volume for the story and the player's own closing page. */
+#overlay[data-kind=times]{width:min(94vw,780px)}
+[data-kind=times] .window{height:min(calc(var(--h) - var(--safeB) - var(--safeT) - 22px),860px)}
+[data-kind=times] #windowContent{flex:1;padding-top:0}
+.timePages{max-width:34em;margin:auto;padding-inline:.15em;line-height:1.76}
+.timePages nav{display:flex;gap:.5em;padding:.55em 0;position:sticky;top:0;background:var(--paper);z-index:3}
+.timePages .tab{min-height:42px;max-height:3em}
+.newPage,.lastPage{padding:.8em .48em;border-bottom:1px solid var(--line)}
+.timePages h2,.lastPage h2{text-align:center;letter-spacing:.16em;font-size:1.44em;color:var(--title);margin:.18em auto .5em}
+.timePages h3{font-size:1em;text-align:center;letter-spacing:.18em;padding:.72em;color:var(--title)}
+.timePages p,.lastPage p{line-height:1.83;margin:.44em 0;overflow-wrap:anywhere}
+.newPage>small,.lastPage>small{text-align:center;font-size:.83em;display:block;color:var(--muted)}
+.pageAnswers{display:grid;gap:.57em;margin:.85em 0}
+.pageAnswers .answer{width:100%;font-size:.99em;text-align:center;padding:.7em .9em;border:1px solid var(--line);background:var(--tint);border-radius:5px;min-height:46px;height:auto;line-height:1.5;color:var(--title)}
+.pageAnswers .answer:disabled{opacity:.58}
+.pageAnswers .pageOption{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:.56em}
+.pageOption small{flex-shrink:0;font-size:.8em;letter-spacing:0;color:var(--muted)}
+.paperHint{font-size:.87em;color:var(--muted);background:var(--tint);padding:.45em .82em;border-inline-start:2px solid var(--gold)}
+.timePages details,.trailList article{padding:.62em .18em;border-bottom:1px solid var(--line)}
+.timePages summary,.trailList small{cursor:pointer;color:var(--accent)}
+.trailList article{padding-left:1.1em;position:relative;border-left:1px solid var(--line);margin-left:.6em}
+.trailList article:before{content:"";position:absolute;left:-.24em;top:1.25em;width:.45em;height:.45em;transform:rotate(45deg);background:var(--gold)}
+.trailSearch{display:flex;gap:1em;align-items:center;margin:.44em auto}
+.trailSearch input{min-width:0;width:65%;flex:1;background:var(--light);font:inherit;min-height:42px;padding:.38em .75em;color:var(--ink);border:1px solid var(--line);border-radius:5px}
+#selection[data-view=closing]{display:flex;align-items:center;justify-content:center;padding:.6em 2% 1em;overflow:hidden}
+.closedBook{display:flex;flex-direction:column;width:min(100%,42em);padding:.9em 4%;max-height:100%;min-height:0}
+.endingText{min-height:0;flex:1;padding:0 2% .7em}
+.lastPage p{text-indent:2em}
+.closingButtons{border-top:1px solid var(--line);display:flex;align-items:center;justify-content:center;gap:.6em;padding-top:.7em}
+.closingButtons .btn{width:26%;min-height:42px;letter-spacing:.03em}
+.closingButtons .link{min-height:42px}
+.routine small{white-space:nowrap;max-width:96%;overflow:hidden;text-overflow:ellipsis}
+.routines .empress{background:linear-gradient(135deg,#733328,#9b4437);box-shadow:inset 0 0 0 2px #6b3229,inset 0 0 0 3px #c39662}
+.routines .empress b,.routines .empress small{color:#fff0c6}
+.routine.letterSeal{border-color:var(--gold);background:linear-gradient(152deg,var(--light),var(--shade))}
+.routine.letterSeal small{color:var(--accent);font-weight:bold}
+.routine.letterSeal small::before{content:'◆';font-size:.65em;margin-right:.28em;vertical-align:middle}
+.chamber .quick.caseDue{display:flex;flex-direction:column;gap:0;line-height:1.15;justify-content:center}
+.quick.caseDue small{background:var(--accent);color:var(--paper);padding:2px 4px;margin-top:1px;border-radius:3px}
+@media(max-width:520px){
+  .timePages{font-size:clamp(15px,4.4vw,19px)}
+  .timePages .tab{font-size:1em}
+  .timePages nav{padding:.5em 0}
+  .pageAnswers .pageOption{line-height:1.45;padding:.62em .6em;letter-spacing:0}
+  .closingButtons{font-size:clamp(12px,3.6vw,18px);gap:.2em}
+  .closedBook{height:100%}
+  .atHome .chamber .roomFoot .quick,.atHome .chamber .roomDate .feastDate,.atHome .chamber .roomBooks .toRoyal{min-height:44px;min-width:44px}
+}
+@media(max-width:365px){
+  .atHome .chamber .roomFoot{gap:.16em}
+  .atHome .chamber .roomFoot .quick .roomIcon{display:none}
+  .atHome .chamber .roomFoot .quick{min-width:38px}
+  .atHome .chamber .roomFoot .btn{min-width:4em}
+}

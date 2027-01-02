@@ -1,7 +1,7 @@
-import {bows, performances, mine, courtOf, artMark, results} from './selection.js?v=1800'
-import {family, picture, attributes, townOf} from './character.js?v=1800'
-import {encounters} from './exchanges.js?v=1800'
-import {effectsOf,fineOf} from './traits.js?v=1800'
+import {bows, performances, mine, courtOf, artMark, results} from './selection.js?v=2300'
+import {family, picture, attributes, townOf} from './character.js?v=2300'
+import {encounters} from './exchanges.js?v=2300'
+import {effectsOf,fineOf} from './traits.js?v=2300'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const art=(type,n)=>'assets/portraits/'+type+'/'+String(n).padStart(3,'0')+'.png'
@@ -45,6 +45,16 @@ function stageLayout(s,who,src,lead,title,line,controls,custom=false) {
 const announceBook=()=>button('register','同届名册','btn sub')
 const strip=html=>'<div class="storyBar">'+html+'</div>'
 const speech=text=>'<p class="lineSpoken">'+quote(text)+'</p>'
+function parting(c,a,self,count){
+  const s=c.selection,answer=mine(s).moves
+  const arts=a.slice(6),best=arts.indexOf(Math.max(...arts))
+  const walk=bows.map(x=>a[x.skill]),pose=walk.indexOf(Math.max(...walk))
+  if(arts[best]>arts[answer[1]]+50)return '姑姑替你别上绢花。「下回试试'+performances[best].label+'，那才是你的长处。」'
+  if(walk[pose]>walk[answer[0]]+50)return '姑姑轻声提点。「见礼时若能'+bows[pose].label+'，许会更从容。」'
+  if(self.response<4.6)return '姑姑陪你走下长阶。「下回听清两宫的问话，拣自己最拿手的答。」'
+  if(count===1)return '姑姑替你别上绢花。「只留一人，你也不必怪自己。」'
+  return '姑姑握了握你的手。「各人眼缘不同，别拿这一回定了自己。」'
+}
 export function renderPalace(c){
   const s=c.selection, world=courtOf(s), {king,mother,question}=world
   const emperor=art('emperors',s.king.face), elder=art('dowagers',s.mother.face)
@@ -52,7 +62,7 @@ export function renderPalace(c){
   let html='', title='明衡殿', bg=scene(2)
   const intro=mine(s)
   if(s.step===0){
-    const lead=`新帝年方${world.age}，即位后头一回选秀。今日入殿的共 ${s.entrants.length} 人。内侍唱道：「${family(c)}，${esc(c.name)}——」`
+    const lead=`新帝年方${world.age}，即位后头一回大选。今日入殿 ${s.entrants.length} 人。内侍唱道：「${family(c)}，${esc(c.name)}——」`
     const greeting=c.job>=2&&king.householdGreeting?king.householdGreeting:king.greeting
     html=stageLayout(s,'皇帝 · '+world.kingName,emperor,lead,'入殿见礼',speech(greeting),
       options(bows.map(p=>({text:p.label,hint:attributes[p.skill]+' '+a[p.skill]}))))
@@ -95,7 +105,7 @@ export function renderPalace(c){
         `内侍展开黄绢。今日留牌 ${count} 人，念到第 ${accepted.indexOf(self)+1} 个时，你听见了自己的名字。`):
         `内侍唱完了最后一个名字。留牌的 ${count} 人往东边去，余下的人随姑姑出了宫门。`
       const edict=admitted?`<p class="award">${text}，封为 <b>${self.rank}</b></p><p class="abode">赐居　${self.place}</p>`:
-        `<p class="award">赐花归家</p><p>姑姑将绢花别在你襟前，替你把花瓣理了理。「回去吧，家里该等急了。」</p>`
+        `<p class="award">赐花归家</p><p>${esc(parting(c,a,self,count))}</p>`
       html=stageLayout(s,c.name,picture(c),hint,admitted?'留牌初封':'唱名已毕',edict,
         strip(announceBook()+(admitted?button('settle','随旨入宫'):button('retry','再试一局'))),!!c.custom)
     }
@@ -111,7 +121,7 @@ export function head(c,row){
 export function registerOf(c){
   const {accepted}=results(c)
   const {era}=courtOf(c.selection)
-  return `<div class="listhead">${era}元年　首届留牌　${accepted.length} 人</div><div class="ladies">${accepted.map(r=>
+  return `<div class="listhead">${era}元年　首届大选留牌　${accepted.length} 人</div><div class="ladies">${accepted.map(r=>
     button('lady',`<span class="miniature">${head(c,r)}</span><span class="listedName"><b>${esc(r.name)}</b>　${r.rank}<small>${r.place}</small></span>`,
     'listed'+(r.entry.slot===-1?' personal':''),r.index)).join('')}</div>`
 }

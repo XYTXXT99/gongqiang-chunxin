@@ -73,11 +73,15 @@ function run(king, length) {
       assert.equal(d.ap, 5)
       assert.equal(d.at, HOME)
       const prior=old.people[me],post=prior.office+1
-      // A quarterly acting allowance survives promotion in that same review.
+      // A quarterly acting allowance survives a rank change on the same
+      // morning. Grade 8 is reviewed before the grade 7 rotation; her
+      // quarterly credit is then reset if she is asked to vacate grade 7.
+      const reassigned=post===8&&old.people.some(q=>q.office===post&&!q.dead)&&
+        d.writs.some(w=>w.i===me&&w.from===7&&w.to===6&&w.text.includes('经复议'))
       const earned=(d.turn+6)%9===0&&post>=6&&post<=8&&prior.ready>=0&&
         d.turn-prior.ready>=3&&prior.hold<=d.turn&&prior.banUntil<=d.turn&&
         (p().serviceBook.acting>prior.serviceBook.acting||
-          p().office===prior.office&&p().serviceBook.acting===99||
+          p().office===prior.office&&p().serviceBook.acting===999||reassigned||
           post===8&&p().office===post&&old.people.some(q=>q.office===post&&!q.dead)||
           p().office===post&&d.writs.some(w=>w.i===me&&w.text.includes('久任协理')))
       assert.equal(

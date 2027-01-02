@@ -1,9 +1,9 @@
-import {namedChild} from './lineage.js?v=1800'
-import {progress} from './rank-view.js?v=1800'
-import {stages,tierOf,royalScene,mailBlock} from './heart.js?v=1800'
-import {childTitle} from './private-scenes.js?v=1800'
-import {places} from './outings.js?v=1800'
-import {highlight} from './journal.js?v=1800'
+import {namedChild} from './lineage.js?v=2300'
+import {progress} from './rank-view.js?v=2300'
+import {stages,tierOf,royalScene,mailBlock} from './heart.js?v=2300'
+import {childTitle} from './private-scenes.js?v=2300'
+import {places} from './outings.js?v=2300'
+import {highlight} from './journal.js?v=2300'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const button=(action,label,cls,n=0)=>'<button class="'+cls+'" data-do="'+action+'" data-v="'+n+'">'+esc(label)+'</button>'

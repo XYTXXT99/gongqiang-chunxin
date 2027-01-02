@@ -1,9 +1,9 @@
-import {fineOf} from './traits.js?v=1800'
-import {record} from './records.js?v=1800'
-import {cold,duties,nextTale} from './retinue.js?v=1800'
-import {serviceAct} from './service.js?v=1800'
-import {prestige} from './rank.js?v=1800'
-import {storyFor} from './maid-tales.js?v=1800'
+import {fineOf} from './traits.js?v=2300'
+import {record} from './records.js?v=2300'
+import {cold,duties,nextTale} from './retinue.js?v=2300'
+import {serviceAct} from './service.js?v=2300'
+import {prestige} from './rank.js?v=2300'
+import {storyFor,rememberAnswer,afterTale} from './maid-tales.js?v=2300'
 
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b
 const clamp=n=>Math.min(100,Math.max(0,n))
@@ -69,12 +69,13 @@ function deed(h,d,i,k,n,answer=false){
     const [label,reply,x,y]=tale.options[n]
     line=tale.title+' · '+label+'　'+reply
     bond=x;trust=y
-    m.tale++
+    if(i===h.me)rememberAnswer(m,k,n,tale.extra)
+    if(tale.extra<0)m.tale++
   }else{
     const option=tasksFor(h,d,i,k)[n]
     if(!option||option.block)throw Error(option?.block||'请重新选差事。')
     if(n===0){
-      line=warmth[temper];bond=[8,9,10,10,7,8][temper];trust=3
+      line=(d.turn%3===0&&afterTale(m))||warmth[temper];bond=[8,9,10,10,7,8][temper];trust=3
     }else if(n===1){
       p.silver-=4
       line=loyal>=75?'她捧着银子，先问你上月的例银够不够花。':'她把银子收进荷包，向你郑重行了一礼。'

@@ -1,17 +1,19 @@
-import {attributes,grades,townOf} from './character.js?v=1800'
-import {clanLabel,postTitle} from './clans.js?v=1800'
-import {natures,tier,tiers} from './exchanges.js?v=1800'
-import {confined} from './intrigue.js?v=1800'
-import {condition} from './lantern.js?v=1800'
-import {calendar} from './life.js?v=1800'
-import {portraitOf} from './palace.js?v=1800'
-import {cold} from './retinue.js?v=1800'
-import {childrenBook} from './royal-view.js?v=1800'
-import {fineOf} from './traits.js?v=1800'
-import {familyHead,kinName,relation,ageAt} from './kin.js?v=1800'
-import {confidences} from './lives.js?v=1800'
-import {sharedLetter} from './years.js?v=1800'
-import {birthdayOf,birthdayLabel} from './birthday.js?v=1800'
+import {usedCall} from './visits.js?v=2300'
+import {revisit} from './visit-tales.js?v=2300'
+import {attributes,grades,townOf} from './character.js?v=2300'
+import {clanLabel,postTitle} from './clans.js?v=2300'
+import {natures,tier,tiers} from './exchanges.js?v=2300'
+import {confined} from './intrigue.js?v=2300'
+import {condition} from './lantern.js?v=2300'
+import {calendar} from './life.js?v=2300'
+import {portraitOf} from './palace.js?v=2300'
+import {cold} from './retinue.js?v=2300'
+import {childrenBook} from './royal-view.js?v=2300'
+import {fineOf} from './traits.js?v=2300'
+import {familyHead,kinName,relation,ageAt} from './kin.js?v=2300'
+import {confidences} from './lives.js?v=2300'
+import {sharedLetter} from './years.js?v=2300'
+import {birthdayOf,birthdayLabel} from './birthday.js?v=2300'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const button=(action,label,cls,i,more='')=>`<button data-do="${action}" data-v="${i}" class="${cls}" ${more}>${label}</button>`
@@ -21,11 +23,13 @@ const join=(...words)=>words.filter(Boolean).join(' · ')
 function visits(d,me,i){
   if(d.people[i].dead)return '<small>故人已逝。</small>'
   const blocked=confined(d,i)||confined(d,me)?'禁足期间不便走动。':
-    !d.ap?'本旬行动已用尽。':d.people[me].seen.includes(i)?'本旬已递过话。':''
-  const call=blocked?'':button('walkTo','前往寝殿','choice',i)+button('sendTo','邀来小坐','choice',i)
+    !d.ap?'本旬行动已用尽。':''
+  const walked=usedCall(d.people[me],i,false),sent=usedCall(d.people[me],i,true)
+  const call=blocked?'':button('walkTo',walked?'已拜访':'前往寝殿','choice',i,walked?'disabled':'')+
+    button('sendTo',sent?'已下帖':'邀来小坐','choice',i,sent?'disabled':'')
   const scheme=d.ap&&!confined(d,me)?button('schemeOpen','向她设局','choice',i):''
   return `<div class="ladyVisit">${call||scheme?`<div class="visitChoices">${call+scheme}</div>`:''}
-    <small>${blocked||'登门或下帖之后，见了面才能交谈。'}</small></div>`
+    <small>${blocked||(walked&&sent?'下旬再来。':revisit(d.people[i],d.turn)?'再见时，或能听到上回的下文。':'每旬可各登门、下帖一次。')}</small></div>`
 }
 
 function portrait(d,h,r,clan){
@@ -40,6 +44,7 @@ function portrait(d,h,r,clan){
   return `<div class="particulars">
     <div class="biotop"><span>${other.dead?'状态':'年岁'} <b>${esc(age)}</b></span><span>交情 <b>${tiers[tier(d.links[me][i])]}</b></span></div>
     ${line('生辰',birthdayLabel(birthday))}
+    ${other.serviceBook?.voice?.retired>=0?line('曾掌凤印',calendar(other.serviceBook.voice.retired).stamp+' 归印荣养'):''}
     ${line('入宫',calendar(r.joined??0).stamp)}
     ${line('家世',join(clanLabel(clan),kinName[relation(d,i,me)]))}
     ${line('家乡',join(home.name,home.region,p.town===self.p.town&&'同乡'))}

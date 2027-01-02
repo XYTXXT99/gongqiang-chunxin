@@ -1,6 +1,6 @@
 // Update checks never read or rewrite character records. The game owns save/leave policy.
-export const VERSION = '0.18.0'
-const BUILD = 1800
+export const VERSION = '0.23.0'
+const BUILD = 2300
 let status = '当前版本 ' + VERSION
 let config = {}, started = false, ongoing = null, navigating = false
 let registration
@@ -104,7 +104,7 @@ export function initUpdates(options = {}) {
         const warm=()=>{
           if(navigator.onLine===false)return
           const urls=performance.getEntriesByType("resource").map(r=>r.name)
-            .filter(u=>['portraits','scenes','maps'].some(dir=>u.startsWith(reg.scope+'assets/'+dir+'/')))
+            .filter(u=>u.startsWith(reg.scope+'game/art/faces/')||['portraits','scenes','maps'].some(dir=>u.startsWith(reg.scope+'assets/'+dir+'/')))
           const worker=navigator.serviceWorker.controller||ready.active
           if(urls.length)worker?.postMessage({type:'cx-warm',urls:[...new Set(urls)]})
         }

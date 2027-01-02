@@ -4,7 +4,7 @@ import {housed} from './housed.mjs'
 const {build}=JSON.parse(readFileSync(new URL('../version.json',import.meta.url)))
 const mod=n=>import('../game/'+n+'.js?v='+build)
 const {fresh,allocate}=await mod('character')
-const {startSelection,advance}=await mod('selection')
+const {startSelection,advance}=await import('./legacy-selection.js')
 const {act,begin,household,restoreGame}=await mod('life')
 const {preview,initialMonth,schemeAction}=await mod('intrigue')
 const {intrigueView}=await mod('intrigue-view')
@@ -71,6 +71,9 @@ console.log('PASS 0.17 old records and confined defendants or listeners')
   d.turn++;d.schemeMonth=initialMonth(h,d.turn)
   caseMorning(h,d,record)
   assert(canPlot(d,me,'major'))
+  d.people[other].serviceBook.voice.retired=d.turn
+  assert.equal(canPlot(d,other,'minor'),false)
+  assert.equal(canPlot(d,other,'major'),false)
 }
 console.log('PASS shared slots returned after an unseen miss, personal spacing and cooldown preserved')
 {
@@ -206,3 +209,232 @@ console.log('PASS identical minor case can be settled privately or entered on th
   assert.equal(npcInquiry(hh,d,r,record),false)
 }
 console.log('PASS NPC pays investigation fees, cannot retry twice and can reverse a player scheme')
+
+// Cases introduced with 0.19. All choices operate on the same restored state.
+const {coldTrail,caseTitle,casePause,caseSignal,remaining,afterJudgment,guarantees}=await mod('inquest')
+const {caseKey,openEchoes}=await mod('casebook')
+const {journal}=await mod('journal')
+const {judge}=await mod('judgment')
+const to=(c,t)=>{
+  const d=c.life
+  d.turn=t;d.schemeMonth=initialMonth(h,t)
+  caseMorning(h,d,record)
+  return c
+}
+const enter=c=>{
+  housed(c)
+  if(!c.life.scheme)act(c,'schemeOpen')
+  act(c,'schemeTab',3)
+  return c
+}
+const viewOf=c=>intrigueView(c,h,{season:'spring',time:'day'}).html
+const trial=(a=peer,j=me,age=36)=>{
+  const c=reload(base),d=c.life
+  d.people[j].silver=60
+  coldTrail(h,d,{actor:a,target:j,kind:'rumor',severity:1,ready:-1,evidence:0,loss:[0,1,0,1,0]},record)
+  return to(c,age)
+}
+const bookOf=c=>c.life.people[me].inquest
+{
+  const c=reload(base),d=c.life
+  d.people[me].silver=60
+  for(const [i,to] of [[peer,-2],[other,-1]]){
+    const go=(a,n)=>schemeAction({...h,me:i},d,a,n,record)
+    go('schemeOpen',me);go('schemeKind',1);go('schemeListener',to)
+    rig([0,.99],()=>go('schemeCommit',0))
+    go('schemeFinish',0)
+  }
+  const b=bookOf(c)
+  for(let n=0;n<4;n++)coldTrail(h,d,{actor:peer,target:me,kind:'rumor',severity:1,
+    ready:-1,evidence:0,loss:[0,0,0,0,0]},record)
+  assert.equal(b.files.length,6)
+  const copy=reload(enter(to(c,36))),all=bookOf(copy).files
+  assert.equal(all.length,6)
+  assert.equal(new Set(all.map(f=>caseTitle(h,me,f))).size,6)
+  assert.match(caseTitle(h,me,all[4]),/太后跟前/)
+  assert.match(caseTitle(h,me,all[5]),/御前/)
+  assert(!viewOf(copy).includes(h.rows[peer].name))
+  assert(!viewOf(copy).includes(h.rows[other].name))
+  const id=all[5].id
+  const msg=rig([0],()=>act(copy,'schemeInquire',10+2*id)).message
+  assert.match(msg,/皇帝好感/)
+  assert.equal(bookOf(copy).files.length,5)
+  assert.equal(bookOf(copy).files.some(f=>f.id===id),false)
+  for(const k of [0,4,8]){
+    const text=journal(reload(copy).life,k)
+    assert.match(text,/旧案重审/)
+    assert.match(text,/两份记录放到一处/)
+  }
+  const stale=enter(reload(copy))
+  assert.equal((journal(stale.life,4).match(/旧案重审/g)||[]).length,1)
+  stale.life.log=[]
+  assert.match(journal(stale.life,4),/旧案重审/)
+  const closeId=bookOf(stale).files[2].id
+  act(stale,'schemeLetGo',-closeId)
+  assert.throws(()=>act(stale,'schemeLetGo',-closeId))
+  assert.equal(bookOf(stale).files.length,4)
+  // A four-case save predates serial numbers and the casebook.
+  const old=structuredClone(c),ledger=bookOf(old)
+  ledger.files=ledger.files.slice(-4)
+  for(const f of ledger.files){delete f.id;delete f.listener}
+  delete ledger.pledges;delete ledger.serial;delete ledger.book
+  const migrated=reload(old)
+  assert.deepEqual(bookOf(migrated).files.map(f=>f.id),[4,3,2,1])
+  assert.match(caseTitle(h,me,bookOf(migrated).files[2]),/太后跟前/)
+  assert.deepEqual(bookOf(reload(migrated)),bookOf(migrated))
+  const malformed=structuredClone(copy)
+  bookOf(malformed).files[1].id=bookOf(malformed).files[0].id
+  assert.throws(()=>reload(malformed))
+}
+console.log('PASS six independent dockets, legacy migration, masked actors, correct audience, journal filters')
+{
+  const c=trial()
+  to(c,107)
+  assert.match(casePause(c.life),/封卷/)
+  const season=reload(c)
+  act(season,'heirOpen')
+  assert.match(act(season,'heirSeason').message,/封卷/)
+  assert.equal(season.life.turn,107)
+  for(const attempts of [0,1]){
+    const v=enter(reload(c)),f=bookOf(v).files[0]
+    f.attempts=attempts
+    assert.equal(remaining(v.life,me,f),1)
+    assert.match(viewOf(v),/仅余一次机会/)
+    const {message}=rig([.999],()=>act(v,'schemeInquire',0))
+    assert.match(message,/无时间再访/)
+    assert.doesNotMatch(message,/旬后再访/)
+    assert.equal(remaining(v.life,me,bookOf(v).files[0]),0)
+    to(v,108)
+    assert.equal(bookOf(reload(v)).files.length,0)
+    assert.equal(bookOf(reload(v)).book[0].lines.at(-1)[0],108)
+  }
+  const early=trial(peer,me,35)
+  assert.match(rig([.999],()=>inquire(h,early.life,me,0,record)),/1 旬后再访/)
+}
+console.log('PASS last available inquiry, one-year evidence, blocked fast forward and expiry')
+{
+  const v=enter(trial())
+  Object.assign(v.life.people[peer],{dead:true,at:-1,confirmed:-1,recoverUntil:0})
+  const before=v.life.people[me].silver
+  const msg=rig([0],()=>act(v,'schemeInquire',4)).message
+  assert.match(msg,/没有公开/)
+  assert.equal(v.life.court.deeds[peer].some(x=>x.text.includes('旧案重审')),false)
+  const x=enter(reload(v)),id=bookOf(x).files[0].id
+  assert.match(viewOf(x),/确认公开重审/)
+  const ap=x.life.ap
+  act(x,'schemePublish',id)
+  assert.throws(()=>act(x,'schemePublish',id))
+  assert.equal(x.life.ap,ap)
+  assert.equal(x.life.people[me].silver,before-8)
+  assert(x.life.court.deeds[peer].some(x=>x.text.includes('旧案重审')))
+  const quiet=enter(reload(v))
+  act(quiet,'schemeLetGo',0)
+  assert.equal(quiet.life.court.deeds[peer].length,0)
+  assert.equal(bookOf(to(v,42)).files.length,0)
+  assert.equal(v.life.court.deeds[peer].length,0)
+}
+{
+  const v=enter(trial()),d=v.life
+  d.links[me][peer]=d.links[peer][me]=-60
+  remember(d,peer,me,-24)
+  assert.match(rig([0],()=>act(v,'schemeInquire',4)).message,/退回调解书/)
+  assert.equal(guarantees(d,me).length,0)
+  assert.equal(d.people[peer].offenses,0)
+  const refused=enter(reload(v))
+  assert.match(viewOf(refused),/私了未成/)
+  act(refused,'schemePublish',bookOf(refused).files[0].id)
+  assert.equal(refused.life.people[peer].offenses,1)
+  assert.equal(bookOf(to(v,42)).files.length,0)
+  assert.equal(d.people[peer].offenses,0)
+}
+console.log('PASS refusal after a feud or death, one charge only, seal or publish explicitly')
+const hearing=(actor,target)=>({actor,target,evidence:42,kind:'frame',severity:3,success:false})
+{
+  const c=trial(me,peer),d=c.life,old=d.links[me][peer]
+  rig([0],()=>inquire(h,d,peer,0,record,true))
+  assert.equal(caseSignal(d),'待答')
+  assert.equal(d.links[me][peer],old)
+  assert.equal(guarantees(d,me).length,0)
+  assert.doesNotMatch(d.log[0].text,/私下认了/)
+  const t=enter(reload(c)),f=t.life.people[peer].inquest.files[0]
+  assert.match(viewOf(t),/不愿立约/)
+  const key=caseKey(peer,f),no=reload(t)
+  act(no,'schemeReply',2*key+1)
+  assert.equal(no.life.people[me].offenses,1)
+  assert.equal(guarantees(no.life,me).length,0)
+  const timeout=to(reload(t),42)
+  assert.equal(timeout.life.people[me].offenses,1)
+  assert.equal(guarantees(timeout.life,me).length,0)
+  act(t,'schemeReply',2*key)
+  assert.throws(()=>act(t,'schemeReply',2*key))
+  assert.equal(t.life.links[me][peer],old+4)
+  assert.equal(t.life.people[me].offenses,0)
+  assert.equal(guarantees(t.life,me).length,1)
+  const k=hearing(peer,other)
+  assert.notEqual(judge(h,reload(t).life,k,1).witness?.i,me)
+  const revoke=reload(t)
+  act(revoke,'schemePledge',3*key)
+  act(revoke,'schemePledge',3*key+1)
+  assert.notEqual(judge(h,reload(revoke).life,k,1).witness?.i,me)
+  act(revoke,'schemePledge',3*key+2)
+  assert.equal(revoke.life.links[me][peer],old-4)
+  assert.equal(guarantees(revoke.life,me).length,0)
+  act(t,'schemePledge',3*key)
+  const ready=reload(t),s=ready.life
+  const out=judge(h,s,k,1)
+  assert.equal(out.witness.i,me)
+  afterJudgment(h,s,k,out,record)
+  assert.equal(guarantees(s,me).length,0)
+  assert.match(s.log[0].text,/还清/)
+  assert.doesNotMatch(s.log[0].text,/undefined|NaN/)
+  assert.notEqual(judge(h,reload(ready).life,k,1).witness?.i,me)
+}
+console.log('PASS player can decline, decline by silence without confessing, sign, revoke, break or honour exactly once')
+{
+  const c=trial()
+  rig([0],()=>inquire(h,c.life,me,0,record,true))
+  const old=c.life.links[me][peer]
+  const untouched=enter(to(reload(c),81))
+  assert.equal(untouched.life.links[me][peer],old)
+  assert.doesNotMatch(viewOf(untouched),/代为求情/)
+  assert.match(viewOf(untouched),/尚未履约/)
+  const migrated=reload(c)
+  bookOf(migrated).ties=[[peer,36,7,1,81]]
+  migrated.life.people[peer].inquest.pledges=[]
+  assert.equal(bookOf(reload(migrated)).ties[0][4],81)
+  delete bookOf(migrated).serial
+  assert.equal(bookOf(to(reload(migrated),81)).ties[0][4],-1)
+  for(const r of [0,.999]){
+    const v=reload(c),k=hearing(me,other)
+    const out=rig([r],()=>judge(h,v.life,k,1))
+    assert.equal(out.oath.kept,r===0)
+    afterJudgment(h,v.life,k,out,record)
+    assert.equal(guarantees(v.life,me).length,0)
+    assert.equal(memory(reload(v).life,me,peer)>0,r===0)
+    assert.match(v.life.log[0].text,r===0?/依约出面/:/没有守住/)
+  }
+}
+console.log('PASS only an actual intercession creates a gratitude callback, including legacy correction')
+{
+  for(const hidden of [false,true]){
+    const c=trial()
+    rig([0],()=>inquire(h,c.life,me,0,record,hidden))
+    const t=hidden?144:108
+    const v=enter(to(reload(c),t)),x=openEchoes(v.life,me)[0]
+    assert(x)
+    assert.match(viewOf(v),hidden?/调解书/:/誊本/)
+    act(v,'schemeReturn',x.key*2+1)
+    assert.throws(()=>act(v,'schemeReturn',x.key*2+1))
+    const later=to(reload(v),396)
+    const y=openEchoes(later.life,me)[0]
+    assert.equal(y.key,x.key)
+    assert.match(viewOf(later),hidden?/调解原契/:/留一份赏银/)
+    const loose=reload(later)
+    loose.life.people[me].office=9
+    assert.match(viewOf(loose),/如今由你掌印/)
+    act(later,'schemeReturn',y.key*2)
+    assert.equal(openEchoes(reload(later).life,me).length,0)
+    assert.equal(bookOf(later).book[0].lines.at(-1)[0],396)
+  }
+}
+console.log('PASS two- and three-year consequences remembered a decade later, different decision when crowned')

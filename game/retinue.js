@@ -1,4 +1,5 @@
-import {record} from './records.js?v=1800'
+import {extraTale,readThread} from './maid-tales.js?v=2300'
+import {record} from './records.js?v=2300'
 
 export const duties=['贴身宫女','大宫女','小宫女','杂役宫女']
 export const natures=['稳重','伶俐','爽直','温厚','谨慎','要强']
@@ -48,7 +49,7 @@ export function buildStaff(h,d,buildService){
     coldScene:0,homes,unread:0,reports:[]}
 }
 export function nextTale(m){
-  return m.tale<4&&m.bond>=[20,45,72,100][m.tale]
+  return m.tale<4&&m.bond>=[20,45,72,100][m.tale]||extraTale(m)>=0
 }
 export function householdStaff(h,d,i){
   const s=d.staff
@@ -80,7 +81,7 @@ export function exile(h,d,i){
   if(i!==h.me)report(d,text,'迁居')
 }
 export function coldStory(maid,scene){
-  if(scene===2)return {title:'长门灯未灭',line:'你把她的身契塞回她手里。她却将那张纸折了两折，压在摇晃的桌脚下。',words:'主子既许我自己挑去处，我就挑这里。',choices:['握住她的手，留她一同守灯。','托她带着旧供词，替你递一封陈情书。']}
+  if(scene===2)return {title:'长门灯未灭',line:'你把她的身契塞回她手里。她却将那张纸折了两折，压在摇晃的桌脚下。',words:maid.thread?.answers[3]>=0?(maid.thread.answers[3]%2?'主子既许我自己挑去处，我就挑这里。':'红线还系在腕上呢。您说，今夜我替您点哪一盏灯？'):'主子，今儿夜里，就让我在这里守灯吧。',choices:['握住她的手，留她一同守灯。','托她带着旧供词，替你递一封陈情书。']}
   if(maid.loyalty<45)return {title:'隔着一道门',line:'她把你的包裹搁在门边，迟迟没有迈进门槛。',words:'掌事姑姑说，跟您进了这道门，往后便难再调走了。',choices:['替她拎过包裹，许她先去安顿。','冷下脸，叫她进来收拾。']}
   return {title:'长门初夜',line:'窗纸破了，风从缝里灌进来。她捧来一床旧被，灯油只剩浅浅一层。',words:'主子，今夜先将就些，奴婢陪着您。',choices:['把被子分她一半。','让她守在门边，自己先睡。']}
 }
@@ -169,7 +170,7 @@ export function restoreStaff(h,d,raw,restoreService){
         !Array.isArray(m.stats)||m.stats.length!==4||!m.stats.every(v=>int(v,1,100)))invalid()
       names.add(m.name);faces.add(m.face)
       const {name,face,age,temper,skill,stats,bond,loyalty,last,tale}=m
-      return {name,face,age,temper,skill,stats:stats.slice(),bond,loyalty,last,tale}
+      return {name,face,age,temper,skill,stats:stats.slice(),bond,loyalty,last,tale,...readThread(m,invalid)}
     })
     return {...restoreService(a,d.turn),crew,cold:a.cold,shift:a.shift,work:a.work}
   })

@@ -16,24 +16,25 @@
   <link rel="preload" href="game/art/cover.webp" media="(orientation:landscape)" as="image">
   <link rel="preload" href="game/art/cover-tall.webp" media="(orientation:portrait)" as="image">
   <link rel="preload" href="game/art/brand.webp" as="image">
-  <link rel="preload" href="game/song.woff?v=1800" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="game/style.css?v=1800">
-  <link rel="stylesheet" href="game/palace.css?v=1800">
-  <link rel="stylesheet" href="game/chamber.css?v=1800">
-  <link rel="stylesheet" href="game/journal.css?v=1800">
-  <link rel="stylesheet" href="game/travel.css?v=1800">
-  <link rel="stylesheet" href="game/alignment.css?v=1800">
-  <link rel="stylesheet" href="game/lamps.css?v=1800">
-  <link rel="stylesheet" href="game/intrigue.css?v=1800">
-  <link rel="stylesheet" href="game/heirs.css?v=1800">
-  <link rel="stylesheet" href="game/dynasty.css?v=1800">
-  <link rel="stylesheet" href="game/rank.css?v=1800">
-  <link rel="stylesheet" href="game/staff.css?v=1800">
-  <link rel="stylesheet" href="game/festival.css?v=1800">
-  <link rel="stylesheet" href="game/ministry.css?v=1800">
-  <link rel="stylesheet" href="game/lady.css?v=1800">
-  <link rel="stylesheet" href="game/birthday.css?v=1800">
-  <link rel="stylesheet" href="game/album.css?v=1800">
+  <link rel="preload" href="game/song.woff?v=2300" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="game/style.css?v=2300">
+  <link rel="stylesheet" href="game/palace.css?v=2300">
+  <link rel="stylesheet" href="game/chamber.css?v=2300">
+  <link rel="stylesheet" href="game/journal.css?v=2300">
+  <link rel="stylesheet" href="game/travel.css?v=2300">
+  <link rel="stylesheet" href="game/alignment.css?v=2300">
+  <link rel="stylesheet" href="game/lamps.css?v=2300">
+  <link rel="stylesheet" href="game/intrigue.css?v=2300">
+  <link rel="stylesheet" href="game/heirs.css?v=2300">
+  <link rel="stylesheet" href="game/dynasty.css?v=2300">
+  <link rel="stylesheet" href="game/rank.css?v=2300">
+  <link rel="stylesheet" href="game/staff.css?v=2300">
+  <link rel="stylesheet" href="game/festival.css?v=2300">
+  <link rel="stylesheet" href="game/ministry.css?v=2300">
+  <link rel="stylesheet" href="game/lady.css?v=2300">
+  <link rel="stylesheet" href="game/birthday.css?v=2300">
+  <link rel="stylesheet" href="game/album.css?v=2300">
+  <link rel="stylesheet" href="game/portrait.css?v=2300">
 </head>
 <body>
   <main id="stage">
@@ -101,6 +102,7 @@
       <form method="dialog">
         <button class="btn sub" value="cancel" autofocus>取消</button>
         <button class="btn main" value="ok" id="yes">确定</button>
+        <button id="alternative" class="link" value="other" hidden></button>
       </form>
     </dialog>
     <div id="notice" role="status" aria-live="polite" hidden></div>
@@ -125,7 +127,7 @@
       screen.src=gameURL.href
       document.body.replaceChildren(screen)
     } else {
-      import('./game/app.js?v=1800')
+      import('./game/app.js?v=2300')
     }
   </script>
 </body>

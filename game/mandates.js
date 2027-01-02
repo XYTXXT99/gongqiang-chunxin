@@ -1,8 +1,9 @@
 // No vocation is locked at creation. Evidence belongs to a resident, the
 // political climate to this reign, and the hearing to a specific date.
-import {recentOffenses} from './judgment.js?v=1800'
-import {faithOf} from './promises.js?v=1800'
-import {record,publicDeed,familyEcho} from './records.js?v=1800'
+import {recentOffenses} from './judgment.js?v=2300'
+import {familyHead} from './kin.js?v=2300'
+import {faithOf} from './promises.js?v=2300'
+import {record,publicDeed,familyEcho} from './records.js?v=2300'
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
 const season=t=>Math.floor((t+6)/9)
 export function lot(h,t,key){
@@ -21,8 +22,12 @@ export function climate(h,d){
   const watch=[0,1,2,3,4,5,6].filter(x=>x!==a&&x!==b)[Math.floor(lot(h,era,1103)*5)]
   return {a,b,watch,text:pressures[a]+' '+paths[b]+'也得势，'+paths[watch]+'一途正受审视。'}
 }
-export const blankVoice=()=>({sent:-1,kind:-1,pending:false,grace:-1,route:-1,omens:-1,tea:-1,visits:0,reserves:0,trust:0,turned:-1,benefit:-1,decree:0,debts:[],crowns:0,fallen:0,peak:0})
-export function restoreVoice(raw,turn){
+// Existing 0.18 records stay valid. All new decisions use the identity of
+// the named party, never the current occupant of a seat, and survive reloads.
+const additions=()=>({retired:-1,loss:-1,from:-1,decided:-1,branch:-1,target:-1,result:-1,
+  backed:-1,streak:0,challenged:-1,coin:-1,appointment:-1,reply:-1})
+export const blankVoice=()=>({...additions(),sent:-1,kind:-1,pending:false,grace:-1,route:-1,omens:-1,tea:-1,visits:0,reserves:0,trust:0,turned:-1,benefit:-1,decree:0,debts:[],crowns:0,fallen:0,peak:0})
+export function restoreVoice(raw,turn,size=100000,i=-1){
   const v=blankVoice()
   if(raw===undefined)return v
   const fail=()=>{throw Error('内廷荐帖记录不完整。')}
@@ -31,6 +36,17 @@ export function restoreVoice(raw,turn){
     if(!Number.isInteger(raw[k])||raw[k]<lo||raw[k]>hi)fail()
     v[k]=raw[k]
   }
+  for(const [key,defaultValue] of Object.entries(additions())){
+    if(raw[key]===undefined)continue
+    const max={from:9,branch:7,target:size-1,result:1,backed:6,streak:3,appointment:7,reply:4}[key]??turn
+    if(!Number.isInteger(raw[key])||raw[key]<defaultValue||raw[key]>max)fail()
+    v[key]=raw[key]
+  }
+  if((v.loss>=0)!==(v.from>=0)||v.from>=0&&v.from<6||
+     (v.decided>=0)!==(v.branch>=0)||v.branch>=0&&v.branch<3||
+     v.target>=0&&v.target===i||v.branch<0&&(v.result>=0||v.target>=0)||
+     v.branch>=3&&v.branch<=5&&(v.loss<0||v.decided<v.loss)||
+     v.branch>=6&&v.target<0||v.streak&&v.backed<0)fail()
   const {turned=-1,benefit=-1}=raw
   if(!Number.isInteger(turned)||turned < -1||turned>turn||!Number.isInteger(benefit)||benefit < -1||benefit>2||(turned===-1)!==(benefit===-1))fail()
   v.turned=turned;v.benefit=benefit
@@ -74,20 +90,24 @@ export function grounds(h,d,r,duty){
     if(a<=-30)rivals++
     if(faithOf(q.past,i)>=4)witnesses++
   }
-  const clan=d.court?.clans[i],backing=(clan?.merit??30)-(clan?.heat??30)
+  const clan=d.court?.clans[familyHead(d,i)],backing=(clan?.merit??30)-(clan?.heat??30)
   const clout=p.inquest?.clout||0
   const base=[
-    Math.min(46,Math.min(39,born*15)+Math.min(16,close*9)+Math.min(10,tended*7)+Math.min(10,(kin.length-born)*6)),
-    Math.min(34,Math.max(0,regard-25)*.30+v.visits*.95),
-    Math.min(39,Math.max(0,p.affection-100)/30+Math.min(7,p.resonance*.55)+(d.beloved===i?7:0)),
+    Math.min(43,Math.min(36,born*12)+Math.min(17,close*8)+Math.min(12,tended*7)+Math.min(14,(kin.length-born)*7)),
+    Math.min(41,Math.max(0,regard-25)*.34+v.visits*1.32),
+    Math.min(42,Math.max(0,p.affection-100)/26+Math.min(9,p.resonance*.68)+(d.beloved===i?7:0)),
     Math.min(41,clout*.84+Math.min(9,(p.inquest?.wins||0)*1.5)),
-    clamp(duty,0,33),
-    Math.min(35,Math.min(16,allies*4)+Math.min(12,sworn*6)+Math.min(14,witnesses*5)),
-    Math.min(34,Math.max(0,backing)*.37+(clan?.rank>0&&clan.rank<=3?5:0)),
+    clamp(duty*1.34,0,41),
+    Math.min(41,Math.min(18,allies*4.5)+Math.min(14,sworn*7)+Math.min(15,witnesses*6)),
+    Math.min(41,Math.max(0,backing)*.43+(clan?.rank>0&&clan.rank<=3?5:0)),
     auspice(v,d.turn)?43:0
   ]
   const active=grace(v,d.turn)
-  const rates=base.map((n,k)=>n*(k===m.a?1.22:k===m.b?1.12:k===m.watch?.78:1)+(k===active?10:0))
+  // Endorsements reinforce work the woman actually does. Neither an old
+  // recommendation nor swapping to a fashionable path creates evidence.
+  const depth=v.grace>=0&&d.turn-v.grace<36?Math.max(0,v.streak-1):0
+  const rates=base.map((n,k)=>n*(k===m.a?1.17:k===m.b?1.09:k===m.watch?.82:1)+
+    (k===active?Math.min(9,4+n*.16):0)+(k===v.backed&&n>=17?depth*3:0))
   const best=Math.max(...rates),k=rates.indexOf(best)
   const next=Math.max(...rates.map((x,j)=>j===k?0:x))
   return {k,best,next,base,rates,m,active,allies,sworn,rivals,witnesses,kin,born,close,tended,regard,clout,backing}
@@ -108,8 +128,9 @@ export function recommendations(h,d,r,g){
   return requests.map(([title,,,hint],k)=>{
     const repeat=v.kind===k&&v.sent>=0&&d.turn-v.sent<27
     const price=[8,6,0,0,0,4,12][k]
-    const chance=clamp(.21+g.base[k]*.013+(k===g.m.a?.19:k===g.m.b?.1:k===g.m.watch?-.16:0)
-      -(repeat?.25:0)-Math.min(.16,recentOffenses(d,p)*.04),.09,.89)
+    const mature=g.base[k]>=25
+    const chance=clamp(.23+g.base[k]*.013+(k===g.m.a?.16:k===g.m.b?.08:k===g.m.watch?-.16:0)
+      -(repeat?(mature?.08:.19):0)-Math.min(.16,recentOffenses(d,p)*.04),.09,.89)
     return {title,hint,repeat,k,allowed:allowed[k],price,chance,why:closed||(!allowed[k]?hint:p.silver<price?'银两不足':'')}
   })
 }
@@ -132,12 +153,15 @@ export function petitionMorning(h,d,r,prestige){
     if(!p.dead&&p.office<9){
       const k=v.kind,ok=p.banUntil<=d.turn&&lot(h,v.sent,r.index+4001+k)<(.09+v.reserves/6)
       const amount=prestige(d,i,ok?17:-4,ok?causes[k]:'荐帖退还')
-      if(ok){v.grace=d.turn;v.route=k}
+      if(ok){
+        v.streak=v.backed===k&&d.turn-v.grace<=36?Math.min(3,v.streak+1):1
+        v.grace=d.turn;v.route=v.backed=k
+      }
       if(k===6)familyEcho(d,i,ok?2:-2,ok?4:10,'家门递荐')
       if(k===3&&!ok)p.impression=Math.max(-25,p.impression-3)
       if(k===1)p.elder=clamp(p.elder+(ok?3:-2),-r.initialRegard,100-r.initialRegard)
       if(k===0&&ok)for(const c of d.children)if(c.mother===i||c.guardian===i)c.bonds[i]=Math.min(100,c.bonds[i]+3)
-      const line=requests[k][ok?1:2]+(ok?'七个月内，议位有人为你说话。':'')+(amount?'　威望 '+(amount>0?'+':'')+amount:'')
+      const line=requests[k][ok?1:2]+(ok?'七个月内，议位有人为你说话。'+(v.streak>1?'一年内再获同途荐言，实绩足时更得看重。':''):'')+(amount?'　威望 '+(amount>0?'+':'')+amount:'')
       if(i===h.me){record(d,line,6);return line}
       if(ok)publicDeed(d,i,causes[k]+'，荐帖已收。')
     }

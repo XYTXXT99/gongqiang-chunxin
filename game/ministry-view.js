@@ -1,15 +1,15 @@
-import {official} from './elders.js?v=1800'
-import {namedChild} from './lineage.js?v=1800'
-import {family,towns} from './character.js?v=1800'
-import {clanLabel,postTitle} from './clans.js?v=1800'
-import {caseTitle,father,moveOptions} from './ministry.js?v=1800'
-import {COURT} from './lantern.js?v=1800'
-import {calendar} from './life.js?v=1800'
-import {atDesk} from './rank.js?v=1800'
-import {familyHead,relation,kinName,parentDay,ageAt} from './kin.js?v=1800'
-import {birthdayLabel} from './birthday.js?v=1800'
-import {ranks} from './selection.js?v=1800'
-import {candidates} from './weddings.js?v=1800'
+import {official} from './elders.js?v=2300'
+import {namedChild} from './lineage.js?v=2300'
+import {family,towns} from './character.js?v=2300'
+import {clanLabel,postTitle} from './clans.js?v=2300'
+import {caseTitle,father,moveOptions} from './ministry.js?v=2300'
+import {COURT} from './lantern.js?v=2300'
+import {calendar} from './life.js?v=2300'
+import {atDesk} from './rank.js?v=2300'
+import {familyHead,relation,kinName,parentDay,ageAt} from './kin.js?v=2300'
+import {birthdayLabel} from './birthday.js?v=2300'
+import {ranks} from './selection.js?v=2300'
+import {candidates} from './weddings.js?v=2300'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const btn=(action,label,i=0,cls='link',attr='')=>'<button data-do="'+action+'" data-v="'+i+'" class="'+cls+'" '+attr+'>'+label+'</button>'
@@ -123,17 +123,17 @@ function kinBook(h,d){
   const matches=heading('皇室姻缘')+(close.slice(0,3).join('')||'<p class="courtHint">膝下儿女尚未结亲。</p>')+
     (close.length>3?fold('其余儿女 · '+(close.length-3)+' 桩',close.slice(3).join('')):'')+
     (others.length?fold('各宫婚书 · '+others.length+' 桩',others.join('')):'')
-  const entries=new Map()
+  const entries=new Map([[0,h.rows.slice(0,h.initial??h.rows.length)]])
   for(const r of h.rows.slice(h.initial??h.rows.length)){
     if(!entries.has(r.joined))entries.set(r.joined,[])
     entries.get(r.joined).push(r)
   }
   const histories=Array.from(entries).reverse().map(([turn,group])=>
-    fold(date(turn)+'　'+(calendar(turn).month===3?'小选':'大选')+' · '+group.length+' 人',
+    fold(date(turn)+'　'+(turn===0?'首届大选':calendar(turn).month===3?'小选':'大选')+' · '+group.length+' 人',
       group.map(r=>line('初封'+ranks[r.initialLevel],bio(h,d,r))).join(''))).join('')
   return '<div class="courtColumns"><div>'+home+'</div><aside>'+schedule+'</aside></div>'+
     '<div class="courtEntry">'+matches+'</div><div class="courtEntry">'+heading('历届选秀')+
-    (histories||'<p class="courtHint">自你入宫以来，尚无新人入选。</p>')+'</div>'
+    histories+'</div>'
 }
 export function ministryView(h,d,page=0,i=h.me,from=''){
   const current=page===2&&familyHead(d,i)!==familyHead(d,h.me)?1:page===3?-1:page===4?3:page

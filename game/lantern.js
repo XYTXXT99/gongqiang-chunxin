@@ -1,10 +1,10 @@
-import {canPlot,usePlot} from './inquest.js?v=1800'
-import {standing,prestige,grant} from './rank.js?v=1800'
-import {fineOf,pregnancyChance} from './traits.js?v=1800'
-import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered,afterhours} from './lantern-lines.js?v=1800'
-import {tierOf,moveHeart} from './heart.js?v=1800'
-import {ageAt} from './kin.js?v=1800'
-import {birthdayOf} from './birthday.js?v=1800'
+import {canPlot,usePlot} from './inquest.js?v=2300'
+import {standing,prestige,grant} from './rank.js?v=2300'
+import {fineOf,pregnancyChance} from './traits.js?v=2300'
+import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered,afterhours} from './lantern-lines.js?v=2300'
+import {tierOf,moveHeart} from './heart.js?v=2300'
+import {ageAt} from './kin.js?v=2300'
+import {birthdayOf} from './birthday.js?v=2300'
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v))
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b
@@ -49,6 +49,31 @@ function subject(h,d,n){
   const choices=[...new Set(pool)]
   return choices[Math.floor(draw(h,d,48)*choices.length)]||''
 }
+// Pick once on arrival. Saved nights without a topic retain their original
+// question, and these private exchanges never affect anyone else's choices.
+function rankSubject(h,d,n){
+  const p=d.people[n.target]
+  if(n.target!==h.me||n.bond<1||condition(d,p).pregnant||n.bond===7&&draw(h,d,14)<.45)return ''
+  const recent=key=>d.log.some(e=>e.kind===4&&d.turn-e.turn<36&&e.text.includes('皇帝「'+afterhours[key].ask+'」'))
+  const roll=draw(h,d,49)
+  if(roll<.72&&d.turn-p.rankTurn<9){
+    const change=p.ledger.find(e=>e.turn===p.rankTurn&&(e.why==='降位后重定'||e.why==='晋封所用'))
+    const key=change?.why==='降位后重定'?'oldTitle':'newTitle'
+    if(change&&!recent(key))return key
+  }
+  if(roll>=.36)return ''
+  const others=d.people.filter(q=>q!==p&&!q.dead&&!(q.serviceBook?.voice?.retired>=0))
+  const above=others.some(q=>q.office>p.office),below=others.some(q=>q.office<p.office)
+  const pool=[]
+  if(p.office<=2&&above)pool.push('backRow')
+  if(p.office>=3&&p.office<=5&&above&&below)pool.push('between')
+  if(p.office>=6&&p.office<9&&below)pool.push('teaLid')
+  if(p.office===9)pool.push('hairpins')
+  if(others.some(q=>q.office===p.office))pool.push('sameStep')
+  if(others.length<=2)pool.push(others.length?'shortTable':'oneLamp')
+  const available=pool.filter(key=>!recent(key))
+  return available[Math.floor(draw(h,d,50)*available.length)]||''
+}
 export const questionOf=(h,d)=>{
   if(d.night?.topic)return afterhours[d.night.topic]
   // Remember the stage as it was on arrival. A reply may itself change it.
@@ -91,7 +116,7 @@ export function nightProfile(d,r){
 function preference(h,d,r,mood){
   const s=d.people[r.i],v=fineOf(r.p,s.gains),king=h.world.king
   const state=condition(d,s)
-  if(s.dead||s.banUntil>d.turn||state.postpartum||state.recovering)return 0
+  if(s.dead||s.serviceBook?.voice?.retired>=0||s.banUntil>d.turn||state.postpartum||state.recovering)return 0
   const tone=king.style[r.nature]
   const art=v[6+favoredArt[h.emperorId]]
   const beauty=(v[1]*.72+v[3]*.28-500)/500
@@ -163,6 +188,7 @@ function behavior(h,d,r,welcome,answer){
 export const replyGrade=(h,d)=>grade(behavior(h,d,h.rows[d.night.target],d.night.welcome,d.night.answer))
 export function nightReply(h,d,rank=replyGrade(h,d)){
   const option=questionOf(h,d).options[d.night.answer]
+  if(option.tones)return option.tones[rank]
   return rank===2&&option.echo?option.echo:evenings[h.emperorId].reply[rank]
 }
 function perform(h,d,r,art){
@@ -276,7 +302,7 @@ function proceed(h,d,record){
     }
   }
   n.bond=tierOf(d,n.target)
-  const topic=subject(h,d,n)
+  const topic=subject(h,d,n)||rankSubject(h,d,n)
   if(topic)n.topic=topic
   if(n.target!==h.me){
     Object.assign(n,npcChoices(h,d,h.rows[n.target]))

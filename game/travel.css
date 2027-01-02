@@ -180,3 +180,36 @@
   .mapPaper .journeyState span:first-child{max-width:100%;width:100%}
   .mapTab{font-size:.9em}
 }
+.pin i{display:none}
+.gazetteItem i{color:var(--muted);font-size:.87em;font-style:normal;margin-right:.42em}
+@media(orientation:portrait){
+  #selection .paintedMap .pin:not(.routePin){width:2.5em;min-width:0;height:2.5em;min-height:0;padding:0;border-radius:50%;background:var(--paper);border:1px solid var(--gold);color:var(--accent);box-shadow:0 2px 5px #3e221e59}
+  .pin span{display:none}
+  .pin i{display:inline;font-style:normal;font-weight:bold}
+  #atlasZoom:checked~.mapFrame .paintedMap .pin:not(.routePin){width:6.5em;border-radius:1.3em}
+  #atlasZoom:checked~.mapFrame .pin span{display:inline}
+  #atlasZoom:checked~.mapFrame .pin i{display:none}
+}
+/* A personal incident shares the existing visit action. No extra confirmation. */
+.audiencePaper .visitOptions{display:grid;width:100%;gap:.45em;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:.55em}
+.visitOptions .choice{font-size:.96em;min-height:2.8em;line-height:1.45;padding:.3em;color:var(--accent);border-color:var(--gold)}
+.audiencePaper .spoken{padding:0}
+.audiencePaper .visitorTale{border-top:1px solid var(--line);padding-top:.5em}
+.audiencePaper .conversation{grid-template-columns:repeat(3,minmax(0,1fr))}
+.audiencePaper .conversation .choice{font-size:.9em;letter-spacing:.02em;padding:.35em .15em;line-height:1.4}
+.audiencePaper .conversation .reproach{grid-column:span 1}
+.audiencePaper .visitOptions .choice,.audiencePaper .conversation .choice{white-space:normal}
+.audiencePaper .reproach small{display:block;font-size:.88em}
+.audiencePaper .conversation .reproach:nth-child(7) small{display:inline;margin-left:.45em}
+.audiencePaper .conversation .reproach:nth-child(7){grid-column:1/-1}
+@media (orientation:portrait) {
+  #selection[data-view=call]:has(.audiencePaper>.storyBar){grid-template-rows:clamp(32%,calc(100% - 17.5em),52%) minmax(0,1fr)}
+  .audiencePaper .conversation .choice{min-height:2.85em}
+  .audiencePaper .visitOptions .choice{min-height:2.95em}
+}
+@media (max-height:560px) and (orientation:landscape),(max-height:700px) and (orientation:portrait) {
+  .audiencePaper .scriptText p+p{margin-top:.25em}
+  .audiencePaper .conversation,.audiencePaper .visitOptions{gap:.35em}
+  .audiencePaper .visitOptions .choice,.audiencePaper .conversation .choice{min-height:2.47em}
+  .audiencePaper .visitorTale{padding-top:.27em}
+}

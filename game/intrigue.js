@@ -1,15 +1,16 @@
 import {blankInquest,canPlot,usePlot,resetInquest,validateIndices,memory,repeatedTarget,
-  afterJudgment,baseline,collectLoss,gainGround,inquire,coldTrail,caseTitle} from './inquest.js?v=1800'
-import {prestige,standing} from './rank.js?v=1800'
-import {moveHeart} from './heart.js?v=1800'
-import {roll} from './character.js?v=1800'
-import {fineOf} from './traits.js?v=1800'
-import {condition} from './lantern.js?v=1800'
-import {defenses,judge,recentOffenses} from './judgment.js?v=1800'
-import {householdStaff,report,cold} from './retinue.js?v=1800'
-import {serviceList} from './service.js?v=1800'
-import {publicDeed,familyEcho} from './records.js?v=1800'
-import {relation} from './kin.js?v=1800'
+  afterJudgment,baseline,collectLoss,gainGround,inquire,coldTrail,reply,setPledge,publishProof,sealFile} from './inquest.js?v=2300'
+import {answerEcho} from './casebook.js?v=2300'
+import {prestige,standing} from './rank.js?v=2300'
+import {moveHeart} from './heart.js?v=2300'
+import {roll} from './character.js?v=2300'
+import {fineOf} from './traits.js?v=2300'
+import {condition} from './lantern.js?v=2300'
+import {defenses,judge,recentOffenses} from './judgment.js?v=2300'
+import {householdStaff,report,cold} from './retinue.js?v=2300'
+import {serviceList} from './service.js?v=2300'
+import {publicDeed,familyEcho} from './records.js?v=2300'
+import {relation} from './kin.js?v=2300'
 
 // IDs and inventory slots are persistent. Only append new entries.
 export const plots=[
@@ -363,6 +364,7 @@ function execute(h,d,i,s,record){
   const text=self||victim&&seen?location.label+' · '+label+'\n'+story(h,d,s)+'\n'+outcome:outcome
   const evidence=seen?clamp(roll(38)+18+severity*6+location.risk+(success?6:0),1,100):0
   const k={actor:i,target:j,prior:d.links[i][j],kind,success,severity,evidence,text,stage:'result',title:success?'风波已起':'未能得手'}
+  if(kind==='slander'||kind==='divide')k.listener=s.listener
   if(success)Object.assign(k,collectLoss(d,j,before))
   if(seen){
     const delta=bond(d,i,j,-7-severity*4)
@@ -419,15 +421,22 @@ export function schemeAction(h,d,action,n,record){
   const purchaseAction=action==='schemeBuy'||action==='schemeMaid'
   if(action==='schemeClose'){d.scheme=null;return {}}
   if(action==='schemeTab'&&int(n,0,3)){s.page=n;return {}}
+  if(s.page===3){
+    const free={schemeReply:reply,schemePledge:setPledge,schemePublish:publishProof,schemeReturn:answerEcho}
+    if(Object.hasOwn(free,action))return {message:free[action](h,d,n,record)}
+  }
   if(s.page===3&&(action==='schemeInquire'||action==='schemeLetGo')){
-    const privatePact=action==='schemeInquire'&&int(n,4,7)
-    if(privatePact)n-=4
+    // 0..3 and 4..7 remain the old public/private command slots. New
+    // controls for additional dossiers use their persistent serial instead.
     const files=d.people[me].inquest.files
+    const byId=action==='schemeInquire'&&Number.isSafeInteger(n)&&n>=10
+    const privatePact=action==='schemeInquire'&&(byId?n%2===1:int(n,4,7))
+    if(byId)n=files.findIndex(f=>f.id===Math.floor((n-10)/2))
+    else if(action==='schemeLetGo'&&Number.isSafeInteger(n)&&n<0)n=files.findIndex(f=>f.id===-n)
+    else if(privatePact)n-=4
     if(!int(n,0,files.length-1))wrong()
     if(action==='schemeLetGo'){
-      const message=caseTitle(h,me,files[n])+'。你把证词封入旧匣，不再追究。'
-      files.splice(n,1);record(d,message,3)
-      return {message}
+      return {message:sealFile(h,d,files[n],record)}
     }
     const message=inquire(h,d,me,n,record,privatePact)
     d.scheme=null
@@ -554,7 +563,7 @@ export function duskActor(h,d,busy){
   const candidates=[],minds=h.rows.map(r=>mind(h,d,r.i))
   for(const r of h.rows){
     const i=r.i,p=d.people[i]
-    if(i===h.me||busy.has(i)||p.dead||p.energy<6||confined(d,i)||
+    if(i===h.me||busy.has(i)||p.dead||p.serviceBook?.voice?.retired>=0||p.energy<6||confined(d,i)||
       !canPlot(d,i,'minor')&&!canPlot(d,i,'major'))continue
     const t=disposition(r)
     const options=prospects(h,d,r,t,minds)
@@ -572,7 +581,7 @@ export function duskPlot(h,d,record){
   const i=d.planner.shift(),m=d.schemeMonth
   if(!active(d,i)||d.people[h.me].dead||confined(d,i)||full(m))return
   const a=d.people[i],r=h.rows[i],t=disposition(r)
-  if(a.energy<6)return
+  if(a.energy<6||a.serviceBook?.voice?.retired>=0)return
   const options=prospects(h,d,r,t,h.rows.map(row=>mind(h,d,row.i)))
   if(!options.length)return
   const {j}=options[weighted(options.map(o=>Math.round(2+o.score**1.5)))]
@@ -649,7 +658,7 @@ export function restorePlots(p,turn,level,legacy){
 }
 export function restoreScheme(d,raw,me){
   const invalid=()=>{throw Error('宫斗记录不完整，无法读取。')}
-  validateIndices(d)
+  validateIndices(d,me,raw)
   const s=raw.scheme,k=raw.affair
   const planner=raw.v===4?(raw.planner===-1?[]:[raw.planner]):raw.planner
   const busy=d.event||d.story||d.trip||raw.night
@@ -674,6 +683,11 @@ export function restoreScheme(d,raw,me){
       (stage!=='result'&&!evidence)||(petition!==undefined&&(!int(petition,-1,1)||stage!=='result')))invalid()
     d.affair={title,text,stage,actor,target,prior,kind,success,severity,evidence}
     if(petition!==undefined)d.affair.petition=petition
+    if(k.listener!==undefined){
+      if(kind!=='divide'&&kind!=='slander'||!int(k.listener,kind==='divide'?0:-2,d.people.length-1)||
+         k.listener===target||actor>=0&&k.listener===actor)invalid()
+      d.affair.listener=k.listener
+    }
     if(k.loss!==undefined){
       const loss=k.loss
       if(!success||!Array.isArray(loss)||loss.length<5||loss.length>11||(loss.length-5)%2||

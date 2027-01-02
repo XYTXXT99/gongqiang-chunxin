@@ -4,7 +4,7 @@ import {housed} from './housed.mjs'
 const {build}=JSON.parse(readFileSync(new URL('../version.json',import.meta.url)))
 const mod=name=>import('../game/'+name+'.js?v='+build)
 const {fresh,allocate}=await mod('character')
-const {advance,startSelection}=await mod('selection')
+const {advance,startSelection}=await import('./legacy-selection.js')
 const {act,begin,household,restoreGame}=await mod('life')
 const {request,yearMorning,blankPast,answer}=await mod('years')
 const {newWalks,restoreWalks,rememberStory,drawStory}=await mod('echoes')
@@ -77,7 +77,7 @@ console.log('PASS 30 different yearly letters, trust, delayed replies and save b
 assert.equal(places.length,14)
 for(const [at,site] of places.entries()){
   const origins=site.events.map((e,id)=>e.opens?id:-1).filter(id=>id>=0)
-  assert.equal(origins.length,3)
+  assert.deepEqual(origins,[0,2,3,4,5,7,10,13].includes(at)?[2,5,8,11]:[2,5,8])
   for(const id of origins)for(const n of [0,1]){
     const p={walksBook:newWalks()}
     rememberStory(places,p,at,id,n,40)
@@ -89,7 +89,7 @@ for(const [at,site] of places.entries()){
     assert.equal(p.walksBook.pending.length,0)
   }
 }
-console.log('PASS both continuations of all 42 outings, including resume and no same-day payoff')
+console.log('PASS both continuations of all 50 outings, including resume and no same-day payoff')
 
 const dynasty={children:[]}
 for(let j=0;j<150;j++){

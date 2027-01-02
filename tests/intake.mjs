@@ -4,7 +4,7 @@ import {housed} from './housed.mjs'
 const {build}=JSON.parse(readFileSync(new URL('../version.json',import.meta.url)))
 const mod=name=>import('../game/'+name+'.js?v='+build)
 const {fresh,allocate}=await mod('character')
-const {advance,startSelection}=await mod('selection')
+const {advance,startSelection}=await import('./legacy-selection.js')
 const {act,begin,restoreGame,household}=await mod('life')
 const {selectionAt}=await mod('intake')
 const {initialMonth}=await mod('intrigue')
@@ -35,11 +35,12 @@ function morning(c,t){
   return loaded
 }
 const dates=Array.from({length:540},(_,t)=>t).filter(selectionAt)
-assert.deepEqual(dates,[72,159,180,288,339,396,504,519])
+assert.equal(selectionAt(0),'大选')
+assert.deepEqual(dates,[0,72,159,180,288,339,396,504,519])
 assert.deepEqual(dates.slice(-2).map(selectionAt),['小选','大选'])
 const outer=base.life.court.clans.slice(n).map(x=>x.name)
 let c=copy(base)
-for(const t of dates){
+for(const t of dates.slice(1)){
   const before=c.life.people.length
   c=morning(c,t)
   const d=c.life,hh=household(c),l=d.people.length

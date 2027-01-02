@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs'
 const {build}=JSON.parse(readFileSync(new URL('../version.json',import.meta.url)))
 const mod=name=>import('../game/'+name+'.js?v='+build)
 const {fresh,allocate}=await mod('character')
-const {startSelection,advance}=await mod('selection')
+const {startSelection,advance}=await import('./legacy-selection.js')
 const {act,begin,household,restoreGame}=await mod('life')
 const {staffStage,buildStaff,report,exile}=await mod('retinue')
 const {buildService}=await mod('service')

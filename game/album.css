@@ -1,7 +1,7 @@
 /* A folio independent of the story overlay, so the underlying choice survives. */
 .cgLibrary{width:min(94vw,calc(var(--w) - var(--safeL) - var(--safeR) - 16px),1160px)}
 .cgBook{
-  display:grid;grid-template-rows:auto auto minmax(0,1fr);padding:.75em 1.15em 1em;
+  display:grid;grid-template-rows:auto auto auto minmax(0,1fr);padding:.75em 1.15em 1em;
   height:min(calc(var(--h) - var(--safeT) - var(--safeB) - 24px),850px)
 }
 .cgBook header,.cgFilters,.cgSeen{display:flex;align-items:center;gap:.7em}
@@ -16,7 +16,7 @@
 .cgSeen[aria-pressed=true]{color:var(--accent)}
 .cgSeen[aria-pressed=true]:before{background:var(--accent);box-shadow:inset 0 0 0 2px var(--paper)}
 .cgShelf{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.82em .9em;
+  grid-row:4;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.82em .9em;
   align-content:start;padding:.18em .25em .6em
 }
 .cgBlank{grid-column:1/-1;color:var(--muted);text-align:center;line-height:2.1;padding-top:9vh}
@@ -135,7 +135,7 @@
 }
 @media(prefers-reduced-motion:no-preference){
   :root:not(.still) .cgMat img{animation:cgReveal .38s ease-out}
-  @keyframes cgReveal{from{opacity:0}to{opacity:1}}
+  @keyframes cgReveal{from{opacity:.42}to{opacity:1}}
 }
 
 .cgAccess{position:relative}
@@ -157,4 +157,12 @@
 }
 @media(max-width:480px){
   .head .tool[data-do=save],.head .tool[data-do=load]{font-size:0}
+}
+
+.cgWaiting{grid-row:3;border-block:1px solid var(--line);color:var(--accent);background:var(--tint);min-height:40px;margin-bottom:.45em;letter-spacing:.08em}
+.cgMini em{position:absolute;left:5px;top:5px;background:var(--accent);color:var(--paper);border:1px solid var(--line);border-radius:3px;line-height:1.5;padding:.06em .52em;font-size:.84em;font-style:normal}
+@media (max-width:370px){
+  .cgWaiting{font-size:.9em}
+  .cgLegend nav{gap:.36em}
+  .cgLegend .btn{width:min(29vw,6em)}
 }

@@ -1,8 +1,8 @@
-import {linkEntrants} from './kin.js?v=1800'
-import {roll, makeCandidate, drawCourt, validate, validName} from './character.js?v=1800'
-import {encounters,natures} from './exchanges.js?v=1800'
-import {effectsOf,fineOf} from './traits.js?v=1800'
-import {kings,mothers,questions} from './audience.js?v=1800'
+import {linkEntrants} from './kin.js?v=2300'
+import {roll, makeCandidate, drawCourt, validate, validName} from './character.js?v=2300'
+import {encounters,natures} from './exchanges.js?v=2300'
+import {effectsOf,fineOf} from './traits.js?v=2300'
+import {kings,mothers,questions,grandCount} from './audience.js?v=2300'
 
 // The only random draws happen when the court is created, before any decision.
 // Replay uses the same court, the same turns of luck and the same order of presentation.
@@ -36,7 +36,7 @@ function npcPick(list,p,style){
   const values=list.map(q=>stats[q.skill]*.75+(q.style===style?1.4:0)+Math.random()*2.5)
   return values.indexOf(Math.max(...values))
 }
-export function startSelection(c,again=false){
+export function drawCandidates(c,again=false){
   if(again){
     c.court=drawCourt(c.name)
     c.royalBirthday=roll(36)
@@ -61,10 +61,23 @@ export function startSelection(c,again=false){
   const royalNames=seq(princes.length).filter(i=>!seen.has(princes[i]))
   // No pre-existing consorts. The household opens on the first proclamation.
   const gate=Math.random()<.75?{event:choose(encounters.map((e,i)=>e.when==='gate'?i:-1).filter(i=>i>=0)),choice:-1}:null
-  const s={version:1,reform:true,precise:true,gate,step:0,q,year:roll(reigns.length),mood:Math.random(),rooms:shuffled(halls.length),
+  const s={reform:true,precise:true,gate,step:0,q,year:roll(reigns.length),mood:Math.random(),rooms:shuffled(halls.length),
     king:{id:roll(kings.length),face:roll(20)+1,age:18+roll(9),who:choose(royalNames.length?royalNames:seq(princes.length)),health:3+roll(6)},
     mother:{id:roll(mothers.length),face:roll(20)+1,who:roll(elders.length)},
     entrants:entrants.map(p=>({...p,dice:seq(8).map(()=>Math.random())}))}
+  return s
+}
+export function startSelection(c,again=false){
+  const pool=drawCandidates(c,again)
+  const seats=grandCount(kings[pool.king.id],Math.floor(pool.mood*100))
+  // This is the final audience. Draw a short list first so a quiet court
+  // doesn't require playing the same prologue against nineteen people.
+  // No skill, name, trait or score is inspected when drawing the list.
+  const count=seats+1+Number(pool.entrants.length>=19)
+  const entrants=pool.entrants.filter(e=>e.slot!==-1).slice(0,count-1)
+  const pos=Math.floor(idOf(pool)*count/pool.entrants.length)
+  entrants.splice(pos,0,mine(pool))
+  const s={...pool,version:2,seats,entrants}
   linkEntrants(c,s)
   return s
 }
@@ -170,12 +183,8 @@ export function results(c){
     const style=entry.slot===-1?questions[s.q].options[entry.moves[2]].style:entry.nature
     return {entry,index:i,name:p.name,age:p.age,nature:natures[style],...assess(p,entry,s)}
   })
-  // Never recalculate an older household with the new thresholds.
-  const reserved=s.reform&&king.many===-1
-  const cutoff=(s.precise?5.51:5.07)-(reserved?.15:king.many*.91)+(s.mood-.5)*.88
-  const limit=reserved?3+Math.floor(s.mood*4):king.many===-1 ? 1+Math.floor(s.mood*5) : king.many===1 ? 18 : 13+Math.floor((king.many+.5)*4)
   const byPreference=[...list].sort((a,b)=>b.preference-a.preference||b.entry.dice[6]-a.entry.dice[6])
-  const accepted=byPreference.filter((r,i)=>i===0||i<limit && r.preference>=cutoff)
+  const accepted=s.version===2?byPreference.slice(0,s.seats):legacyList(s,king,byPreference)
   accepted.sort((a,b)=>b.merit-a.merit)
   for(const r of accepted){
     r.level=entryLevel(r.merit)
@@ -184,6 +193,14 @@ export function results(c){
   apartments(accepted,s.rooms)
   const self=list[idOf(s)]
   return {self,accepted,list}
+}
+// The original 0.22 roster is reconstructed from these exact thresholds.
+// Keep them for all old interviews, including those still before the decree.
+function legacyList(s,king,byPreference){
+  const reserved=s.reform&&king.many===-1
+  const cutoff=(s.precise?5.51:5.07)-(reserved?.15:king.many*.91)+(s.mood-.5)*.88
+  const limit=reserved?3+Math.floor(s.mood*4):king.many===-1 ? 1+Math.floor(s.mood*5) : king.many===1 ? 18 : 13+Math.floor((king.many+.5)*4)
+  return byPreference.filter((r,i)=>i===0||i<limit && r.preference>=cutoff)
 }
 export function labelOf(c){
   const s=c.selection
@@ -205,13 +222,16 @@ export function restoreCharacter(raw){
   const s=raw.selection
   if(s==null)return c
   const k=s.king, m=s.mother
-  if(c.stage!=='done'||s.version!==1||!inRange(s.step,6)||!inRange(s.q,questions.length)||
+  if(c.stage!=='done'||![1,2].includes(s.version)||!inRange(s.step,6)||!inRange(s.q,questions.length)||
     !inRange(s.year,reigns.length)||!unit(s.mood)||!Array.isArray(s.rooms)||s.rooms.length!==halls.length||
     !unique(s.rooms)||s.rooms.some(n=>!inRange(n,halls.length))||
     !k||!m||!inRange(k.id,kings.length)||!inRange(m.id,mothers.length)||
     !inRange(k.who,princes.length)||!inRange(m.who,elders.length)||
     !between(k.age,18,26)||!between(k.health,3,8)||![k,m].every(p=>between(p.face,1,20))||
-    !Array.isArray(s.entrants)||s.entrants.length<15||s.entrants.length>20)invalid()
+    !Array.isArray(s.entrants))invalid()
+  if(s.version===1){
+    if(!between(s.entrants.length,15,20))invalid()
+  }else if(!between(s.seats,1,10)||!between(s.entrants.length-s.seats,1,2))invalid()
   const entrants=s.entrants.map(r=>{
     const own=r?.slot===-1
     if(!r||!Array.isArray(r.dice)||r.dice.length!==8||r.dice.some(n=>!unit(n))||
@@ -234,7 +254,7 @@ export function restoreCharacter(raw){
   const g=s.gate
   if(g!=null && (!inRange(g.event,encounters.length)||encounters[g.event].when!=='gate'||
     !between(g.choice,-1,encounters[g.event].options.length-1)||s.step<3&&g.choice!==-1||s.step>3&&g.choice===-1))invalid()
-  c.selection={version:1,...(s.reform===true?{reform:true}:{}),precise:s.precise===true,gate:g?{event:g.event,choice:g.choice}:null,step:s.step,q:s.q,year:s.year,mood:s.mood,rooms:s.rooms,
+  c.selection={version:s.version,...(s.version===2?{seats:s.seats}:{}),...(s.reform===true?{reform:true}:{}),precise:s.precise===true,gate:g?{event:g.event,choice:g.choice}:null,step:s.step,q:s.q,year:s.year,mood:s.mood,rooms:s.rooms,
     king:{id:k.id,age:k.age,who:k.who,face:k.face,health:k.health},mother:{id:m.id,who:m.who,face:m.face},entrants}
   if(s.step===5&&!results(c).self.rank)invalid()
   return c

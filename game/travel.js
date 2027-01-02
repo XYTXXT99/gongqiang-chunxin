@@ -1,11 +1,13 @@
-import {canPlot} from './inquest.js?v=1800'
-import {COURT} from './lantern.js?v=1800'
-import {courtView} from './night-view.js?v=1800'
-import {places} from './outings.js?v=1800'
-import {household,sceneDate,region,HOME,CITY,LAKE,HILL,points,calls,giftPrice,activityCost} from './life.js?v=1800'
-import {greet,tiers,tier} from './exchanges.js?v=1800'
-import {portraitOf} from './palace.js?v=1800'
-import {highlight} from './journal.js?v=1800'
+import {callCost,usedCall,callUsed,salutation,decline,titles,rebukeCost} from './visits.js?v=2300'
+import {question} from './visit-tales.js?v=2300'
+import {canPlot} from './inquest.js?v=2300'
+import {COURT} from './lantern.js?v=2300'
+import {courtView} from './night-view.js?v=2300'
+import {places} from './outings.js?v=2300'
+import {household,sceneDate,region,HOME,CITY,LAKE,HILL,points,calls,giftPrice,activityCost} from './life.js?v=2300'
+import {greet,tiers,tier} from './exchanges.js?v=2300'
+import {portraitOf} from './palace.js?v=2300'
+import {highlight} from './journal.js?v=2300'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const b=(key,label,cls='link',n=0,extra='')=>`<button data-do="${key}" data-v="${n}" class="${cls}" ${extra}>${label}</button>`
@@ -23,11 +25,13 @@ function atlas(d,t,s){
   const area=landscapes[d.at],url='game/art/'+area.art+'.webp'
   const original='assets/maps/'+area.map+'/'+t.season+'-'+t.time+'.png'
   const nav=[CITY,LAKE,HILL].map(v=>b('go',landscapes[v].name,'mapTab'+(d.at===v?' shown':''),v,'aria-pressed="'+(d.at===v)+'"')).join('')
-  const mark=([v,x,y])=>b('go',nameOf(v),'pin'+(v<0?' routePin':''),v,`style="left:${x}%;top:${y}%"`)
-  const links=area.pins.filter(([v])=>v>=0).map(([v])=>{
+  const placesHere=area.pins.filter(([v])=>v>=0)
+  const code=v=>'一二三四五六七八九十'[placesHere.findIndex(k=>k[0]===v)]
+  const mark=([v,x,y])=>b('go',v<0?nameOf(v):'<span>'+nameOf(v)+'</span><i aria-hidden="true">'+code(v)+'</i>','pin'+(v<0?' routePin':''),v,`aria-label="${nameOf(v)}" style="left:${x}%;top:${y}%"`)
+  const links=placesHere.map(([v])=>{
     const activity=v===COURT?(d.ap===points?'廊下听朝':'朝会已散'):v===13?'登门拜访':v===8?'药匣采买':
       v===11?'节礼 · 绣春堂':places[v].actions[0].label
-    return b('go',nameOf(v)+'<small>'+activity+'</small>','gazetteItem',v)
+    return b('go','<i aria-hidden="true">'+code(v)+'</i>'+nameOf(v)+'<small>'+activity+'</small>','gazetteItem',v)
   }).join('')
   // Both controls affect only the current illustration. They never consume an
   // action or touch the saved location. The pins share the painting's canvas.
@@ -75,56 +79,53 @@ function premises(d,t,s){
         <div class="storyBar">${b('go',at===6?'回尚衣局':'回'+landscapes[region(at)].name+'图','btn sub',parentOf(at))+b('go','回寝宫','btn main',HOME)}</div>`}
     </section>`}
 }
-const traces=['案上的琴还没收，弦上搭着一方帕子。','她刚练过舞，鬓边还有些细汗。','案上摊着书，书页间夹了支簪子。','她搁下绣绷，指尖还绕着根线。','她才睡醒，发髻还没挽好。','太医前脚刚走，案上留着脉案。','她刚从外头回来，还没顾上换衣裳。','才从别处串门回来，茶都没来得及喝。']
-// The guest is speaking on arrival. The hostess uses the separate visit lines.
-const arrival=[
-  ['有事便在这里说吧。','叨扰了。方才那张帖子，字写得好。','正巧我也想见你，便带了本新书来。'],
-  ['你的帖子，我可看了两遍才敢来。','看来我来得巧，赶上了头一道茶。','我就猜着你嫌闷，特地来给你说件趣事。'],
-  ['有话直说，咱们也别绕弯子了。','我来得急，没叫你久等吧？','人还没进门，就闻见你这里的茶香了。'],
-  ['我坐一会儿就走，你别忙。','劳你惦记。外头凉，快些进去吧。','你下回只管叫人捎句话，不必费心写帖。'],
-  ['难得你肯请我，来听听也好。','你瞧，我连衣裳都没来得及换。','我新得了支簪子，正想戴来给你瞧呢。']
-]
 function visit(c,h,t){
   const d=c.life,tr=d.trip,{peer:i,phase,invite}=tr
-  const r=h.rows[i],own=h.rows[h.me],me=d.people[h.me]
+  const r=h.rows[i],own=h.rows[h.me],me=d.people[h.me],peer=d.people[i]
   const rel=d.links[h.me][i],name=esc(r.name)
   const spot=invite?own:r,chapel=spot.place.split(' · ')[0]
   const heading=invite?'下帖相邀':'登门拜访'
   const home=phase==='gate'||phase==='out'||phase==='no'
   const room=phase==='met'||phase==='done'?spot.scene:invite?own.scene:11
+  const alternate=d.ap&&!usedCall(me,i,!invite)&&me.energy>=callCost(!invite)?
+    b('switchCall',invite?(phase==='done'?'再去拜访':'改去拜访'):'另递请帖','btn sub'):''
   let words='',actions=''
   if(phase==='gate'){
-    const cost=invite?3:8
-    const detail=invite?'宫人备好了素笺，可请她来你的寝宫坐坐。':'宫门前，一个小宫女迎出来，等着替你通报。'
-    const block=d.ap===0?'本旬的行动已用完。':me.seen.includes(i)?'本旬已递过话。':me.energy<cost?'精力不足。':''
-    words=`<p class="description">${detail}</p><p class="narration">${block||'用 1 点行动、'+cost+' 点精力。若未见到她，也要花这趟工夫。'}</p>`
-    actions=b('dismiss','返回','btn sub')+(block?'':b('knock',invite?'送出请帖':'请她通传','btn main'))
+    const cost=callCost(invite)
+    const detail=invite?(me.office<peer.office?'她位分在你之上，未必肯亲自过来。':'宫人已备好请帖。'):
+      me.office<peer.office?'你整了整衣袖，候她传见。':me.office===peer.office?'宫人接了名帖，等你示意。':'宫人迎上前来，等着入内通报。'
+    const block=d.ap===0?'本旬的行动已用完。':usedCall(me,i,invite)?callUsed(invite):me.energy<cost?'精力不足。':''
+    words='<p class="description">'+(block||detail)+'</p>'+(block?'':'<p class="narration">行动 1 · 精力 '+cost+'，未见也花费</p>')
+    actions=b('dismiss','返回','btn sub')+(block?alternate:b('knock',invite?'送出请帖':'请她通传','btn main'))
   }else if(home){
     const where=places[tr.spot]?.name
     const out=where?'听说是去'+where+'了。':'去别宫串门了。'
-    const refusal=rel<0?'她说近来不便相见，改日再说。':invite?'她叫人回了礼，说手头有事，今日不得空。':'她今日有些倦了，吩咐不见客。'
-    words=`<p class="description">${phase==='out'?'「真不巧，才刚出了门。'+out+'」':'「'+refusal+'」'}</p>`
-    actions=b('dismiss','回寝宫','btn main')
+    words='<p class="description">'+(phase==='out'?'「真不巧，才刚出了门。'+out+'」':decline(d,h.me,i,invite))+'</p>'
+    actions=alternate+b('dismiss','回寝宫','btn main')
   }else if(phase==='met'){
-    const hint=invite?'脚步声到了门口。你起身迎她，宫人正好奉上新茶。':traces[d.people[i].last]||'她叫人搬了把椅子来。'
-    const greeting=invite?arrival[r.nature][rel<0?0:rel<30?1:2]:greet(r.nature,rel)
-    words=`<p class="narration">${hint}</p><p class="spoken">「${greeting}」</p>`
-    actions=`<div class="conversation">${calls.map((label,j)=>{
+    const [seat,greeting]=salutation(d,h.me,i,r.nature,invite,greet(r.nature,rel))
+    const q=question(h,d,i),labels=titles(me,peer)||calls
+    words='<p class="narration">'+seat+'</p><p class="spoken">「'+esc(greeting)+'」</p>'+
+      (q?'<p class="visitorTale">'+esc(q.line)+'</p>':'')
+    const special=q?'<div class="visitOptions">'+q.options.map(([label],k)=>b('storyVisit',esc(label),'choice',k)).join('')+'</div>':''
+    const ordinary='<div class="conversation">'+labels.map((label,j)=>{
       if(j===4&&rel>=0)return ''
       if(j===6&&!canPlot(d,h.me,'minor'))return b('talk','风声已紧','choice reproach',j,'disabled')
       const price=j===1?giftPrice(own):j===5?8:0
-      return b('talk',label+(price?' · '+price+'两':''),'choice'+(j===6?' reproach':''),j,me.silver<price?'disabled':'')
-    }).join('')}</div>${b('dismiss',invite?'送客':'告辞','link')}`
+      const fee=j===6?'<small>威望−'+rebukeCost(me,peer)+'</small>':price?' · '+price+'两':''
+      return b('talk',label+fee,'choice'+(j===6?' reproach':''),j,me.silver<price?'disabled':'')
+    }).join('')+'</div>'
+    actions=special+ordinary+b('dismiss',invite?'送客':'告辞','link')
   }else{
-    words=`<p class="spoken">「${esc(tr.quote)}」</p><p>${highlight(tr.result)}</p>`
-    actions=b('dismiss',invite?'送客':'回寝宫','btn main')
+    words=(tr.quote?'<p class="spoken">「'+esc(tr.quote)+'」</p>':'')+'<p>'+highlight(tr.result)+'</p>'
+    actions=alternate+b('dismiss',invite?'送客':'回寝宫','btn main')
   }
-  const portrait=home?'':`<div class="onstage"><img src="${esc(portraitOf(c,r))}" alt="${name}"></div>`
+  const portrait=home?'':'<div class="onstage"><img src="'+esc(portraitOf(c,r))+'" alt="'+name+'" fetchpriority="high"></div>'
   return {title:chapel,bg:scene(room===11&&(!home||invite)?9:room,t),layout:'call',html:
     `<div class="cast">${portrait}<span class="speaker">${r.rank} · ${name}</span></div>
     <section class="paper script audiencePaper">
       <div class="actTitle"><span>${tiers[tier(rel)]}　${rel}</span><b>${heading}</b></div>
-      <div class="scriptText"><p class="caller">${r.place}　${name}</p>${words}</div>
+      <div class="scriptText">${home?'<p class="caller">'+esc(r.place)+'　'+name+'</p>':''}${words}</div>
       <div class="${phase==='met'?'talking':'storyBar'}">${actions}</div>
     </section>`}
 }

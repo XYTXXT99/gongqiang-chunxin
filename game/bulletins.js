@@ -1,5 +1,5 @@
-import {report} from './retinue.js?v=1800'
-import {publicDeed} from './records.js?v=1800'
+import {report} from './retinue.js?v=2300'
+import {publicDeed} from './records.js?v=2300'
 // A pregnancy is public when the physician reports it. For the player this
 // follows the night dialogue. Other households finish that scene offstage.
 const tidings='有孕 · '

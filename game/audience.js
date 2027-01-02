@@ -1,38 +1,41 @@
 // taste 顺序为容貌、才艺、家世、礼仪、应变。style 为稳重、机敏、坦率、温厚、自信。
 // 台词不指定容貌、年龄或家世。after 的三种说法仅供在场者听见，不公开评分。
+// Each boundary gives the cumulative percentage of great selections filling
+// one through nine seats. Even a reserved emperor may occasionally keep ten.
+export const grandCount=(king,lot)=>1+king.quota.filter(end=>lot>=end).length
 export const kings = [
   {
-    name:'花心',
+    name:'花心',quota:[1,2,3,6,11,19,31,49,71],
     greeting:'把帘子卷高些。隔着这层纱，连眉眼都瞧不清。',
     taste:[2.1,1.1,.5,.6,1.1],style:[-1,2,1,0,2],many:1,
     after:['怎么一开口，倒拘束起来了？','嗯，朕瞧见了。','且慢。方才是谁唱的名？给朕再念一遍。']
   },
   {
-    name:'冷漠',
+    name:'冷漠',quota:[18,43,63,78,87,92,95,97,99],
     greeting:'家世册上都有，不必再念。问到什么，答什么就是。',
     taste:[.7,1.1,.4,1.5,1.9],style:[2,0,1,0,-2],many:-1,
     after:['够了。','知道了。','倒省了朕再问一句。']
   },
   {
-    name:'仁厚',
+    name:'仁厚',quota:[2,5,10,18,30,45,63,80,92],
     greeting:'在外头站了多久？去，给廊下候着的也送些茶水。',
     taste:[.9,.8,.7,1.3,1.2],style:[1,0,1,2,-1],many:.4,
     after:['罢了，想是等得乏了。','不必多礼了。','母后，您瞧，她方才还有些怕朕呢。']
   },
   {
-    name:'风雅',
+    name:'风雅',quota:[4,10,19,31,45,60,74,86,95],
     greeting:'今儿若再听一遍那支迎春曲，朕怕是也会弹了。',
     taste:[1.1,2.1,.5,.8,1.3],style:[0,2,0,-1,1],many:.1,
     after:['这倒是熟得很，朕都猜着下半截了。','嗯，也还齐整。','好。今儿总算听着些新鲜的了。']
   },
   {
-    name:'英锐',
+    name:'英锐',quota:[5,13,24,38,54,69,81,90,96],
     greeting:'站近些。自己拿得准的事，只管放开了说。',
     taste:[.8,1.3,.7,.6,2],style:[-1,1,2,0,2],many:-.1,
     after:['倒像是旁人教好了，来背给朕听的。','有胆子便好。','难得。满殿的人瞧着，她倒不怯。']
   },
   {
-    name:'持重',
+    name:'持重',quota:[9,23,39,57,72,83,91,96,99],
     greeting:'点名时把她父亲的差事也报来。礼数照着旧例，不必减。',
     householdGreeting:'籍贯也一并报来。礼数照着旧例，不必减。',
     taste:[.6,.8,1.9,1.9,.8],style:[2,-1,-1,1,0],many:-.45,
