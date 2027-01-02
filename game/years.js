@@ -1,12 +1,12 @@
-import {faithOf} from './promises.js?v=2700'
-import {lifeMorning,readLife,newLife} from './lives.js?v=2700'
-import {otherLetters,extraLetters,rootIds,followups,followupIds,threads as all,motives,promiseLine} from './late-letters.js?v=2700'
-export {lifeRetrospect} from './lives.js?v=2700'
-import {prestige} from './rank.js?v=2700'
-import {relation,familyHead} from './kin.js?v=2700'
-import {namedChild} from './lineage.js?v=2700'
-import {ranks} from './selection.js?v=2700'
-import {record,publicDeed,familyEcho} from './records.js?v=2700'
+import {faithOf} from './promises.js?v=2800'
+import {lifeMorning,readLife,newLife} from './lives.js?v=2800'
+import {otherLetters,extraLetters,rootIds,followups,followupIds,threads as all,motives,promiseLine} from './late-letters.js?v=2800'
+export {lifeRetrospect} from './lives.js?v=2800'
+import {prestige} from './rank.js?v=2800'
+import {relation,familyHead} from './kin.js?v=2800'
+import {namedChild} from './lineage.js?v=2800'
+import {ranks} from './selection.js?v=2800'
+import {record,publicDeed,familyEcho} from './records.js?v=2800'
 
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
 const turnOf=(h,year,r)=>r.i===h.me?year*36+3+((h.seed>>>year%24)+year*7)%15:

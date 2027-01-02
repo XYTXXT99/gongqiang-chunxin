@@ -1,11 +1,11 @@
-import {namedChild} from './lineage.js?v=2700'
-import {ranks} from './selection.js?v=2700'
-import {response} from './exchanges.js?v=2700'
-import {QUEEN,prestige} from './rank.js?v=2700'
-import {moveHeart} from './heart.js?v=2700'
-import {cold} from './retinue.js?v=2700'
-import {record,publicDeed} from './records.js?v=2700'
-import {relation} from './kin.js?v=2700'
+import {namedChild} from './lineage.js?v=2800'
+import {ranks} from './selection.js?v=2800'
+import {response} from './exchanges.js?v=2800'
+import {QUEEN,prestige} from './rank.js?v=2800'
+import {moveHeart} from './heart.js?v=2800'
+import {cold} from './retinue.js?v=2800'
+import {record,publicDeed} from './records.js?v=2800'
+import {relation} from './kin.js?v=2800'
 
 const int=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b
 const on=t=>(t+6)%36

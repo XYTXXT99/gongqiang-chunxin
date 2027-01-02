@@ -1,4 +1,4 @@
-@font-face{font-family:Chunxin;src:url(song.woff?v=2700) format("woff");font-display:swap;font-weight:400 900}
+@font-face{font-family:Chunxin;src:url(song.woff?v=2800) format("woff");font-display:swap;font-weight:400;font-style:normal}
 :root{
   --ink:#502d25;--accent:#8d3028;--muted:#84604e;--paper:#fff8ec;--shade:#f4e3ce;
   --light:#fff9ef;--gold:#b5824d;--line:#c0986e83;--tint:#b85f3112;--btnText:#fff0c6;
@@ -117,7 +117,7 @@ select option{color:var(--ink);background-color:var(--paper)}
 .footnote{color:var(--muted);text-align:center;font-size:.78em;margin-top:.38em}
 .tools{gap:.82em;flex-wrap:wrap;min-height:2.2em}
 .tools .marked{color:var(--accent)}
-.marked:before{content:"✓ ";font-family:serif}
+.marked:before{content:"✓ ";font-family:var(--font)}
 .gallery{display:grid;grid-template-columns:repeat(5,1fr);gap:.65em .48em}
 .tile{display:block;position:relative;aspect-ratio:2/3;overflow:hidden;border:1px solid var(--line);border-radius:40% 40% 4px 4px/22% 22% 4px 4px;background:linear-gradient(150deg,var(--shade),var(--light))}
 .tile img{width:100%;height:100%;object-fit:cover;display:block}
@@ -175,7 +175,7 @@ dialog::backdrop{background:#30191480;backdrop-filter:blur(5px);-webkit-backdrop
 .avatar img{width:165%;margin-left:-32%;margin-top:-5%}
 .userPic{display:grid;place-items:center;color:var(--gold)}
 .pages{justify-content:center;gap:clamp(3px,1.4vw,20px);border-top:1px solid var(--line);padding-top:min(1.4vh,12px)}
-.number{min-height:0;flex:none;width:min(9.3vw,2.3em);aspect-ratio:1;max-width:47px;font-family:Georgia,serif}
+.number{min-height:0;flex:none;width:min(9.3vw,2.3em);aspect-ratio:1;max-width:47px;font-family:var(--font)}
 .bankBar{justify-content:space-between;padding:0 .45em}
 .bankBar .link,.bankBar small{font-size:max(.74em,13px)}
 .prefs{display:grid;gap:.75em;font-size:min(1em,19px)}

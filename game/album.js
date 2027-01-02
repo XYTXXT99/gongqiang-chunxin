@@ -1,4 +1,4 @@
-import {cards} from './album-lines.js?v=2700'
+import {cards} from './album-lines.js?v=2800'
 export {cards}
 export const artURL=id=>'game/art/cg/'+String(id).padStart(3,'0')+'.webp'
 export const modes=['新画与大事','仅初见','每次展示','只收藏，不弹出']

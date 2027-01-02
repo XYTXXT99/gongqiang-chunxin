@@ -1,12 +1,12 @@
 // Offline resources are scoped to this game. Never touch saves or sibling sites.
-const BUILD = '2700'
+const BUILD = '2800'
 importScripts('./game/skins.js?v='+BUILD)
 const ROOT = self.registration.scope
 const PREFIX = 'gongqiang-chunxin:' + new URL(ROOT).pathname + ':'
 const CACHE = PREFIX + BUILD
 // Keep location and cast images that the player has actually seen across code releases.
 const GALLERY = PREFIX + 'gallery'
-const isGallery = url => url.startsWith(asset('game/art/faces/')) && /-\d{3}\.webp$/.test(url) || ['portraits','maps','scenes'].some(dir=>url.startsWith(asset('assets/'+dir+'/'))) ||
+const isGallery = url => url.startsWith(asset('game/art/P')) && /P(?:1[1-9]|[2-9][0-9])\.webp$/.test(url) || url.startsWith(asset('game/art/faces/')) && /-\d{3}\.webp$/.test(url) || ['portraits','maps','scenes'].some(dir=>url.startsWith(asset('assets/'+dir+'/'))) ||
   url.startsWith(asset('game/art/cg/')) && /\/\d{3}\.webp$/.test(url)
 const asset = path => new URL(path, ROOT).href
 const HOME = asset('./?v=' + BUILD)
@@ -17,7 +17,8 @@ const shell = [
     .map(name => asset('game/' + name + '?v=' + BUILD)),
   ...['maids','guards','eunuchs','emperors','dowagers','consorts'].flatMap(n=>[n,n+'-extra']).concat('physicians-extra').map(n=>asset('game/art/faces/'+n+'.webp')),
   ...['cg/previews.webp','cg/kin.webp','feast.webp','physician.webp','lake-hd.webp','hill-hd.webp','heirs-girls.webp','heirs-boys.webp','cover.webp','cover-tall.webp','brand.webp','room.webp','city.webp','garden.webp','app-180.png','app-192.png','app-512.png',
-    ...Array.from({length:10},(_,i)=>String(i+1).padStart(2,'0')).flatMap(n=>['P'+n+'.webp','t'+n+'.webp'])]
+    ...Array.from({length:10},(_,i)=>String(i+1).padStart(2,'0')).map(n=>'P'+n+'.webp'),
+    ...Array.from({length:50},(_,i)=>String(i+1).padStart(2,'0')).map(n=>'t'+n+'.webp')]
     .map(name => asset('game/art/' + name))
 ]
 

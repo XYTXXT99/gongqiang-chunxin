@@ -1,7 +1,7 @@
 // Docket numbers are monotone within each household. Neither the number nor
 // an entry written before successful inquiry identifies the unseen actor.
-import {prestige} from './rank.js?v=2700'
-import {namedChild} from './lineage.js?v=2700'
+import {prestige} from './rank.js?v=2800'
+import {namedChild} from './lineage.js?v=2800'
 
 const int=(n,lo,hi)=>Number.isInteger(n)&&n>=lo&&n<=hi
 const short=(v,n)=>typeof v==='string'&&v.length<=n

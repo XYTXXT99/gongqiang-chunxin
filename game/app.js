@@ -1,39 +1,39 @@
-import {createMusic,sceneMusic} from './music.js?v=2700'
-import {plainProse,polishRendered} from './prose.js?v=2700'
-import {mount,warmCast} from './portraits.js?v=2700'
-import {casePause} from './inquest.js?v=2700'
-import {bookView} from './chronicle-view.js?v=2700'
-import {chapter} from './chronicle.js?v=2700'
-import {preserve,copies,copyOf,discard} from './safekeeping.js?v=2700'
-import {familyHead} from './kin.js?v=2700'
-import {official} from './elders.js?v=2700'
-import {request as yearRequest} from './years.js?v=2700'
-import {namedChild} from './lineage.js?v=2700'
-import {birthdayView} from './birthday-view.js?v=2700'
-import {birthdayLabel} from './birthday.js?v=2700'
-import {candidates} from './weddings.js?v=2700'
-import {scenesFor} from './album-hooks.js?v=2700'
-import {readAlbum,mergeAlbum,exportAlbum,unreadAlbum,modes} from './album.js?v=2700'
-import {exhibit,openAlbum} from './album-view.js?v=2700'
-import {ministryView} from './ministry-view.js?v=2700'
-import {clanLabel} from './clans.js?v=2700'
-import {festivalStage,office,feast,entryFor,giftName,proposal} from './festival.js?v=2700'
-import {festivalBook,registry,guestRoll} from './festival-view.js?v=2700'
-import {staffStage} from './retinue.js?v=2700'
-import {rankBook} from './rank-view.js?v=2700'
-import {awaiting} from './rank.js?v=2700'
-import './skins.js?v=2700'
-import { listSaves, readSave, writeSave, resumeManual, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=2700'
-import { portraits, attributes, townOf, story, drawFamily, cost, base, two, picture, family,
-  nameOf, left, randomName, fresh, allocate, fillPoints, randomize, validName } from './character.js?v=2700'
-import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=2700'
-import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=2700'
-import { restoreGame, begin, act, costs, HOME, sceneDate, household } from './life.js?v=2700'
-import { drugs,plots,scenes } from './intrigue.js?v=2700'
-import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=2700'
-import { renderPalace, registerOf, visitor } from './palace.js?v=2700'
-import { parentOf } from './travel.js?v=2700'
-import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=2700'
+import {createMusic,sceneMusic} from './music.js?v=2800'
+import {plainProse,polishRendered} from './prose.js?v=2800'
+import {mount,warmCast} from './portraits.js?v=2800'
+import {casePause} from './inquest.js?v=2800'
+import {bookView} from './chronicle-view.js?v=2800'
+import {chapter} from './chronicle.js?v=2800'
+import {preserve,copies,copyOf,discard} from './safekeeping.js?v=2800'
+import {familyHead} from './kin.js?v=2800'
+import {official} from './elders.js?v=2800'
+import {request as yearRequest} from './years.js?v=2800'
+import {namedChild} from './lineage.js?v=2800'
+import {birthdayView} from './birthday-view.js?v=2800'
+import {birthdayLabel} from './birthday.js?v=2800'
+import {candidates} from './weddings.js?v=2800'
+import {scenesFor} from './album-hooks.js?v=2800'
+import {readAlbum,mergeAlbum,exportAlbum,unreadAlbum,modes} from './album.js?v=2800'
+import {exhibit,openAlbum} from './album-view.js?v=2800'
+import {ministryView} from './ministry-view.js?v=2800'
+import {clanLabel} from './clans.js?v=2800'
+import {festivalStage,office,feast,entryFor,giftName,proposal} from './festival.js?v=2800'
+import {festivalBook,registry,guestRoll} from './festival-view.js?v=2800'
+import {staffStage} from './retinue.js?v=2800'
+import {rankBook} from './rank-view.js?v=2800'
+import {awaiting} from './rank.js?v=2800'
+import './skins.js?v=2800'
+import { listSaves, readSave, writeSave, resumeManual, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=2800'
+import { portraits, playerFaceCount, attributes, townOf, story, drawFamily, cost, base, two, picture, family,
+  nameOf, left, randomName, fresh, allocate, fillPoints, randomize, validName } from './character.js?v=2800'
+import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=2800'
+import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=2800'
+import { restoreGame, begin, act, costs, HOME, sceneDate, household } from './life.js?v=2800'
+import { drugs,plots,scenes } from './intrigue.js?v=2800'
+import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=2800'
+import { renderPalace, registerOf, visitor } from './palace.js?v=2800'
+import { parentOf } from './travel.js?v=2800'
+import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=2800'
 
 const $ = s => document.querySelector(s)
 const root = document.documentElement, overlay=$('#overlay'), confirmBox=$('#confirm')
@@ -104,6 +104,10 @@ async function dropCopy(i){
 let autoRev=null, dirty=false, busy=false, photoMemory=null
 const categories=['天资','才艺','交际','处世']
 let group=0
+const facePageSize=10
+let facePage=0
+const facePageCount=Math.ceil(playerFaceCount/facePageSize)
+const currentFacePage=()=>Math.floor((c.face-1)/facePageSize)
 const tabs=['家世','立绘','属性','特质']
 const button=(action,txt,cls='',v='',other='')=>
   `<button class="${cls}" data-do="${action}" data-v="${v}" ${other}>${txt}</button>`
@@ -209,6 +213,7 @@ async function home(){
   $('#editor').hidden=true
   $('#home').hidden=false
   $('#portrait').removeAttribute('src')
+  delete $('#portrait').dataset.figure
   $('#content').replaceChildren()
   await refreshHome()
   if(updateStatus().startsWith('发现新版')) checkUpdates(false)
@@ -232,6 +237,7 @@ function present(data){
   lastPicture=-1
   flagPictures(unreadAlbum())
   group=0
+  facePage=currentFacePage()
   photoMemory=c.custom
   $('#home').hidden=true
   $('#editor').hidden=false
@@ -249,7 +255,18 @@ async function start(){
 function refreshFigure(){
   const src=picture(c)
   const pic=$('#portrait')
-  if(pic.getAttribute('src')!==src) pic.setAttribute('src',src)
+  if(pic.dataset.figure!==src){
+    pic.dataset.figure=src
+    if(c.custom)pic.src=src
+    else {
+      // Keep a lightweight preview visible while a newly selected full image loads.
+      pic.src=picture(c,true)
+      const art=new Image()
+      art.decoding='async';art.fetchPriority='high'
+      art.onload=()=>{if(pic.dataset.figure===src&&c)pic.src=src}
+      art.src=src
+    }
+  }
   pic.classList.toggle('custom',!!c.custom)
   $('#bioName').textContent=nameOf(c)
   $('#bioFamily').textContent=family(c)+' · '+c.age+' 岁'
@@ -305,6 +322,7 @@ function changed(keep=true){
 }
 function tab(n) {
   c.tab=n
+  if(n===1)facePage=currentFacePage()
   changed(false)
 }
 function identity(){
@@ -341,10 +359,15 @@ function faces(){
   return `<div class="faces">
     <div class="tools">${button('lock',c.locked?'已锁定立绘':'锁定立绘','link '+(c.locked?'marked':''),'','aria-pressed="'+c.locked+'"')}
       <div class="spacer"></div>${button('upload','导入图片','link')}</div>
-    <div class="gallery">${portraits.map((s,i)=>{
+    <div class="gallery">${portraits.slice(facePage*facePageSize,(facePage+1)*facePageSize).map((s,j)=>{
+      const i=facePage*facePageSize+j
       const chosen=!c.custom && c.face===i+1
-      return button('face',`<img alt="${s}" src="${picture({face:i+1},true)}"><span>P${two(i+1)}</span>`,'tile'+(chosen?' picked':''),i+1,'aria-pressed="'+chosen+'"')
+      return button('face',`<img alt="${s}" src="${picture({face:i+1},true)}" loading="lazy" decoding="async"><span>P${two(i+1)}</span>`,'tile'+(chosen?' picked':''),i+1,'aria-pressed="'+chosen+'"')
     }).join('')}</div>
+    <nav class="portraitPages" aria-label="立绘分页">
+      ${button('facePage','上一页','link',facePage-1,facePage===0?'disabled':'')}
+      <span>${facePage+1} / ${facePageCount} 页 · 共 ${playerFaceCount} 张</span>
+      ${button('facePage','下一页','link',facePage+1,facePage===facePageCount-1?'disabled':'')}</nav>
     <div class="tools">${photoMemory?button('localPic','我的小像','link '+(c.custom?'marked':'')):''}
       <small>锁定后，随机人物保留当前立绘。</small></div>
     </div>`
@@ -373,8 +396,8 @@ function talents(){
   return `<div class="talents">
     <div class="tools">${points()}<div class="spacer"></div><small>每项 ${cost} 点　特质 ${ordinaryCount(c)} / ${traitLimit}</small></div>
     <div class="groups">${[...categories,'已选 '+c.traits.length].map((label,i)=>radio('group',i,label,i===group)).join('')}</div>
-    ${group===4?`<div class="giftCount">自选 ${c.traits.length}　·　${familyTrait(c)?.name||"出身 0"}　·　隐性 ${c.hidden.length}</div>`:""}
-    <div class="traits">${options.map(t=>radio('trait',t.i,`<b>${t.name}</b><small>${t.detail}</small>`,selected(t.i))).join('')}
+    ${group===4?`<div class="giftCount" data-no-polish>自选 ${c.traits.length}　·　${familyTrait(c)?.name||"出身 0"}　·　隐性 ${c.hidden.length}</div>`:""}
+    <div class="traits">${options.map(t=>radio('trait',t.i,`<b data-no-polish>${t.name}</b><small>${t.detail}</small>`,selected(t.i))).join('')}
     ${!options.length?'<p class="blank">暂无自选特质</p>':''}</div>
     <div class="footnote">出身和隐藏特质也会占用特质名额。再点一次已选项即可返还点数。</div>
   </div>`
@@ -385,7 +408,7 @@ function review(){
   return `<div class="review"><div class="scriptName">${escape(c.name)}</div>
   <p>${c.age} 岁 · ${birthdayLabel(c.birthday)} · ${family(c)}</p><div class="ornament"></div>
   <div class="summaryStats">${attributes.map((s,i)=>`<span>${s} <b>${values[i]}</b></span>`).join('')}</div>
-  <p class="chosenLine">${names.length?names.join(' · '):'未选特质'}</p>
+  <p class="chosenLine" data-no-polish>${names.length?names.join(' · '):'未选特质'}</p>
   <small>属性已计入特质　·　余 ${left(c)} 点${familyTrait(c)?'　·　'+familyTrait(c).name:''}</small>
   <blockquote>掌事姑姑合上册子。「下一位，该你了。」</blockquote>
   <small>入殿后便不能改动名册了。</small></div>`
@@ -486,7 +509,7 @@ async function loadSlot(slot,rev){
   }
   const data=restoreGame(entry.data)
   if(slot && (autoRev||c) && !(await ask('读取存档','读取「'+nameOf(data)+'」将替换当前自动进度，所有手动档不变。','读取'))) return
-  if(c && !await flush())return note('自动档未能保存，已保留当前进度。请先保存到空档位位，再返回首页读取。',true)
+  if(c && !await flush())return note('自动档未能保存，已保留当前进度。请先保存到空档位，再返回首页读取。',true)
   const previous=autoRev
   if(slot){
     try{
@@ -600,7 +623,7 @@ async function importFile(file){
       throw new Error(entryName(slot)+'的自选画像无法读取，未导入任何存档。')
     }finally{img.removeAttribute('src')}
   }
-  if(c && !await flush())return note('自动档未能保存，导入已暂停。请先保存到空档位位。',true)
+  if(c && !await flush())return note('自动档未能保存，导入已暂停。请先保存到空档位。',true)
   const existing=await listSaves()
   const count=list.filter(e=>existing.some(p=>p.slot===e.slot)).length
   $('#notice').hidden=true
@@ -781,7 +804,7 @@ function openRegistry(){
   const {body,foot}=registry(household(c),c.life)
   modal('feasts','尚衣局 · 节礼名帖',body,foot)
 }
-function chooseFace(n){c.face=n;c.custom=null;changed()}
+function chooseFace(n){if(!Number.isInteger(n)||n<1||n>playerFaceCount)return;c.face=n;c.custom=null;facePage=currentFacePage();changed()}
 function chronicles(n=0){
   modal('times','流年册',bookView(household(c),c.life,n))
   $('#windowContent').scrollTop=0
@@ -888,11 +911,11 @@ const actions={
   name:()=>{c.name=randomName();changed()},
   random:async()=>{
     if(!await ask('随机人物','重新抽取姓名、年龄、出身、属性与特质。'+(c.locked?'已锁定当前立绘。':'立绘也会随机更换。'),'随机'))return
-    randomize(c);changed()
+    randomize(c);facePage=currentFacePage();changed()
   },
   reroll,group:n=>{group=n;showEditor(false)},
-  pictures:()=>tab(1),face:chooseFace,prev:()=>chooseFace((c.face+8)%10+1),next:()=>chooseFace(c.face%10+1),
-  zoom:()=>{modal('zoom',c.custom?'自选小像':portraits[c.face-1],'<img id="full" alt="完整立绘">');$('#full').src=picture(c)},
+  pictures:()=>tab(1),face:chooseFace,facePage:n=>{if(Number.isInteger(n)&&n>=0&&n<facePageCount){facePage=n;showEditor(false)}},prev:()=>chooseFace((c.face+playerFaceCount-2)%playerFaceCount+1),next:()=>chooseFace(c.face%playerFaceCount+1),
+  zoom:()=>{modal('zoom',c.custom?'自选小像':portraits[c.face-1],'<img id="full" alt="完整立绘">');$('#full').onerror=()=>{const img=$('#full');if(img&&!c.custom&&img.getAttribute('src')!==picture(c,true))img.src=picture(c,true)};$('#full').src=picture(c)},
   lock:()=>{c.locked=!c.locked;changed()},
   upload:()=>$('#upload').click(),localPic:()=>{c.custom=photoMemory;changed()},
   topUp:()=>{fillPoints(c);tab(2)},

@@ -1,6 +1,6 @@
-import {polishRendered} from './prose.js?v=2700'
-import {cards,artURL,collect,readAlbum,pendingAlbum,viewed} from './album.js?v=2700'
-import {calendar} from './life.js?v=2700'
+import {polishRendered} from './prose.js?v=2800'
+import {cards,artURL,collect,readAlbum,pendingAlbum,viewed} from './album.js?v=2800'
+import {calendar} from './life.js?v=2800'
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const number=id=>String(id).padStart(3,'0')

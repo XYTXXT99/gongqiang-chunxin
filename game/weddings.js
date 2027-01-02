@@ -1,6 +1,6 @@
-import {title,namedChild} from './lineage.js?v=2700'
-import {personDay,ageAt} from './kin.js?v=2700'
-import {record,publicDeed,familyEcho} from './records.js?v=2700'
+import {title,namedChild} from './lineage.js?v=2800'
+import {personDay,ageAt} from './kin.js?v=2800'
+import {record,publicDeed,familyEcho} from './records.js?v=2800'
 
 const year=36,adult=18*year
 const eligible=(d,k)=>!!k?.destiny&&d.turn-k.born>=adult
