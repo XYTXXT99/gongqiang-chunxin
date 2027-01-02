@@ -16,7 +16,7 @@ import {buildStaff,restoreStaff,staffStage,staffSceneAction,staffMorning,cold} f
 import {buildService,restoreService,npcService} from './service.js?v=3100'
 import {workAtHome,npcMaid} from './maid.js?v=3100'
 import {startRank,restoreRank,restoreWrits,residence,payScale,prestige,reviewRanks,atDesk,awaiting,accept,initiative,npcTask,task} from './rank.js?v=3100'
-import {record} from './records.js?v=3100'
+import {record,restorePublicInjuries} from './records.js?v=3102'
 import {pregnancyNews} from './bulletins.js?v=3100'
 import {nurseryAct,promptChild,nurseryMorning,npcParent,restoreBook,mendHousehold,offerOpen} from './heirs.js?v=3100'
 import {roll,attributes} from './character.js?v=3100'
@@ -30,7 +30,7 @@ import {newWalks,restoreWalks,drawStory,rememberStory} from './echoes.js?v=3100'
 import {places} from './outings.js?v=3100'
 
 import {initialHeart,restoreHeart,restoreRoyal,royalMorning,npcMail,tryGarden,royalAct,moveHeart} from './heart.js?v=3100'
-import {initialMonth,restoreMonth,initialPlots,confined,schemeAction,duskActor,duskPlot,restorePlots,restoreScheme,dangerActive,clearExpiredPeril,npcRespondToPeril} from './intrigue.js?v=3100'
+import {initialMonth,restoreMonth,initialPlots,confined,schemeAction,duskActor,duskPlot,restorePlots,restoreScheme,dangerActive,clearExpiredPeril,npcRespondToPeril} from './intrigue.js?v=3102'
 
 const pick=a=>a[roll(a.length)]
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi))
@@ -864,6 +864,7 @@ export function restoreGame(raw){
   restoreBook(h,c.life,d)
   c.life.staff=d.v<8?buildStaff(h,c.life,buildService):restoreStaff(h,c.life,d.staff,restoreService)
   restoreCourt(h,c.life,d)
+  restorePublicInjuries(h,c.life)
   weddingBranches(h,c.life)
   restoreSuccession(h,c.life,d)
   if(c.life.night&&[d.night.first,d.night.rival,d.night.target].some(i=>i>=0&&(people[i].dead||people[i].banUntil>d.turn)))invalid()

@@ -29,12 +29,12 @@ import { portraits, playerFaceCount, attributes, townOf, story, drawFamily, cost
   nameOf, left, randomName, fresh, allocate, fillPoints, randomize, validName } from './character.js?v=3100'
 import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=3100'
 import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=3100'
-import { restoreGame, begin, act, costs, HOME, sceneDate, household } from './life.js?v=3100'
+import { restoreGame, begin, act, costs, HOME, sceneDate, household } from './life.js?v=3102'
 import { drugs,plots,scenes } from './intrigue.js?v=3100'
 import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=3100'
 import { renderPalace, registerOf, visitor } from './palace.js?v=3100'
 import { parentOf } from './travel.js?v=3100'
-import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=3101'
+import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=3102'
 
 const $ = s => document.querySelector(s)
 const root = document.documentElement, overlay=$('#overlay'), confirmBox=$('#confirm')

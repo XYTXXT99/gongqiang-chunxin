@@ -9,7 +9,7 @@ import {condition} from './lantern.js?v=3100'
 import {defenses,judge,recentOffenses} from './judgment.js?v=3100'
 import {householdStaff,report,cold} from './retinue.js?v=3100'
 import {serviceList} from './service.js?v=3100'
-import {publicDeed,familyEcho} from './records.js?v=3100'
+import {publicDeed,familyEcho,publicInjury} from './records.js?v=3102'
 import {relation} from './kin.js?v=3100'
 
 // IDs and inventory slots are persistent. Only append new entries.
@@ -321,17 +321,20 @@ function consequence(h,d,s,i){
   }
   if(s.drug===0){
     const delta=alter(b,'energy',-38)
+    publicInjury(h,d,j,0)
     return mine?'你一整日恹恹的。精力 '+delta+'。':name+'称病，连晚膳也没动。'
   }
   if(s.drug===1){
     const before=fineOf(v.p,b.gains)[1]
     b.gains[1]=Math.max(-999,b.gains[1]-160)
+    publicInjury(h,d,j,1)
     return mine?'你对镜看了许久，默默将镜子合上。容貌 '+signed(fineOf(v.p,b.gains)[1]-before)+'。':
       name+'的脸落了疤，现在出来总戴着面纱。'
   }
   if(s.drug===2){
     b.confirmed=-1
     b.recoverUntil=d.turn+3
+    publicInjury(h,d,j,2)
     return (mine?'你':name)+'没能保住这一胎，需要休养三旬。'
   }
   b.dead=true;b.confirmed=-1;b.recoverUntil=0;b.at=-1
@@ -370,6 +373,7 @@ function settle(h,d,k,record,choice){
   const out=judge(h,d,k,choice)
   if(out.verdict==='punish'){
     publicDeed(d,k.actor,out.notice)
+    if(k.kind==='poison')publicDeed(d,k.target,'内廷查明，'+publicCharge(h,k)+'。御前已降旨责罚。')
     familyEcho(d,k.actor,-6,12,'奉旨受罚')
   }
   const closure=afterJudgment(h,d,k,out,record)
