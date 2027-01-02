@@ -1,5 +1,5 @@
 // Offline resources are scoped to this game. Never touch saves or sibling sites.
-const BUILD = '2400'
+const BUILD = '2500'
 importScripts('./game/skins.js?v='+BUILD)
 const ROOT = self.registration.scope
 const PREFIX = 'gongqiang-chunxin:' + new URL(ROOT).pathname + ':'

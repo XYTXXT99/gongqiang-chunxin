@@ -1,5 +1,5 @@
-import {faithOf} from './promises.js?v=2400'
-import {relation} from './kin.js?v=2400'
+import {faithOf} from './promises.js?v=2500'
+import {relation} from './kin.js?v=2500'
 
 // 说话人是受访者。行按情谊由低到高排列，列依次为见面、清谈、赠礼、切磋、讥讽、赔礼。
 export const natures=['娴静','伶俐','直爽','温柔','明艳']
@@ -77,12 +77,42 @@ const actions=['chat','gift','art','snub','mend']
 function row(natureIdx,value){
   return (lines[natureIdx]||lines[0])[tier(value)]
 }
-export function greet(natureIdx,value){
-  return row(natureIdx,value)[0]
+// Everyday speech uses a deterministic variation, not a fresh roll every
+// time the screen is opened. Nature is audible without spelling out a score.
+const ordinary=[
+  [ // 娴静
+    ['进来吧，话说完我还要抄几页书。','这话我听到了，容我想想。','东西搁在桌上就好。','只比这一回吧。','你若是来寻不痛快的，还是请回。','先坐一会儿，今日不必谈这个。'],
+    ['你来得巧，我刚收了笔。','嗯，这倒同我想的有些不同。','劳你特意走一趟。','从这一段开始，好么？','我不太喜欢这句话。','说开了就好。'],
+    ['茶还是从前那一种，你自己倒。','先让我把这一句听完。','这个我用得上，你倒记得。','这几日我正练这里，来看看。','你我之间也要有分寸。','我也该同你赔个不是。']],
+  [ // 伶俐
+    ['有事便说，别叫人等在外头。','你只讲了一半吧？','礼我收了，人情先不算。','输赢得当面认。','你这话倒敢拿来见我。','等这件事过去再说。'],
+    ['正愁没有人陪我说会儿话。','慢着，你说的那个人是住哪一宫的？','我可得想想怎么回礼。','我先来，你不许偷看。','这又是哪来的说法？','原来还有这么一节。'],
+    ['别拘着，先说今日碰见什么了。','你听我把后半句讲完，一准要笑。','下回不许为这点东西费钱。','先认输的请吃糕。','说好的，有话当面讲。','好了好了，茶都要凉了。']],
+  [ // 直爽
+    ['今日不方便长谈。','这事儿我不赞成。','礼数到了就够了。','来吧，别叫我白候半天。','当面说总比背后说强。','我还没消气。'],
+    ['坐，刚送来些点心。','你这样想，我倒没料到。','谢了！下次我也带点东西来。','我先试一回，做得不好你直说。','这个玩笑有点过了。','行，那件事不再提了。'],
+    ['你再来晚些，我就亲自去找你了。','有事便讲，别老是先问我高不高兴。','都给我了，你给自己留了没有？','回回让着我有什么意思，再来。','你要是真恼了，就直说。','算我也有错，咱们过去吧。']],
+  [ // 温柔
+    ['我今日有些累，只能陪你坐一阵。','这件事先别再说了，好不好？','心意收下，往后不用破费。','今日恐怕不能陪你尽兴。','你这样讲，我听着有些难受。','容我缓一缓。'],
+    ['风大，往里来坐。','原来你是这样想的。','多谢你，正好能用。','你教我第一段，剩下的我试试。','这话换别人说还好些。','你能来已经很好。'],
+    ['这儿有你常坐的地方，快来。','先别着急，慢慢说。','你连我随口提过的事也记得呀。','累了就歇歇，我们还有时间。','我是真把你当自己人才这样说。','往后不用把难处都憋着。']],
+  [ // 明艳
+    ['我还有客，你若有事就快说。','那些话你留给爱听的人吧。','交给宫人便是。','既要比，就别怨我不相让。','你倒是有空管我。','你今日说得好听，我先记下。'],
+    ['来看看我新换的屏风，可比原来好？','那倒有意思，后来怎样了？','嗯，这颜色我喜欢。','总算有人肯同我比一比了。','少拿我打趣。','这回我就不计较了。'],
+    ['你进来得正好，快替我评评这身衣裳。','怪不得你那日一见我就想笑。','下回换我送你，不许推辞。','输了也别急，还有下一回。','你明知道我在意这个。','今日说开了，明儿照常来。']]
+]
+function everyday(nature,value,column,ctx){
+  if(!ctx)return row(nature,value)[column]
+  const band=value< -9?0:value>=30?2:1
+  const salt=(Math.imul(ctx.turn+11,0x45d9f3b)^Math.imul(ctx.person+7,0x165667b1)^Math.imul(column+1,0x9e3779b1))>>>0
+  return salt%3===0?row(nature,value)[column]:(ordinary[nature]||ordinary[0])[band][column]
 }
-export function response(natureIdx,value,kind){
+export function greet(natureIdx,value,ctx){
+  return everyday(natureIdx,value,0,ctx)
+}
+export function response(natureIdx,value,kind,ctx){
   const i=actions.indexOf(kind)
-  return row(natureIdx,value)[i<0?1:1+i]
+  return everyday(natureIdx,value,i<0?1:1+i,ctx)
 }
 
 // 一次相逢只留一件小事。三个选项的收益次序随事件变化。

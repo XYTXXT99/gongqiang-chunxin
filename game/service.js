@@ -1,8 +1,8 @@
-import {ageAt,personDay} from './kin.js?v=2400'
-import {fineOf} from './traits.js?v=2400'
-import {prestige} from './rank.js?v=2400'
-import {record} from './records.js?v=2400'
-import {condition} from './lantern.js?v=2400'
+import {ageAt,personDay} from './kin.js?v=2500'
+import {fineOf} from './traits.js?v=2500'
+import {prestige} from './rank.js?v=2500'
+import {record} from './records.js?v=2500'
+import {condition} from './lantern.js?v=2500'
 
 // One regular contact at each office. Names, temperaments and faces are
 // drawn at appointment. Opening the roster and reading a save never reroll.

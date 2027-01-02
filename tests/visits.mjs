@@ -10,7 +10,7 @@ const {initialMonth}=await mod('intrigue')
 const {renderTravel}=await mod('travel')
 const {ladyView}=await mod('lady-view')
 const {usedCall,callCost,rankWeight,salutation,rebukeCost}=await mod('visits')
-const {question,taleCount,revisit}=await mod('visit-tales')
+const {question,taleCount,legacyTaleCount,revisit}=await mod('visit-tales')
 const copy=x=>JSON.parse(JSON.stringify(x))
 const reload=c=>{
   const v=restoreGame(copy(c))
@@ -172,7 +172,8 @@ for(const gap of [-1,0,1])for(let month=0;month<3;month++)for(let first=0;first<
   assert(!question(h,c.life,peer))
   assert.equal(c.life.chronicle.events.filter(e=>e.person===peer&&e.line.includes(q.title)).length,2)
 }
-assert.equal(topics.size,taleCount)
+assert.equal(topics.size,legacyTaleCount)
+assert(taleCount>legacyTaleCount)
 const broken=copy(base)
 self(broken).callKinds=[4]
 assert.throws(()=>restoreGame(broken))

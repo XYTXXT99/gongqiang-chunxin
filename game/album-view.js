@@ -1,5 +1,5 @@
-import {cards,artURL,collect,readAlbum,pendingAlbum,viewed} from './album.js?v=2400'
-import {calendar} from './life.js?v=2400'
+import {cards,artURL,collect,readAlbum,pendingAlbum,viewed} from './album.js?v=2500'
+import {calendar} from './life.js?v=2500'
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const number=id=>String(id).padStart(3,'0')

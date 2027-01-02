@@ -1,11 +1,11 @@
-import {title} from './lineage.js?v=2400'
-import {calendar} from './life.js?v=2400'
-import {highlight} from './journal.js?v=2400'
-import {ageLabel,identity,familyOf,offerOpen,moveBlock,careBlock,costsOfCare} from './heirs.js?v=2400'
-import {statNames,natures,subjects,likeness} from './upbringing.js?v=2400'
-import {childTale} from './heir-tales.js?v=2400'
-import {heirPortrait} from './heir-art.js?v=2400'
-import {debate,consultation,marriage} from './dynasty-view.js?v=2400'
+import {title} from './lineage.js?v=2500'
+import {calendar} from './life.js?v=2500'
+import {highlight} from './journal.js?v=2500'
+import {ageLabel,identity,familyOf,offerOpen,moveBlock,careBlock,costsOfCare} from './heirs.js?v=2500'
+import {statNames,natures,subjects,likeness} from './upbringing.js?v=2500'
+import {childTale} from './heir-tales.js?v=2500'
+import {heirPortrait} from './heir-art.js?v=2500'
+import {debate,consultation,marriage} from './dynasty-view.js?v=2500'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const btn=(a,label,n=0,cls='hBtn',reason='')=>'<button class="'+cls+'" data-do="heir'+a+'" data-v="'+n+'"'+

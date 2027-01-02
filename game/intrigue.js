@@ -1,16 +1,16 @@
 import {blankInquest,canPlot,usePlot,resetInquest,validateIndices,memory,repeatedTarget,
-  afterJudgment,baseline,collectLoss,gainGround,inquire,coldTrail,reply,setPledge,publishProof,sealFile} from './inquest.js?v=2400'
-import {answerEcho} from './casebook.js?v=2400'
-import {prestige,standing} from './rank.js?v=2400'
-import {moveHeart} from './heart.js?v=2400'
-import {roll} from './character.js?v=2400'
-import {fineOf} from './traits.js?v=2400'
-import {condition} from './lantern.js?v=2400'
-import {defenses,judge,recentOffenses} from './judgment.js?v=2400'
-import {householdStaff,report,cold} from './retinue.js?v=2400'
-import {serviceList} from './service.js?v=2400'
-import {publicDeed,familyEcho} from './records.js?v=2400'
-import {relation} from './kin.js?v=2400'
+  afterJudgment,baseline,collectLoss,gainGround,inquire,coldTrail,reply,setPledge,publishProof,sealFile} from './inquest.js?v=2500'
+import {answerEcho} from './casebook.js?v=2500'
+import {prestige,standing} from './rank.js?v=2500'
+import {moveHeart} from './heart.js?v=2500'
+import {roll} from './character.js?v=2500'
+import {fineOf} from './traits.js?v=2500'
+import {condition} from './lantern.js?v=2500'
+import {defenses,judge,recentOffenses} from './judgment.js?v=2500'
+import {householdStaff,report,cold} from './retinue.js?v=2500'
+import {serviceList} from './service.js?v=2500'
+import {publicDeed,familyEcho} from './records.js?v=2500'
+import {relation} from './kin.js?v=2500'
 
 // IDs and inventory slots are persistent. Only append new entries.
 export const plots=[

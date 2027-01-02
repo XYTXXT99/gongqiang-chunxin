@@ -1,27 +1,26 @@
-import {faithOf} from './promises.js?v=2400'
-import {lifeMorning,readLife,newLife} from './lives.js?v=2400'
-import {otherLetters,followups,threads as all,motives,promiseLine} from './late-letters.js?v=2400'
-export {lifeRetrospect} from './lives.js?v=2400'
-import {prestige} from './rank.js?v=2400'
-import {relation,familyHead} from './kin.js?v=2400'
-import {namedChild} from './lineage.js?v=2400'
-import {ranks} from './selection.js?v=2400'
-import {record,publicDeed,familyEcho} from './records.js?v=2400'
+import {faithOf} from './promises.js?v=2500'
+import {lifeMorning,readLife,newLife} from './lives.js?v=2500'
+import {otherLetters,extraLetters,rootIds,followups,followupIds,threads as all,motives,promiseLine} from './late-letters.js?v=2500'
+export {lifeRetrospect} from './lives.js?v=2500'
+import {prestige} from './rank.js?v=2500'
+import {relation,familyHead} from './kin.js?v=2500'
+import {namedChild} from './lineage.js?v=2500'
+import {ranks} from './selection.js?v=2500'
+import {record,publicDeed,familyEcho} from './records.js?v=2500'
 
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
 const turnOf=(h,year,r)=>r.i===h.me?year*36+3+((h.seed>>>year%24)+year*7)%15:
   year*36+1+((h.seed>>>r.index%19)+r.index*11+year*7)%23
-const singleCount=all.length-followups.length
 const thread=n=>all[n]
 const learned=(past,i)=>past.debts.find(a=>a[0]===i)
 // Search the helper's own dated receipts, not just the latest kindness of
 // each pair. A years-long sequel survives other exchanges in between.
-function nextLetter(d,i,j,taken){
+export function nextLetter(d,i,j,taken){
   const m=d.people[i].past
   function find(id,n,turn){
     if(id<0||d.turn-turn<36)return -1
     const index=followups.findIndex(([topic,choice,delay])=>topic===id&&choice===n&&d.turn-turn>=36*delay)
-    const answer=singleCount+index
+    const answer=followupIds[index]
     return index<0||m.read.includes(answer)||taken?.has(answer)?-1:answer
   }
   for(const [t,peer,id,n,,status] of m.papers){
@@ -33,6 +32,18 @@ function nextLetter(d,i,j,taken){
   const old=learned(d.people[j].past,i)
   return old?find(old[2],old[3],old[4]):-1
 }
+export function extraLetterEligible(h,d,r,j,id){
+  const extra=extraLetters[id-100]
+  if(!extra||d.people[j].dead)return false
+  const age=Math.floor((d.turn-r.joined)/36)
+  const sender=d.people[j],senderAge=Math.floor((d.turn-(h.rows[j].joined??0))/36)
+  if(age<extra.years||senderAge<extra.years)return false
+  if(extra.kind==='child'&&!d.children.some(k=>k.mother===j||k.guardian===j))return false
+  if(extra.kind==='office'&&sender.office<5)return false
+  if(extra.kind==='close'&&d.links[r.i][j]<30)return false
+  if(extra.kind==='family'&&!(d.court.clans[familyHead(d,j)]?.heat>=20))return false
+  return true
+}
 function subject(h,d,r,j){
   const m=d.people[r.i].past,age=Math.floor((d.turn-r.joined)/36)
   const era=Math.min(5,Math.floor(age/5)),year=Math.floor(d.turn/36)
@@ -42,11 +53,13 @@ function subject(h,d,r,j){
   // Reserve the later themes for residents with a shared history. Use the
   // recipient's own tenure. A newcomer in year 38 still has her first day.
   const candidates=[]
-  for(let id=0;id<singleCount;id++){
+  for(const id of rootIds){
     const chapter=id<36?Math.floor(id/6):-1
-    if(chapter>era||id>=36+otherLetters.length&&age<30)continue
+    const extra=id>=100?extraLetters[id-100]:null
+    if(extra){if(!extraLetterEligible(h,d,r,j,id))continue
+    }else if(chapter>era||id>=36+otherLetters.length&&age<30)continue
     const offset=m.read.indexOf(id)
-    const weight=chapter===era&&age<30?12:chapter===-1&&id>=36+otherLetters.length?14:chapter===-1?5:1
+    const weight=extra?14:chapter===era&&age<30?12:chapter===-1&&id>=36+otherLetters.length?14:chapter===-1?5:1
     const score=(offset>=0?-1000-offset*2:0)-(taken.has(id)?200:0)+weight+Math.random()*10
     candidates.push({id,score})
   }
@@ -176,7 +189,7 @@ function resolve(h,d,i,l){
   }
   const favor=broken?-2:old?(shelter?6:2):heard?[8,6,5,4,7][method]:[2,1,0,0,2][method]
   tie(d,i,j,favor)
-  const line=broken?'约定未能兑现。她遣人来取回了旧笺。':item[4+l.choice]+(old?'':heard?
+  const line=broken?'约定未能兑现。她遣人来取回了旧笺。':item[4+l.choice]+(old||l.id>=100&&heard?'':heard?
     ['她说，难得旁人肯花这份心思。','她将来信放进妆匣最上面一层。','她长舒一口气。','这回她再也不必猜了。','她说，这样一来，自己也敢开口了。'][method]:
     ['她特意道了谢，又问往后该怎么办。','她把回信读了又读，慢慢折了起来。','她道过谢，倒把原想说的话咽了回去。','她看过回信，轻轻叹了口气。','她捎来一句话，问还有没有别的法子。'][method])
   const worth=old?(shelter?1:3):[0,1,2,3,1][method]+(heard?1:0)

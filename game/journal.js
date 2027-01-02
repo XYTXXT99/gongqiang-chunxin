@@ -1,5 +1,5 @@
-import {calendar} from './life.js?v=2400'
-import {latestImportant} from './bulletins.js?v=2400'
+import {calendar} from './life.js?v=2500'
+import {latestImportant} from './bulletins.js?v=2500'
 
 const labels=['全部','日常','往来','耳闻','宫斗','御前','皇嗣','岁记','重要']
 const tabOrder=[0,8,1,2,3,4,5,6,7]

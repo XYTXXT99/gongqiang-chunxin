@@ -1,9 +1,9 @@
-import {familyHead} from './kin.js?v=2400'
-import {ranks} from './selection.js?v=2400'
-import {namedChild} from './lineage.js?v=2400'
-import {promiseLine,threads} from './late-letters.js?v=2400'
-import {record,publicDeed} from './records.js?v=2400'
-import {faithOf} from './promises.js?v=2400'
+import {familyHead} from './kin.js?v=2500'
+import {ranks} from './selection.js?v=2500'
+import {namedChild} from './lineage.js?v=2500'
+import {promiseLine,threads} from './late-letters.js?v=2500'
+import {record,publicDeed} from './records.js?v=2500'
+import {faithOf} from './promises.js?v=2500'
 
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b
 const year=t=>Math.floor((t+6)/36)+1
