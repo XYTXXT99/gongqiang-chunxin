@@ -53,7 +53,7 @@ function imperial(d,before,action,me,add){
     p.visits>0&&p.visits%4!==1&&!condition(d,p).pregnant){
     add(11+Math.min(5,night.bond<0?tierOf(d,me):night.bond))
   }
-  if(action==='showArt'&&before.night?.stage==='art'&&night.stage==='result')add(5+night.art)
+  if(action==='showArt'&&!night.episode&&before.night?.stage==='art'&&night.stage==='result')add(5+night.art)
   // Conception is already rolled after the performance, but the player has
   // not yet heard the physician's news at that point.
   if(action==='pulse'&&before.night?.stage==='result'&&night.stage==='pulse')add(37)

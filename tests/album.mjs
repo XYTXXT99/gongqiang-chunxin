@@ -56,6 +56,8 @@ simulate('next',38,{night:welcome,people:people({visits:1,confirmed:0})})
 // Even with conception already rolled, only the diagnosis may reveal it.
 simulate('showArt',5,{night:{...welcome,stage:'result',art:0},people:people({confirmed:0})},
   {night:{...welcome,stage:'art'}},0)
+// Episode branch numbers are not talent indices and must not award unrelated CGs.
+simulate('showArt',[],{night:{...welcome,stage:'result',art:0,episode:{id:0}}},{night:{...welcome,stage:'art',episode:{id:0}}},0)
 for(let i=0;i<8;i++){
   const c=structuredClone(base)
   c.life.night={...welcome,bond:i};c.life.ap=0
