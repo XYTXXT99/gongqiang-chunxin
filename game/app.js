@@ -34,7 +34,7 @@ import { drugs,plots,scenes } from './intrigue.js?v=3100'
 import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=3100'
 import { renderPalace, registerOf, visitor } from './palace.js?v=3100'
 import { parentOf } from './travel.js?v=3100'
-import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=3100'
+import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=3101'
 
 const $ = s => document.querySelector(s)
 const root = document.documentElement, overlay=$('#overlay'), confirmBox=$('#confirm')

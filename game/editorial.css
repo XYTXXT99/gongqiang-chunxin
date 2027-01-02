@@ -203,3 +203,17 @@ body :is(.scriptText,.journalEntry,.giftsPage,.rankBook,.leaf){line-height:1.7}
 .nightFeedback summary{cursor:pointer;color:var(--accent);margin:.3em 0;min-height:26px;line-height:1.5}.nightFeedback details p{font-size:.88em;color:var(--muted)}
 
 .imperialChild{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:.4em .65em;border-top:1px solid var(--line);align-items:baseline}.imperialChild>*{min-width:0;overflow-wrap:anywhere}.imperialChild small{font-size:.86em;color:var(--muted);line-height:1.45}@media(max-width:420px) and (orientation:portrait){.imperialChild{grid-template-columns:minmax(0,1fr);gap:.15em}}
+
+/* 0.31.1: keep the royal audience label and its full cost inside its frame.
+   The large skin button uses a fixed aspect ratio by default; this action is
+   a long label, so its width and height must follow the real text. */
+.btn[data-do="royalVisit"]{
+ width:max-content;max-width:100%;min-width:min(9em,100%);
+ height:auto;min-height:2.65em;aspect-ratio:auto;
+ padding:.52em 1.08em .56em;box-sizing:border-box;
+ white-space:normal;overflow-wrap:anywhere;word-break:normal;
+ text-align:center;line-height:1.32;letter-spacing:.015em;
+}
+@media(orientation:landscape) and (max-height:480px){
+ .btn[data-do="royalVisit"]{max-width:100%;padding:.43em .88em .46em;min-height:2.45em;font-size:.91em}
+}
