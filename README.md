@@ -1,6 +1,6 @@
 # 宫墙春信 · 0.26.0
 
-[进入正式网页](https://xytxxt99.github.io/gongqiang-chunxin/)　·　[更新与回归测试](测试说明.md)
+[进入正式网页](https://xytxxt99.github.io/gongqiang-chunxin/)　·　[更新与回归测试](测试说明.md)　·　[立绘资源总目录（PNG）](assets/portraits/README.md)
 
 继续旧局时，请从原来的浏览器或主屏幕图标进入。若仍显示旧版，可在「设置」里先导出备份，再点「检查更新」。请保留原始备份，避免清除站点数据。
 
