@@ -1,6 +1,6 @@
 // Local court encounters: disagreements have distinct consequences rather than
 // a universal "correct" answer. The player can choose discretion or involvement.
-import {incident} from './place-stories-01.js?v=3000'
+import {incident} from './place-stories-01.js?v=3100'
 export const placeStories02=[
 incident(0,'any','雨才停，你从池边经过，听见两个宫女压着嗓子争吵。一个坚持主子送来的花笺是邀你赏花，另一个却说落款并非你，送错了地方。她们见你过来，把那张纸迭了起来。你只看清了一句：午后见，不必带人。',
  [['让她们核实收信人，不追问信上的内容','拿信的宫女松了口气，跑去找当差的同伴。原来主人确实另外约了人，你没有白白赴约。',{stat:4}],'几日后，那名宫女来向你道谢。她方才得知，当初有人故意告诉她收信人是你。她怕再受骗，却不知该查到哪一步。',['让她以后核对收信人即可','宫女不再四处打听是谁捣乱，传话时变得更加仔细。',{energy:3}],['建议她把实际经过报给掌事','掌事核实了那天值班的人员，重新说明传信规矩，没有拿捕风捉影的话定罪。',{prestige:1,stat:4}]],

@@ -1,12 +1,13 @@
-import {pregnancyInfo} from './lantern.js?v=3000'
-import {romanticMoment,afterOptions} from './romance-night.js?v=3000'
-import {serviceList} from './service.js?v=3000'
-import {portraitOf} from './palace.js?v=3000'
-import {fineOf} from './traits.js?v=3000'
-import {highlight} from './journal.js?v=3000'
-import {evenings,waiting,waitingWords,partingNotes,gladTidings,besideYou} from './lantern-lines.js?v=3000'
-import {greetingOf,arts,condition,dateOf,audience,questionOf,nightReply,nightFeedback,nightReason} from './lantern.js?v=3000'
-import {tierOf} from './heart.js?v=3000'
+import {question,branchOf,outcome} from './royal-episodes.js?v=3100'
+import {pregnancyInfo} from './lantern.js?v=3100'
+import {romanticMoment,afterOptions} from './romance-night.js?v=3100'
+import {serviceList} from './service.js?v=3100'
+import {portraitOf} from './palace.js?v=3100'
+import {fineOf} from './traits.js?v=3100'
+import {highlight} from './journal.js?v=3100'
+import {evenings,waiting,waitingWords,partingNotes,gladTidings,besideYou} from './lantern-lines.js?v=3100'
+import {greetingOf,arts,condition,dateOf,audience,questionOf,nightReply,nightFeedback,nightReason} from './lantern.js?v=3100'
+import {tierOf} from './heart.js?v=3100'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const three=n=>String(n).padStart(3,'0')
@@ -124,6 +125,21 @@ export function nightView(c,h,t){
     if(level<4)messenger()
     text=(caught||n.rival===h.me?interruption(h,n):narration(esc(mood.echo)))+narration(waiting[level])+speech(waitingWords[level])
     controls=choices('welcome',greetingOf(level))
+  }else if(n.episode&&['talk','art','result'].includes(n.stage)){
+    const q=question(n.episode)
+    act=q.title
+    if(n.stage==='talk'){
+      text=narration(esc(q.ask))
+      controls=choices('talkNight',q.options.map(o=>esc(o.text)))
+    }else if(n.stage==='art'){
+      const b=branchOf(n.episode,n.answer)
+      text=narration(esc(b.reply))+narration(esc(b.next))
+      controls=choices('showArt',b.ends.map(o=>esc(o.label)))
+    }else{
+      const o=outcome(n.episode,n.answer,n.art)
+      text=narration(esc(o.text))+'<div class="nightScore"><span>'+highlight('威望 '+mark(n.delta))+' · '+p.honor+'</span><span>'+highlight('皇帝好感 '+mark(n.heartDelta))+' · '+p.affection+'</span></div><details class="nightFeedback"><summary>查看本次选择与数值变化</summary><p>'+esc(nightFeedback(n))+'</p></details>'
+      controls=bar(btn(p.confirmed===dateOf(d)?'pulse':'rise',n.companion?'送驾':p.confirmed===dateOf(d)?'数日后':'天亮，继续'))
+    }
   }else if(n.stage==='talk'){
     act=nightNames[level]
     const q=questionOf(h,d)

@@ -201,3 +201,5 @@ body :is(.scriptText,.journalEntry,.giftsPage,.rankBook,.leaf){line-height:1.7}
 .heartHistory b{font-weight:400}.heartHistory p{margin:.2em 0;font-size:.9em;color:var(--muted)}
 
 .nightFeedback summary{cursor:pointer;color:var(--accent);margin:.3em 0;min-height:26px;line-height:1.5}.nightFeedback details p{font-size:.88em;color:var(--muted)}
+
+.imperialChild{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:.4em .65em;border-top:1px solid var(--line);align-items:baseline}.imperialChild>*{min-width:0;overflow-wrap:anywhere}.imperialChild small{font-size:.86em;color:var(--muted);line-height:1.45}@media(max-width:420px) and (orientation:portrait){.imperialChild{grid-template-columns:minmax(0,1fr);gap:.15em}}

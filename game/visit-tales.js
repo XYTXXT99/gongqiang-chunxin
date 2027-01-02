@@ -1,5 +1,5 @@
-import {visitStories02} from './visit-stories-02.js?v=3000'
-import {visitStories01} from './visit-stories-01.js?v=3000'
+import {visitStories02} from './visit-stories-02.js?v=3100'
+import {visitStories01} from './visit-stories-01.js?v=3100'
 // Append-only. A conversation is optional. Both a first choice and its
 // return are an alternative to the ordinary, already-paid interaction.
 const thread=(title,line,first,second,replies)=>({title,line,options:[first,second],replies})

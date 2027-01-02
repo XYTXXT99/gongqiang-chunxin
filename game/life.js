@@ -1,36 +1,36 @@
-import {usedCall,spendCall,callCost,callUsed,readCallKinds,rankWeight,audienceResult,rebukeCost,titles} from './visits.js?v=3000'
-import {restoreTale,decideVisit,availableMemory,recallVisit} from './visit-tales.js?v=3000'
-import {openYears,readYears,decide,takeNotes,canFinish,dueAt} from './chronicle.js?v=3000'
-import {casePause,caseMorning,canPlot,usePlot,npcInquiry} from './inquest.js?v=3000'
-import {faithOf} from './promises.js?v=3000'
-import {attendMother} from './mandates.js?v=3000'
-import {turnFavor,petitionSeat,npcRecommend} from './rank.js?v=3000'
-import {hasBirthday,birthdayAct,birthdayEnd,birthdayMorning,startBirthdays,restoreBirthdays} from './birthday.js?v=3000'
-import {kinBond,openingFamily,syncFamily} from './kin.js?v=3000'
-import {readAdmissions,appendAdmissions,intake} from './intake.js?v=3000'
-import {newSuccession,successionMorning,npcCounsel,restoreSuccession} from './succession.js?v=3000'
-import {weddingMorning,restoreWeddings,weddingBranches} from './weddings.js?v=3000'
-import {beginCourt,ministryMorning,npcPetition,petition,restoreCourt} from './ministry.js?v=3000'
-import {startFestival,festivalMorning,festivalStage,attendFeast,deskAction,npcFestival,closePending,restoreFestival} from './festival.js?v=3000'
-import {buildStaff,restoreStaff,staffStage,staffSceneAction,staffMorning,cold} from './retinue.js?v=3000'
-import {buildService,restoreService,npcService} from './service.js?v=3000'
-import {workAtHome,npcMaid} from './maid.js?v=3000'
-import {startRank,restoreRank,restoreWrits,residence,payScale,prestige,reviewRanks,atDesk,awaiting,accept,initiative,npcTask,task} from './rank.js?v=3000'
-import {record} from './records.js?v=3000'
-import {pregnancyNews} from './bulletins.js?v=3000'
-import {nurseryAct,promptChild,nurseryMorning,npcParent,restoreBook,mendHousehold,offerOpen} from './heirs.js?v=3000'
-import {roll,attributes} from './character.js?v=3000'
-import {fineOf,effectsOf} from './traits.js?v=3000'
-import {results,courtOf,restoreCharacter,ranks} from './selection.js?v=3000'
-import {encounters,response} from './exchanges.js?v=3000'
+import {usedCall,spendCall,callCost,callUsed,readCallKinds,rankWeight,audienceResult,rebukeCost,titles} from './visits.js?v=3100'
+import {restoreTale,decideVisit,availableMemory,recallVisit} from './visit-tales.js?v=3100'
+import {openYears,readYears,decide,takeNotes,canFinish,dueAt} from './chronicle.js?v=3100'
+import {casePause,caseMorning,canPlot,usePlot,npcInquiry} from './inquest.js?v=3100'
+import {faithOf} from './promises.js?v=3100'
+import {attendMother} from './mandates.js?v=3100'
+import {turnFavor,petitionSeat,npcRecommend} from './rank.js?v=3100'
+import {hasBirthday,birthdayAct,birthdayEnd,birthdayMorning,startBirthdays,restoreBirthdays} from './birthday.js?v=3100'
+import {kinBond,openingFamily,syncFamily} from './kin.js?v=3100'
+import {readAdmissions,appendAdmissions,intake} from './intake.js?v=3100'
+import {newSuccession,successionMorning,npcCounsel,restoreSuccession} from './succession.js?v=3100'
+import {weddingMorning,restoreWeddings,weddingBranches} from './weddings.js?v=3100'
+import {beginCourt,ministryMorning,npcPetition,petition,restoreCourt} from './ministry.js?v=3100'
+import {startFestival,festivalMorning,festivalStage,attendFeast,deskAction,npcFestival,closePending,restoreFestival} from './festival.js?v=3100'
+import {buildStaff,restoreStaff,staffStage,staffSceneAction,staffMorning,cold} from './retinue.js?v=3100'
+import {buildService,restoreService,npcService} from './service.js?v=3100'
+import {workAtHome,npcMaid} from './maid.js?v=3100'
+import {startRank,restoreRank,restoreWrits,residence,payScale,prestige,reviewRanks,atDesk,awaiting,accept,initiative,npcTask,task} from './rank.js?v=3100'
+import {record} from './records.js?v=3100'
+import {pregnancyNews} from './bulletins.js?v=3100'
+import {nurseryAct,promptChild,nurseryMorning,npcParent,restoreBook,mendHousehold,offerOpen} from './heirs.js?v=3100'
+import {roll,attributes} from './character.js?v=3100'
+import {fineOf,effectsOf} from './traits.js?v=3100'
+import {results,courtOf,restoreCharacter,ranks} from './selection.js?v=3100'
+import {encounters,response} from './exchanges.js?v=3100'
 
-import {initialFavor,beginNight,continueNight,canRise,restoreNight,restoreFavor,COURT,audience} from './lantern.js?v=3000'
-import {yearSummary,blankPast,restorePast,yearMorning,intention,answer as writeBack} from './years.js?v=3000'
-import {newWalks,restoreWalks,drawStory,rememberStory} from './echoes.js?v=3000'
-import {places} from './outings.js?v=3000'
+import {initialFavor,beginNight,continueNight,canRise,restoreNight,restoreFavor,COURT,audience} from './lantern.js?v=3100'
+import {yearSummary,blankPast,restorePast,yearMorning,intention,answer as writeBack} from './years.js?v=3100'
+import {newWalks,restoreWalks,drawStory,rememberStory} from './echoes.js?v=3100'
+import {places} from './outings.js?v=3100'
 
-import {initialHeart,restoreHeart,restoreRoyal,royalMorning,npcMail,tryGarden,royalAct,moveHeart} from './heart.js?v=3000'
-import {initialMonth,restoreMonth,initialPlots,confined,schemeAction,duskActor,duskPlot,restorePlots,restoreScheme,dangerActive,clearExpiredPeril,npcRespondToPeril} from './intrigue.js?v=3000'
+import {initialHeart,restoreHeart,restoreRoyal,royalMorning,npcMail,tryGarden,royalAct,moveHeart} from './heart.js?v=3100'
+import {initialMonth,restoreMonth,initialPlots,confined,schemeAction,duskActor,duskPlot,restorePlots,restoreScheme,dangerActive,clearExpiredPeril,npcRespondToPeril} from './intrigue.js?v=3100'
 
 const pick=a=>a[roll(a.length)]
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi))
@@ -79,7 +79,7 @@ export function calendar(turn,ap=points){
 // While a paid action still has a choice pending, it belongs to the hour
 // when it began. The next slot is shown only after resolving that choice.
 export function sceneDate(d){
-  const working=d.nursery?.paid||d.royal?.kind==='garden'||d.royal?.kind==='letter'&&d.royal.answer>=0||d.affair||d.event||d.story||(d.trip&&d.trip.phase!=='gate')
+  const working=d.nursery?.paid||['garden','audience','audienceMiss'].includes(d.royal?.kind)||d.royal?.kind==='letter'&&d.royal.answer>=0||d.affair||d.event||d.story||(d.trip&&d.trip.phase!=='gate')
   return calendar(d.turn,Math.min(points,d.ap+(working?1:0)))
 }
 // Index every resident, including the player, by the order of the edict.

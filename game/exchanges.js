@@ -1,6 +1,6 @@
-import {speechPick} from './dialogue-variety.js?v=3000'
-import {faithOf} from './promises.js?v=3000'
-import {relation} from './kin.js?v=3000'
+import {speechPick} from './dialogue-variety.js?v=3100'
+import {faithOf} from './promises.js?v=3100'
+import {relation} from './kin.js?v=3100'
 
 // 说话人是受访者。行按情谊由低到高排列，列依次为见面、清谈、赠礼、切磋、讥讽、赔礼。
 export const natures=['娴静','伶俐','直爽','温柔','明艳']

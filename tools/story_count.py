@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 root=Path(__file__).resolve().parents[1]
 fixed='chronicle chronicle-view lantern-lines night-view exchanges visit-tales late-letters private-scenes festival-tales maid-tales heir-tales garden outings lives audience echoes years royal-view weddings succession birthday ministry rank life intrigue judgment inquest chronicle-stories dialogue-variety royal-dialogue romance-night'.split()
-prefix=['place-stories-','visit-stories-','court-stories-','maid-stories-','letter-stories-','heir-stories-','festival-stories-','royal-stories-','chronicle-stories-']
+prefix=['place-stories-','visit-stories-','court-stories-','maid-stories-','letter-stories-','heir-stories-','festival-stories-','royal-stories-','royal-episodes-','chronicle-stories-']
 mods=[p for p in (root/'game').glob('*.js') if p.stem in fixed or any(p.stem.startswith(x) for x in prefix)]
 def count(p):
  s='\n'.join(x for x in p.read_text().splitlines() if not x.lstrip().startswith('//'))

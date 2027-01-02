@@ -1,12 +1,12 @@
-import {petitions,rememberOrder,followOrders,mandate,orderHints} from './seal.js?v=3000'
-import {recentOffenses} from './judgment.js?v=3000'
-import {lot,paths,causes,grounds,grace,auspice,blankVoice,restoreVoice,recommendations,sendPetition,petitionMorning} from './mandates.js?v=3000'
-import {ageAt} from './kin.js?v=3000'
-import {birthdayOf} from './birthday.js?v=3000'
-import {report} from './retinue.js?v=3000'
-import {halls,ranks} from './selection.js?v=3000'
-import {fineOf} from './traits.js?v=3000'
-import {record,publicDeed,familyEcho} from './records.js?v=3000'
+import {petitions,rememberOrder,followOrders,mandate,orderHints} from './seal.js?v=3100'
+import {recentOffenses} from './judgment.js?v=3100'
+import {lot,paths,causes,grounds,grace,auspice,blankVoice,restoreVoice,recommendations,sendPetition,petitionMorning} from './mandates.js?v=3100'
+import {ageAt} from './kin.js?v=3100'
+import {birthdayOf} from './birthday.js?v=3100'
+import {report} from './retinue.js?v=3100'
+import {halls,ranks} from './selection.js?v=3100'
+import {fineOf} from './traits.js?v=3100'
+import {record,publicDeed,familyEcho} from './records.js?v=3100'
 
 // Costs are local to the present office. Keep the audience's 0–100 scale
 // independent of the increasingly long progress bars at higher ranks.

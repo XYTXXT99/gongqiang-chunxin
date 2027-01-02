@@ -1,11 +1,11 @@
 // Read-only, deliberately small list of decisions based on actual saved state.
 // It never predicts an unknown culprit or guarantees a promotion.
-import {dangerActive,lethalRiskCeiling} from './intrigue.js?v=3000'
-import {caseSignal} from './inquest.js?v=3000'
-import {chapter} from './chronicle.js?v=3000'
-import {request} from './years.js?v=3000'
-import {hasBirthday} from './birthday.js?v=3000'
-import {taskBlock,constraint,need,atDesk} from './rank.js?v=3000'
+import {dangerActive,lethalRiskCeiling} from './intrigue.js?v=3100'
+import {caseSignal} from './inquest.js?v=3100'
+import {chapter} from './chronicle.js?v=3100'
+import {request} from './years.js?v=3100'
+import {hasBirthday} from './birthday.js?v=3100'
+import {taskBlock,constraint,need,atDesk} from './rank.js?v=3100'
 export function dailyAdvice(h,d){
   const i=h.me,p=d.people[i],out=[],canAct=atDesk(d)
   const add=(action,label,detail,n=0,disabled=false)=>out.push({action,label,detail,n,disabled})

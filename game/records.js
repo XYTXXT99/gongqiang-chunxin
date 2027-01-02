@@ -1,4 +1,4 @@
-import {familyHead} from './kin.js?v=3000'
+import {familyHead} from './kin.js?v=3100'
 export function record(d,text,kind=0,heirs=false){
   const entry={turn:d.turn,text:text.slice(0,600),kind}
   if(kind===6&&heirs===true)entry.heirs=true
