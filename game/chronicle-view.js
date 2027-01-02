@@ -1,15 +1,15 @@
-import {promiseLine} from './late-letters.js?v=2800'
-import {calendar} from './life.js?v=2800'
-import {lifeRetrospect} from './years.js?v=2800'
-import {chapter,dueAt,canFinish,nameOfChapter} from './chronicle.js?v=2800'
-import {namedChild} from './lineage.js?v=2800'
-import {highlight} from './journal.js?v=2800'
-import {ranks} from './selection.js?v=2800'
+import {promiseLine} from './late-letters.js?v=2900'
+import {calendar} from './life.js?v=2900'
+import {lifeRetrospect} from './years.js?v=2900'
+import {chapter,dueAt,canFinish,nameOfChapter} from './chronicle.js?v=2900'
+import {namedChild} from './lineage.js?v=2900'
+import {highlight} from './journal.js?v=2900'
+import {ranks} from './selection.js?v=2900'
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const btn=(a,n,s,cls='answer',disabled=false)=>'<button data-do="'+a+'" data-v="'+n+'" class="'+cls+'"'+(disabled?' disabled':'')+'>'+s+'</button>'
 const titles=['把这一生写给自己','留给惦念的人','留一页给后来者']
-const labels=['卷首','年表','收笔']
+const labels=['故事','人生记录','选择结局']
 const date=t=>calendar(t).stamp
 const age=d=>d.turn>=36?'入宫 '+Math.floor(d.turn/36)+' 年'+(d.turn%36?'有余':''):'入宫未满一年'
 function tail(h,d,end){
@@ -45,13 +45,16 @@ function intro(h,d){
   const b=d.chronicle,p=d.people[h.me],q=chapter(h,d)
   const when=dueAt(b)
   const buttons=q?.opts.map(({label,effects:e},n)=>{
-    const price=-(e.silver||0),short=p.silver<price
-    return btn('writePage',n,esc(label)+'<small>'+(price?price+' 两 · ':'')+(short?'银两不足':'行动 1')+'</small>','answer pageOption',short)
+    const price=-(e.silver||0),short=p.silver<price,blocked=short||d.ap<1
+    return btn('writePage',n,esc(label)+'<small>'+(price?price+' 两 · ':'')+(short?'银两不足':d.ap<1?'行动已用完':'消耗1次行动')+'</small>','answer pageOption',blocked)
   }).join('')
-  const current=q?'<article class="newPage"><small>'+esc(h.era+date(d.turn))+'　·　第 '+(q.n+1)+' 折</small><h2>'+esc(q.title)+'</h2><p>'+esc(q.text)+'</p>'+
-    (q.memory?'<div class="paperHint">'+esc(q.memory)+'</div>':'')+'<div class="pageAnswers">'+buttons+'</div><small>可留待下次再答。余 '+p.silver+' 两银，行动 '+d.ap+'。</small></article>':
-    '<article class="newPage"><h2>'+(Number.isFinite(when)?'等一封回信':'旧物已有归处')+'</h2><p>'+(Number.isFinite(when)?'下一页约在'+date(when)+'送到，届时寝宫的「流年」会亮起。':'这段往事在此告一段落。以后的每一年，仍可在年表中回看。')+'</p></article>'
-  return current+(b.pages.length?'<h3>已经落笔</h3>'+b.pages.map((x,i)=>'<details '+(i===b.pages.length-1?'open':'')+'><summary>'+date(x.turn)+'　'+esc(nameOfChapter(b,i))+'</summary><p>'+highlight(x.line)+'</p></details>').reverse().join(''):'')
+  const paragraphs=text=>text.match(/[^。！？]+[。！？]?/g)?.reduce((rows,line,i)=>{if(i%2===0)rows.push(line);else rows[rows.length-1]+=line;return rows},[]).map(x=>'<p>'+esc(x)+'</p>').join('')||'<p>'+esc(text)+'</p>'
+  const current=q?'<article class="newPage currentChapter"><header class="chapterHead"><small>'+esc(h.era+date(d.turn))+' · 第 '+(q.n+1)+' / 10 章</small><h2>'+esc(q.title)+'</h2></header>'+
+    (q.memory?'<div class="paperHint chapterMemory">'+esc(q.memory)+'</div>':'')+
+    '<div class="chapterColumns"><section class="chapterStory"><h3>发生了什么</h3>'+paragraphs(q.text)+'</section>'+
+    '<section class="chapterDecisions"><h3>你打算怎么做？</h3><div class="pageAnswers">'+buttons+'</div><small>剩余 '+p.silver+' 两银子 · '+d.ap+' 次行动<br>可以先关闭，之后再来选择，不会错过剧情。</small></section></div></article>':
+    '<article class="newPage"><h2>'+(Number.isFinite(when)?'下一段故事还没到':'这段故事已经结束')+'</h2><p>'+(Number.isFinite(when)?'预计在'+date(when)+'开启下一章。到时候寝宫的「流年」会有提醒。':'以后仍可在「人生记录」中回看你经历过的事。')+'</p></article>'
+  return current+(b.pages.length?'<h3>已经经历的故事</h3>'+b.pages.map((x,i)=>'<details '+(i===b.pages.length-1?'open':'')+'><summary>'+date(x.turn)+'　'+esc(nameOfChapter(b,i))+'</summary><p>'+highlight(x.line)+'</p></details>').reverse().join(''):'')
 }
 function timeline(h,d){
   const b=d.chronicle,i=h.me
@@ -62,13 +65,13 @@ function timeline(h,d){
   notes.push({line:'初封'+ranks[h.rows[i].initialLevel]+'，入宫。',turn:0})
   notes.sort((x,y)=>y.turn-x.turn)
   return '<label class="trailSearch"><span>查找</span><input type="search" placeholder="姓名、年份或卷号" id="findYear" maxlength="40"></label>'+
-    '<p class="paperHint">收录位分、亲眷、故人、来笺、旧案和岁记。'+(b.start?'旧档从'+date(b.start)+'起续记，旧岁只收留存的记录。':'')+'</p>'+
+    '<p class="paperHint">这里记录晋升、家人、朋友、来信、宫斗旧案和每年的大事。'+(b.start?'旧存档从'+date(b.start)+'开始记录，更早的年份只显示已经保存的事情。':'')+'</p>'+
     '<div class="trailList">'+notes.map(x=>'<article><small>'+date(x.turn)+'</small><p>'+highlight(x.line)+'</p></article>').join('')+
-    '<p id="noMatch" hidden>卷中未找到这段记录。</p></div>'
+    '<p id="noMatch" hidden>没有找到相关记录。</p></div>'
 }
 function endMenu(h,d){
   const ok=canFinish(d,h.me)
-  return '<div class="newPage"><h2>'+age(d)+'</h2><p>'+(ok?'你想把这卷往事留给谁？收笔后停在今天，可以另存为结局，也可以随时接着过下去。未了的事不会替你作答。':'入宫满十五年、曾交还凤印，或亲生、抚养的孩子成家或入主东宫后，可在此收笔。')+'</p>'+
+  return '<div class="newPage"><h2>'+age(d)+'</h2><p>'+(ok?'你想把这段人生写给谁？选择结局后时间暂停，可以另存，也可以随时继续游戏。未完成的事情不会自动替你选择。':'入宫满15年、曾退下皇后之位，或亲生/抚养的孩子成家或成为太子后，可以选择结局。')+'</p>'+
     (ok?'<div class="pageAnswers">'+titles.map((x,n)=>btn('sealYears',n,x)).join('')+'</div>':'')+'</div>'+lifeRetrospect(h,d)
 }
 export function bookView(h,d,n){

@@ -1,9 +1,9 @@
-import {fineOf} from './traits.js?v=2800'
-import {record} from './records.js?v=2800'
-import {cold,duties,nextTale} from './retinue.js?v=2800'
-import {serviceAct} from './service.js?v=2800'
-import {prestige} from './rank.js?v=2800'
-import {storyFor,rememberAnswer,afterTale} from './maid-tales.js?v=2800'
+import {fineOf} from './traits.js?v=2900'
+import {record} from './records.js?v=2900'
+import {cold,duties,nextTale} from './retinue.js?v=2900'
+import {serviceAct} from './service.js?v=2900'
+import {prestige} from './rank.js?v=2900'
+import {storyFor,rememberAnswer,afterTale} from './maid-tales.js?v=2900'
 
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b
 const clamp=n=>Math.min(100,Math.max(0,n))

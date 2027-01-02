@@ -1,13 +1,13 @@
-import {callCost,usedCall,callUsed,salutation,decline,titles,rebukeCost} from './visits.js?v=2800'
-import {question,visitCost} from './visit-tales.js?v=2800'
-import {canPlot} from './inquest.js?v=2800'
-import {COURT} from './lantern.js?v=2800'
-import {courtView} from './night-view.js?v=2800'
-import {places} from './outings.js?v=2800'
-import {household,sceneDate,region,HOME,CITY,LAKE,HILL,points,calls,giftPrice,teaPrice,activityCost} from './life.js?v=2800'
-import {greet,tiers,tier} from './exchanges.js?v=2800'
-import {portraitOf} from './palace.js?v=2800'
-import {highlight} from './journal.js?v=2800'
+import {callCost,usedCall,callUsed,salutation,decline,titles,rebukeCost} from './visits.js?v=2900'
+import {question,visitCost} from './visit-tales.js?v=2900'
+import {canPlot} from './inquest.js?v=2900'
+import {COURT} from './lantern.js?v=2900'
+import {courtView} from './night-view.js?v=2900'
+import {places} from './outings.js?v=2900'
+import {household,sceneDate,region,HOME,CITY,LAKE,HILL,points,calls,giftPrice,teaPrice,activityCost} from './life.js?v=2900'
+import {greet,tiers,tier} from './exchanges.js?v=2900'
+import {portraitOf} from './palace.js?v=2900'
+import {highlight} from './journal.js?v=2900'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const b=(key,label,cls='link',n=0,extra='')=>`<button data-do="${key}" data-v="${n}" class="${cls}" ${extra}>${label}</button>`
@@ -61,7 +61,7 @@ function premises(d,t,s){
   const choices=ev?ev.options:p.actions,poor=s.energy<activityCost||!d.ap
   const opts=choices.map((a,k)=>{
     const fee=a.effect?.silver<0?'　'+(-a.effect.silver)+' 两':''
-    const blocked=!ev&&(poor||s.silver+(a.effect?.silver||0)<0)
+    const blocked=s.silver+(a.effect?.silver||0)<0||(!ev&&poor)
     return b(ev?'story':'explore',`<span>${a.label}</span><small>${fee}</small>`,'answer',k,blocked?'disabled':'')
   }).join('')
   const inner=at===11?'<div class="silkDoors">'+b('feastBook','节礼报名 ›','answer innerDoor')+b('go','绣春堂 ›','answer innerDoor',6)+'</div>':
@@ -103,7 +103,7 @@ function visit(c,h,t){
     words='<p class="description">'+(phase==='out'?'「真不巧，才刚出了门。'+out+'」':decline(d,h.me,i,invite))+'</p>'
     actions=alternate+b('dismiss','回寝宫','btn main')
   }else if(phase==='met'){
-    const [seat,greeting]=salutation(d,h.me,i,r.nature,invite,greet(r.nature,rel,{turn:d.turn,person:i}))
+    const [seat,greeting]=salutation(d,h.me,i,r.nature,invite,greet(r.nature,rel,{turn:d.turn,person:i,seed:h.seed}))
     const q=question(h,d,i),labels=titles(me,peer)||calls
     words='<p class="narration">'+seat+'</p><p class="spoken">「'+esc(greeting)+'」</p>'+
       (q?'<p class="visitorTale">'+esc(q.line)+'</p>':'')

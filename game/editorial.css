@@ -113,3 +113,27 @@ body :is(.scriptText,.journalEntry,.giftsPage,.rankBook,.leaf){line-height:1.7}
 .gallery .tile img{object-fit:cover;object-position:center 0}
 .gallery .tile span{font-variant-numeric:tabular-nums}
 @media(orientation:portrait){.giftsPage .giftRow{grid-template-columns:1fr 1.2fr;gap:.4em}.giftsPage .giftRow>small{font-size:.84em}.traitNames .traitTag{padding:.12em .32em}.portraitPages .link{min-height:44px}}
+
+/* Chronicle: a readable scene, previous choice, and decision pane. */
+.timePages{max-width:50em;line-height:1.65}
+.timePages nav{gap:.36em;padding:.32em 0;background:var(--paper)}
+.timePages nav .tab{min-height:38px;letter-spacing:.04em}
+.currentChapter{padding:.4em .25em .75em}
+.chapterHead{text-align:left;margin:.15em 0 .3em}
+.chapterHead small{font-size:.83em;color:var(--muted);display:block}
+.chapterHead h2{text-align:left;margin:.2em 0 .25em;letter-spacing:.045em;font-size:1.2em}
+.chapterMemory{margin:.2em 0 .55em;line-height:1.4}
+.chapterColumns{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);gap:.9em;align-items:start}
+.chapterStory h3,.chapterDecisions h3{font-size:.92em;text-align:left;letter-spacing:.06em;padding:.3em 0;color:var(--accent)}
+.chapterStory p{font-size:.99em;text-align:left;line-height:1.63;margin:.35em 0;padding:0}
+.chapterDecisions{position:sticky;top:3.1em;padding-left:.72em;border-left:1px solid var(--line)}
+.chapterDecisions .pageAnswers{gap:.35em;margin:.3em 0 .5em}
+.chapterDecisions .pageOption{white-space:normal;flex-wrap:wrap;line-height:1.42;justify-content:flex-start;gap:.18em .4em;text-align:left;min-height:42px;padding:.53em .72em;font-size:.92em}
+.chapterDecisions .pageOption small{margin-left:auto;font-size:.8em;white-space:nowrap}
+.chapterDecisions>small{font-size:.77em;line-height:1.4;color:var(--muted)}
+@media (max-width:620px) and (orientation:portrait){.chapterColumns{grid-template-columns:1fr;gap:.4em}.chapterDecisions{position:static;border-left:0;padding-left:0;border-top:1px solid var(--line)}.chapterDecisions .pageOption{min-height:44px}}
+@media (orientation:landscape) and (max-height:500px){.currentChapter{padding:.22em 0 .45em}.chapterColumns{gap:.65em}.chapterStory p{font-size:.94em;line-height:1.52}.chapterDecisions .pageOption{min-height:38px;padding:.4em .5em}.chapterHead h2{font-size:1.08em}.chapterDecisions>small{font-size:.72em}}
+
+.lamplight .nightAfter{margin:.45em 0 .7em;padding:.35em .5em;border-top:1px solid var(--line)}
+.lamplight .nightAfter>small{display:block;color:var(--muted);font-size:.8em;text-align:left;margin-bottom:.4em}
+.lamplight .nightAfter .answer{white-space:normal;font-size:.91em;min-height:38px;padding:.48em .6em}

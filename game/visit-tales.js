@@ -1,3 +1,4 @@
+import {visitStories01} from './visit-stories-01.js?v=2900'
 // Append-only. A conversation is optional. Both a first choice and its
 // return are an alternative to the ordinary, already-paid interaction.
 const thread=(title,line,first,second,replies)=>({title,line,options:[first,second],replies})
@@ -170,13 +171,17 @@ tales.push(
 )
 
 export const legacyTaleCount=9
+export const originalTaleCount=tales.length
+tales.push(...visitStories01)
 export const taleCount=tales.length
 const int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b
 const delay=id=>3*(id%3+1)
 const rankFor=id=>tales[id].rank??Math.floor(id/3)-1
 const finaleDelay=id=>tales[id].wait??18
 export function restoreTale(p,turn,bad){
-  if(p.callTale===undefined)return {}
+  const seen=p.callTaleSeen??[]
+  if(!Array.isArray(seen)||seen.length>tales.length||new Set(seen).size!==seen.length||seen.some(v=>!int(v,0,tales.length-1)))bad()
+  if(p.callTale===undefined)return {callTaleSeen:[...seen]}
   const a=p.callTale
   if(!a||!int(a.id,0,tales.length-1)||!int(a.at,0,turn)||!int(a.pick,0,1)||!int(a.end,-1,turn)||
     (a.end>=0&&a.end<a.at+delay(a.id)))bad()
@@ -187,12 +192,13 @@ export function restoreTale(p,turn,bad){
     Object.assign(out,{second:a.second,closed:a.closed})
     if(a.closed>=0)out.third=a.third
   }else if(a.second!==undefined||a.closed!==undefined||a.third!==undefined)bad()
-  return {callTale:out}
+  return {callTale:out,callTaleSeen:[...seen]}
 }
 export const revisit=(p,t)=>p.callTale?.end===-1&&t>=p.callTale.at+delay(p.callTale.id)||
   p.callTale?.closed===-1&&t>=p.callTale.end+finaleDelay(p.callTale.id)
 function eligible(h,d,j,t,gap){
   const i=h.me,p=d.people[j],bond=d.links[i][j]
+  if(t.nature!==undefined&&h.rows[j].nature!==t.nature)return false
   if(t.rank!==gap||bond<t.bond||d.turn-Math.max(h.rows[i].joined??0,h.rows[j].joined??0)<t.tenure)return false
   if(t.kind==='child')return d.children.some(k=>k.mother===j||k.guardian===j)
   return !p.dead
@@ -214,7 +220,9 @@ export function question(h,d,j){
   const last=prior?.closed>=0?prior.closed:prior?.end
   if(prior&&d.turn-last<18||d.links[h.me][j]<-20||p.dead)return null
   const start=(gap+1)*3
-  const pool=tales.map((t,id)=>({t,id})).filter(({t,id})=>id>=legacyTaleCount&&id!==prior?.id&&eligible(h,d,j,t,gap))
+  const candidates=tales.map((t,id)=>({t,id})).filter(({t,id})=>id>=legacyTaleCount&&id!==prior?.id&&eligible(h,d,j,t,gap))
+  const unseen=candidates.filter(({id})=>!p.callTaleSeen?.includes(id))
+  const pool=unseen.length?unseen:candidates
   // Add situation-specific stories without rerolling on reopen or reload.
   const salt=(h.seed^Math.imul(d.turn+7,0x9e3779b1)^Math.imul(j+11,0x85ebca6b))>>>0
   const deep=pool.length&&salt%5!==0
@@ -236,7 +244,11 @@ export function decideVisit(h,d,n,change,prestige,record){
   else if(q.echo){
     p.callTale.end=d.turn
     if(tales[q.id].finals)Object.assign(p.callTale,{second:n,closed:-1})
-  }else p.callTale={at:d.turn,id:q.id,pick:n,end:-1}
+  }else {
+    p.callTale={at:d.turn,id:q.id,pick:n,end:-1}
+    p.callTaleSeen??=[]
+    if(!p.callTaleSeen.includes(q.id))p.callTaleSeen.push(q.id)
+  }
   const signed=v=>v>0?'+'+v:String(v)
   const line=h.rows[j].name+' · '+q.title+(q.final?' · 后记':q.echo?' · 续':'')+'　'+choice+'。'+after
   tr.result=line+(cost?'　银两 −'+cost:'')+(delta?'　情谊 '+signed(delta):'')+(honor?'　威望 '+signed(honor):'')
