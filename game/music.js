@@ -1,8 +1,12 @@
-// Three original, locally bundled tracks. AudioContext is unlocked by a real
+// Five original, locally bundled tracks. AudioContext is unlocked by a real
 // user input. Context switches crossfade; volume and mute are device preferences.
-export const tracks=Object.freeze({day:'spring-courtyard',night:'lantern-whispers',intrigue:'hidden-currents'})
+export const tracks=Object.freeze({day:'spring-courtyard',night:'lantern-whispers',intrigue:'hidden-currents',feast:'palace-festival',reflection:'years-in-ink'})
 export function sceneMusic(life){
-  return life?.affair||life?.scheme?'intrigue':life?.night?'night':'day'
+  if(life?.affair||life?.scheme&&[0,1,undefined].includes(life.scheme.page))return 'intrigue'
+  if(life?.night)return 'night'
+  if(['play','offer','result'].includes(life?.festival?.stage)||life?.royal?.kind==='birth')return 'feast'
+  if(life?.nursery?.page==='story'||['vow','letter'].includes(life?.royal?.kind)||life?.chronicle?.closed>=0)return 'reflection'
+  return 'day'
 }
 const get=key=>{try{return localStorage.getItem('cx.music.'+key)}catch{return null}}
 const set=(key,value)=>{try{localStorage.setItem('cx.music.'+key,String(value))}catch{}}

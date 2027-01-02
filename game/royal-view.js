@@ -1,9 +1,10 @@
-import {namedChild} from './lineage.js?v=2900'
-import {progress} from './rank-view.js?v=2900'
-import {stages,tierOf,royalScene,mailBlock} from './heart.js?v=2900'
-import {childTitle} from './private-scenes.js?v=2900'
-import {places} from './outings.js?v=2900'
-import {highlight} from './journal.js?v=2900'
+import {calendar} from './life.js?v=3000'
+import {namedChild} from './lineage.js?v=3000'
+import {progress} from './rank-view.js?v=3000'
+import {stages,tierOf,royalScene,mailBlock} from './heart.js?v=3000'
+import {childTitle} from './private-scenes.js?v=3000'
+import {places} from './outings.js?v=3000'
+import {highlight} from './journal.js?v=3000'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const button=(action,label,cls,n=0)=>'<button class="'+cls+'" data-do="'+action+'" data-v="'+n+'">'+esc(label)+'</button>'
@@ -14,6 +15,11 @@ const signed=n=>n>0?'+'+n:String(n)
 export function royalInfo(d,i){
   const p=d.people[i],tier=tierOf(d,i)
   return '<span>皇帝好感 <b>'+p.affection+'</b> · '+stages[tier]+'</span>'
+}
+export function heartHistory(d,i){
+  const list=d.people[i].heartLedger||[]
+  return '<details class="heartHistory"><summary>皇帝好感变动记录'+(list.length?' · '+list.length+' 条':'')+'</summary>'+
+    (list.length?list.map(x=>'<article><small>'+calendar(x.turn).stamp+'</small><b>'+highlight('皇帝好感 '+signed(x.delta))+' · '+x.after+'</b><p>'+esc(x.reason)+'</p></article>').join(''):'<p>旧档没有保存逐次变动原因；新版开始记录。</p>')+'</details>'
 }
 export function childrenBook(d,me){
   const list=d.children.filter(k=>(k.mother===me||k.guardian===me)&&k.name)
@@ -31,7 +37,7 @@ function letters(d,i,scene){
   return '<div class="royalStats">'+royalInfo(d,i)+progress(p)+'</div>'+
     (memory?'<p class="royalToken">'+esc(memory)+'</p>':'')+
     (reason?'<p class="narration">'+reason+'</p>':para(scene.text)+'<p class="narration">每月一封，落笔用 1 点行动、4 点精力。</p>')+
-    childrenBook(d,i)
+    heartHistory(d,i)+childrenBook(d,i)
 }
 export function royalView(c,h,t){
   const d=c.life,e=d.royal,i=h.me,king=h.world
@@ -44,7 +50,9 @@ export function royalView(c,h,t){
   const title=garden?places[e.at].name+' · 偶遇':e.kind==='birth'?'皇嗣降生':mail?'御前':'私语'
   const player=answered?scene.choices[e.answer]:null
   const body=answered?'<p class="royalToken">'+esc(player.label)+'</p>'+para(player.reply)+
-    '<div class="royalStats">'+highlight('皇帝好感 '+signed(e.delta))+royalInfo(d,i)+'</div>':
+    '<div class="royalStats">'+highlight('皇帝好感 '+signed(e.delta))+royalInfo(d,i)+'</div>'+
+    '<p class="paperHint">本次选择反馈：'+(player.delta<0?'这次应对没有合他的心意。':player.delta===0?'这次往来没有明显改变感情。':'这次选择拉近了彼此关系。')+
+    ' 原始好感 '+signed(player.delta)+'；实际 '+signed(e.delta)+(player.delta!==e.delta?'（高好感收益递减或总值上限）':'')+'。</p>':
     mail?letters(d,i,scene):(garden&&d.news?'<p class="narration">'+highlight(d.news)+'</p>':'')+para(scene.text)
   const answers=answered||mail&&mailBlock(d,i)?'':'<div class="answers">'+scene.choices.map((q,n)=>
     button('royalReply',q.label,'answer',n)).join('')+'</div>'

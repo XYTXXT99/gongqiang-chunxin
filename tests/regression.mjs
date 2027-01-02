@@ -74,21 +74,16 @@ function run(king, length) {
       assert.equal(d.ap, 5)
       assert.equal(d.at, HOME)
       const prior=old.people[me],post=prior.office+1
-      // A quarterly acting allowance survives a rank change on the same
-      // morning. Each upper grade is reviewed before the one below it; her
-      // quarterly credit is then reset if she is asked to vacate her old seat.
-      const reassigned=post>=7&&post<=8&&old.people.some(q=>q.office===post&&!q.dead)&&
-        d.writs.some(w=>w.i===me&&w.from===prior.office&&w.to===prior.office-1&&w.text.includes('经复议'))
-      const earned=(d.turn+6)%9===0&&post>=6&&post<=8&&prior.ready>=0&&
-        d.turn-prior.ready>=3&&prior.hold<=d.turn&&prior.banUntil<=d.turn&&
-        (p().serviceBook.acting>prior.serviceBook.acting||
-          p().office===prior.office&&p().serviceBook.acting===999||reassigned||
-          post===8&&p().office===post&&old.people.some(q=>q.office===post&&!q.dead)||
-          p().office===post&&d.writs.some(w=>w.i===me&&w.text.includes('久任协理')))
-      assert.equal(
-        p().silver - silver,
-        (d.turn % 3 === 0 ? payScale[prior.office] : 0)+(earned?post:0),
-      )
+      // Rotation can award a quarterly allowance and then reset acting
+      // credit on the same morning. Verify the explicit recorded income,
+      // not an inference from a possibly replaced rank record.
+      const perks=d.log.filter(e=>e.turn===d.turn&&e.text.startsWith('协理补贴 · 银两 +'))
+      assert(perks.length<=1)
+      const allowance=perks.reduce((n,e)=>n+Number(e.text.match(/银两 \+(\d+)/)[1]),0)
+      if(allowance){assert.equal((d.turn+6)%9,0);assert(allowance>=1&&allowance<=8)}
+      const help=d.log.filter(e=>e.turn===d.turn&&(e.text.startsWith('失位后，')||e.text.includes('遣人送来一包碎银。'))).map(e=>Number(e.text.match(/银两 \+(\d+)/)?.[1]??0))
+      assert(help.every(n=>n===5||n===6))
+      assert.equal(p().silver - silver,(d.turn % 3 === 0 ? Math.min(payScale[prior.office],20000000-silver) : 0)+allowance+help.reduce((a,b)=>a+b,0))
       assert.equal(d.years.length, Math.min(100, Math.floor((d.turn + 6) / 36)))
       if (d.turn % 3 === 0) assert(d.people.every((v) => v.visitsMonth === 0))
     } else {

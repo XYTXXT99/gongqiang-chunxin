@@ -1,11 +1,12 @@
-import {romanticMoment,afterOptions} from './romance-night.js?v=2900'
-import {serviceList} from './service.js?v=2900'
-import {portraitOf} from './palace.js?v=2900'
-import {fineOf} from './traits.js?v=2900'
-import {highlight} from './journal.js?v=2900'
-import {evenings,waiting,waitingWords,partingNotes,gladTidings,besideYou} from './lantern-lines.js?v=2900'
-import {greetingOf,arts,condition,dateOf,audience,questionOf,nightReply} from './lantern.js?v=2900'
-import {tierOf} from './heart.js?v=2900'
+import {pregnancyInfo} from './lantern.js?v=3000'
+import {romanticMoment,afterOptions} from './romance-night.js?v=3000'
+import {serviceList} from './service.js?v=3000'
+import {portraitOf} from './palace.js?v=3000'
+import {fineOf} from './traits.js?v=3000'
+import {highlight} from './journal.js?v=3000'
+import {evenings,waiting,waitingWords,partingNotes,gladTidings,besideYou} from './lantern-lines.js?v=3000'
+import {greetingOf,arts,condition,dateOf,audience,questionOf,nightReply,nightFeedback,nightReason} from './lantern.js?v=3000'
+import {tierOf} from './heart.js?v=3000'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const three=n=>String(n).padStart(3,'0')
@@ -134,7 +135,7 @@ export function nightView(c,h,t){
     const v=fineOf(c,p.gains)
     text=speech(nightReply(h,d))+
       narration(level===7?'他把灯芯剪短了些，屋里只剩下你们两个人。':level>=4?'他挪过灯盏，坐到你身旁，似乎还舍不得走。':'烛芯结了花。剪过灯芯，你想陪他做些什么？')
-    controls=`<div class="answers fours nightArts">${arts.map((a,i)=>btn('showArt',`<span>${a}</span>${i<4?'<small>'+v[i+6]+'</small>':''}`,i,'answer')).join('')}</div>`
+    controls=(condition(d,p).pregnant?'<p class="paperHint">孕期相伴不考较才艺，选择自己舒服的方式即可；普通表现不扣好感。</p>':'')+`<div class="answers fours nightArts">${arts.map((a,i)=>btn('showArt',`<span>${a}</span>${i<4?'<small>'+v[i+6]+'</small>':''}`,i,'answer')).join('')}</div>`
   }else if(n.stage==='result'){
     const romantic=romanticMoment(h,d)
     act=romantic.title
@@ -145,7 +146,7 @@ export function nightView(c,h,t){
     const end=level===7&&n.tone>0?besideYou[h.emperorId]:words.parting[n.tone]
     text+=narration(leave)+speech(end)+
       `<div class="nightScore"><span>${highlight('威望 '+mark(n.delta))} · ${p.honor}</span>
-      <span>${highlight('皇帝好感 '+mark(n.heartDelta))} · ${p.affection}</span></div>`
+      <span>${highlight('皇帝好感 '+mark(n.heartDelta))} · ${p.affection}</span></div><div class="nightFeedback"><b>本次增减原因</b><p>${esc(nightReason(n))}</p>${n.feedback?'<details><summary>查看数值构成</summary><p>'+esc(nightFeedback(n))+'</p></details>':''}</div>`
     const gift=d.log.find(e=>e.turn===d.turn&&e.kind===4&&(e.text.startsWith('在皇帝面前应对得体，御赐')||e.text.startsWith('御前应对得宜，御赐')))
     if(gift)text+=narration(highlight(gift.text))
     if(n.after!==undefined){const a=afterOptions(h,d)[n.after];text+=narration(esc(a.after))+speech(esc(a.speech))}
@@ -157,7 +158,7 @@ export function nightView(c,h,t){
     bg=scene(7,t.season,true)
     const stage=tierOf(d,h.me)
     text=narration('过了些日子，太医来请平安脉。他换过一只手，又细细诊了片刻，起身向你道喜。')+
-      '<p class="pregnantMark">身怀有孕</p>'+
+      '<p class="pregnantMark">身怀有孕 · '+esc(pregnancyInfo(d,d.people[h.me])?.label||'')+'</p>'+
       narration(stage===7?'不多时，他已经坐在你身旁，悄声同你说话。':'传话的内侍赶回来，把皇帝得信时说的第一句话学给你听。')+
       speech(gladTidings[h.emperorId][stage])
     controls=next

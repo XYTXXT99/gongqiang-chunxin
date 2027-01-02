@@ -1,5 +1,5 @@
-import {placeStories02} from './place-stories-02.js?v=2900'
-import {placeStories01} from './place-stories-01.js?v=2900'
+import {placeStories02} from './place-stories-02.js?v=3000'
+import {placeStories01} from './place-stories-01.js?v=3000'
 // Each thread is local to a place. Record the actual decision, never just the
 // random seed. Indices are appended after the two original incidents.
 const threads=[

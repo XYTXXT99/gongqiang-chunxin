@@ -1,12 +1,12 @@
-import {selectedRoyalQuestion,royalDialogueId,royalDialogueCount,expandedReply} from './royal-dialogue.js?v=2900'
-import {afterOptions} from './romance-night.js?v=2900'
-import {canPlot,usePlot} from './inquest.js?v=2900'
-import {standing,prestige,grant} from './rank.js?v=2900'
-import {fineOf,pregnancyChance} from './traits.js?v=2900'
-import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered,afterhours} from './lantern-lines.js?v=2900'
-import {tierOf,moveHeart} from './heart.js?v=2900'
-import {ageAt} from './kin.js?v=2900'
-import {birthdayOf} from './birthday.js?v=2900'
+import {selectedRoyalQuestion,royalDialogueId,takeRoyalQuestion,restoreRoyalQuestions,royalDialogueCount,expandedReply} from './royal-dialogue.js?v=3000'
+import {afterOptions} from './romance-night.js?v=3000'
+import {canPlot,usePlot} from './inquest.js?v=3000'
+import {standing,prestige,grant} from './rank.js?v=3000'
+import {fineOf,pregnancyChance} from './traits.js?v=3000'
+import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered,afterhours} from './lantern-lines.js?v=3000'
+import {tierOf,moveHeart} from './heart.js?v=3000'
+import {ageAt} from './kin.js?v=3000'
+import {birthdayOf} from './birthday.js?v=3000'
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v))
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b
@@ -123,6 +123,16 @@ export function condition(d,p){
   if(xun>=27&&xun<30)return {postpartum:true}
   return {}
 }
+// The simulation advances in ten-day xun, not real-world calendar days.
+// Estimate gestational age from the saved conception turn (+2 standard
+// gestational weeks); the original 27-xun delivery transition is unchanged.
+export function pregnancyInfo(d,p){
+  if(!condition(d,p).pregnant)return null
+  const elapsed=dateOf(d)-p.confirmed,days=14+elapsed*10
+  const weeks=Math.floor(days/7),remainder=days%7,dueTurn=p.confirmed+27
+  return {weeks,days:remainder,elapsed,dueTurn,leftXun:dueTurn-d.turn,
+    label:'孕 '+weeks+' 周'+(remainder?remainder+' 天':'')}
+}
 export function nightProfile(d,r){
   const p=d.people[r.i]
   return {...r.p,gains:p.gains,...condition(d,p)}
@@ -228,20 +238,33 @@ function settle(h,d,record){
   const n=d.night,r=h.rows[n.target],p=d.people[r.i],self=r.i===h.me
   const chat=behavior(h,d,r,n.welcome,n.answer)
   const act=perform(h,d,r,n.art)
-  const score=chat*.84+act*(n.art===4?.74:.86)+audience(h,d).mood*.19+(draw(h,d,12)-.5)*.4
+  const mood=audience(h,d).mood,variation=(draw(h,d,12)-.5)*.4
   const companion=!!condition(d,p).pregnant
-  n.delta=prestige(d,r.i,clamp(Math.round(1.5+score*2.3),-5,5),companion?'灯下相伴':'御前伴驾')
-  p.impression=clamp(p.impression+Math.round(score*1.5),-25,25)
+  // Pregnancy companionship is not an examination of talent. A difficult
+  // conversation can be neutral, but ordinary performance, mood and luck
+  // cannot revoke affection or prestige from a pregnant resident.
+  const score=companion?chat*.58+Math.max(0,act)*.18+mood*.08+variation*.35+.1:
+    chat*.84+act*(n.art===4?.74:.86)+mood*.19+variation
+  const approval=(companion?clamp(Math.round(.6+score*1.3),0,3):clamp(Math.round(1.5+score*2.3),-5,5))||0
+  n.delta=prestige(d,r.i,approval,companion?'孕中相伴':'御前伴驾')
+  p.impression=clamp(p.impression+(companion?Math.max(0,Math.round(score)):Math.round(score*1.5)),-25,25)
   p.lastVisit=dateOf(d)
-  n.tone=grade(score);n.show=grade(act)
+  n.tone=companion?score>.6?2:1:grade(score);n.show=grade(act)
   n.companion=companion
   if(!n.companion){
     p.visits++;p.visitsMonth++
     if(conceives(h,d,r))p.confirmed=dateOf(d)
   }
   const pregnant=p.confirmed===dateOf(d)
-  const change=clamp(Math.round(5+score*10+chat*1.8+(pregnant?5:0)),-14,32)
-  n.heartDelta=moveHeart(h,d,r.i,change,'night')
+  const fb={base:companion?2:5,chat:Math.round(chat*(companion?3.5:10.2))||0,
+    art:Math.round((companion?Math.max(0,act):act)*(companion?1.5:n.art===4?7.4:8.6))||0,
+    mood:Math.round(mood*(companion?.8:1.9))||0,luck:Math.round(variation*(companion?2:10))||0,
+    pregnancy:pregnant&&!companion?5:0,approval}
+  const subtotal=fb.base+fb.chat+fb.art+fb.mood+fb.luck+fb.pregnancy
+  fb.requested=clamp(subtotal,companion?0:-14,32)
+  n.feedback=fb
+  n.heartDelta=moveHeart(h,d,r.i,fb.requested,'night',nightFeedback(n,false))
+  if(!companion&&n.heartDelta<0)n.tone=0
   if(n.topic==='parcel'){
     p.parcel=n.answer
     p.parcelAt=d.turn
@@ -253,13 +276,36 @@ function settle(h,d,record){
     const reply=nightReply(h,d,grade(chat))
     const title=(n.companion?'灯下相伴':'今夜侍寝')+' · '+arts[n.art]
     record(d,title+'，威望 '+signed(n.delta)+'，皇帝好感 '+signed(n.heartDelta)+'。\n皇帝「'+q.ask+
-      '」\n你「'+choice.text+'」\n皇帝「'+reply+'」',4)
+      '」\n你「'+choice.text+'」\n皇帝「'+reply+'」\n'+nightFeedback(n),4)
 
   }else{
     n.stage='away'
     if(pregnant)prestige(d,r.i,14,'诊得喜脉')
     record(d,'亥时，圣驾去了'+r.place.split(' · ')[0]+'，由'+r.rank+r.name+'伴驾。',2)
   }
+}
+export function nightReason(n){
+  const f=n.feedback
+  if(!f)return '这是旧版本已经结算的记录，未保留具体评分缘由。'
+  if(n.companion)return f.chat<0?'这次言谈不太合拍，但孕中探望不因普通表现扣减好感或威望。':'孕期以安心照顾和陪伴为主，不因才艺表现扣减好感或威望。'
+  const activity=n.art===4?'相伴方式未合他的心意':'才艺表现没有达到他的期待'
+  if(f.chat<0&&f.art<0)return '这次回答未合他的性情，'+activity+'。'
+  if(f.chat<0)return '这次迎驾或回答未合他的性情，影响了好感。'
+  if(f.art<0)return '言谈尚可，但'+activity+'。'
+  if(f.mood<0)return '他原本心情不佳，影响了今夜相伴。'
+  if(n.heartDelta>=0)return '这次的相迎、言谈和相伴表现共同影响了评价。'
+  return '这回的整体表现没有达到他的期待。'
+}
+export function nightFeedback(n,includeActual=true){
+  const f=n.feedback
+  if(!f)return nightReason(n)
+  const sign=x=>x>0?'+'+x:String(x)
+  const terms=['相伴基础 '+sign(f.base),'言谈 '+sign(f.chat),n.companion?'才艺鼓励 '+sign(f.art):(n.art===4?'相伴 ':'才艺 ')+sign(f.art),'帝王当时心情 '+sign(f.mood),'自然波动 '+sign(f.luck)]
+  if(f.pregnancy)terms.push('喜脉 '+sign(f.pregnancy))
+  const raw=f.base+f.chat+f.art+f.mood+f.luck+f.pregnancy
+  const limit=f.requested-raw
+  if(limit)terms.push((n.companion?'孕期保护':'单次幅度限制')+' '+sign(limit))
+  return nightReason(n)+' '+terms.join('；')+'。'+(includeActual&&n.heartDelta!==f.requested?'达到好感上下限或高好感收益递减，实际变动 '+sign(n.heartDelta)+'。':'')+(includeActual?' 威望按整体表现 '+sign(n.delta)+(f.approval!==n.delta?'（受当前位分威望上限约束）':'')+'。':'')
 }
 function npcChoices(h,d,r){
   const best=(opts,score)=>opts.map((o,i)=>({i,score:score(o,i)})).sort((a,b)=>b.score-a.score)[0].i
@@ -319,7 +365,7 @@ function proceed(h,d,record){
   n.bond=tierOf(d,n.target)
   const topic=subject(h,d,n)||rankSubject(h,d,n)
   if(topic)n.topic=topic
-  else if(!condition(d,d.people[n.target]).pregnant&&draw(h,d,61)<.78)n.dialogue=royalDialogueId(n.bond,draw(h,d,62))
+  else if(!condition(d,d.people[n.target]).pregnant&&draw(h,d,61)<.78)n.dialogue=takeRoyalQuestion(d.people[n.target],n.bond,draw(h,d,62))
   if(n.target!==h.me){
     Object.assign(n,npcChoices(h,d,h.rows[n.target]))
     settle(h,d,record)
@@ -360,7 +406,7 @@ export function restoreFavor(p,turn,v=6){
     !int(p.visitsMonth,0,Math.min(p.visits,turn%3+1))||!int(p.lastVisit,-1,turn)||!int(p.confirmed,-1,turn))
     throw Error('妃嫔起居记录不完整。')
   return {honor:p.honor,impression:p.impression,visits:p.visits,
-    visitsMonth:p.visitsMonth,lastVisit:p.lastVisit,confirmed:p.confirmed,parcelAt,parcel}
+    visitsMonth:p.visitsMonth,lastVisit:p.lastVisit,confirmed:p.confirmed,parcelAt,parcel,...restoreRoyalQuestions(p)}
 }
 export function restoreNight(d,n,me){
   if(n==null)return null
@@ -382,6 +428,11 @@ export function restoreNight(d,n,me){
     (n.target!==n.first&&n.target!==n.rival)||(n.target===me)!==(n.stage!=='away'))fail()
   if(n.rival===me&&n.stage!=='intercept'&&d.schemeMonth.minor<1)fail()
   if(n.dialogue!==undefined&&(!int(n.dialogue,0,royalDialogueCount-1)||n.topic||['intercept','alone'].includes(n.stage)))fail()
+  if(n.feedback!==undefined){
+    const f=n.feedback,keys=['base','chat','art','mood','luck','pregnancy','approval','requested']
+    if(!f||!['away','result','pulse'].includes(n.stage)||keys.some(k=>!int(f[k],-100,100))||
+      !int(f.requested,n.companion?0:-14,32)||!int(f.approval,n.companion?0:-5,5))fail()
+  }
   if(n.after!==undefined&&(!int(n.after,0,2)||!['result','pulse'].includes(n.stage)||n.target!==me))fail()
   if(n.topic!==undefined&&(typeof n.topic!=='string'||!Object.hasOwn(afterhours,n.topic)||
     n.stage==='intercept'||n.stage==='alone'))fail()
@@ -389,5 +440,5 @@ export function restoreNight(d,n,me){
   if(n.stage==='pulse'&&d.people[me].confirmed!==dateOf(d))fail()
   const {stage,target,first,rival,welcome,answer,art,show,tone,delta,companion,bond=-1,heartDelta=0}=n
   if(!int(bond,-1,7)||!int(heartDelta,-14,32)||steps[stage]<3&&heartDelta!==0)fail()
-  return {stage,target,first,rival,welcome,answer,art,show,tone,delta,companion,bond,heartDelta,...(n.topic?{topic:n.topic}:{}),...(n.dialogue!==undefined?{dialogue:n.dialogue}:{}),...(n.after!==undefined?{after:n.after}:{})}
+  return {stage,target,first,rival,welcome,answer,art,show,tone,delta,companion,bond,heartDelta,...(n.topic?{topic:n.topic}:{}),...(n.dialogue!==undefined?{dialogue:n.dialogue}:{}),...(n.after!==undefined?{after:n.after}:{}),...(n.feedback?{feedback:Object.fromEntries(['base','chat','art','mood','luck','pregnancy','approval','requested'].map(k=>[k,n.feedback[k]]))}:{})}
 }

@@ -1,11 +1,12 @@
-import {title} from './lineage.js?v=2900'
-import {calendar} from './life.js?v=2900'
-import {highlight} from './journal.js?v=2900'
-import {ageLabel,identity,familyOf,offerOpen,moveBlock,careBlock,costsOfCare} from './heirs.js?v=2900'
-import {statNames,natures,subjects,likeness} from './upbringing.js?v=2900'
-import {childTale} from './heir-tales.js?v=2900'
-import {heirPortrait} from './heir-art.js?v=2900'
-import {debate,consultation,marriage} from './dynasty-view.js?v=2900'
+import {pregnancyInfo} from './lantern.js?v=3000'
+import {title} from './lineage.js?v=3000'
+import {calendar} from './life.js?v=3000'
+import {highlight} from './journal.js?v=3000'
+import {ageLabel,identity,familyOf,offerOpen,moveBlock,careBlock,costsOfCare} from './heirs.js?v=3000'
+import {statNames,natures,subjects,likeness} from './upbringing.js?v=3000'
+import {childTale} from './heir-tales.js?v=3000'
+import {heirPortrait} from './heir-art.js?v=3000'
+import {debate,consultation,marriage} from './dynasty-view.js?v=3000'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const btn=(a,label,n=0,cls='hBtn',reason='')=>'<button class="'+cls+'" data-do="heir'+a+'" data-v="'+n+'"'+
@@ -25,6 +26,10 @@ function roster(h,d){
   const nav='<nav class="hTabs">'+['膝下 '+mine.length,'宫中皇嗣 '+all.length,'夺嫡'].map((s,n)=>
     '<button aria-pressed="'+(filter===n)+'" data-do="heirTab" data-v="'+n+'">'+s+'</button>').join('')+'</nav>'
   if(filter===2)return nav+'<div class="hScroll">'+debate(h,d)+'</div>'
+  const pregnant=(filter?h.rows.filter(r=>pregnancyInfo(d,d.people[r.i])):h.rows.filter(r=>r.i===h.me&&pregnancyInfo(d,d.people[r.i]))).map(r=>{
+    const info=pregnancyInfo(d,d.people[r.i])
+    return '<article class="pregnancyCard"><b>'+esc(r.i===h.me?'你的身孕':r.rank+r.name)+'</b><span>'+esc(info.label)+'</span><small>预计 '+esc(calendar(info.dueTurn).stamp)+' 分娩 · 余 '+info.leftXun+' 旬（游戏内估算）</small><div class="pregTrack"><i style="width:'+((info.elapsed+1)/27*100)+'%"></i></div></article>'
+  }).join('')
   const cards=(filter?all:mine).map(({k,i,invited})=>{
     const family=familyOf(k,h.me)
     const tag=invited?'托养来信':d.succession.crown===i?'太子':d.weddings[i]?'已婚':k.destiny?family?'可议亲':'已成年':family?natures[k.nature]:''
@@ -33,8 +38,8 @@ function roster(h,d){
       (tag?'<em>'+tag+'</em>':'')+small(title(d,k)+' · '+ageLabel(d,k))+
       '<span>生母　'+room(h,k.mother)+'</span><span>'+line+'</span></span>',i,'hCard'+(invited?' red':''))
   })
-  return nav+'<div class="hScroll">'+(cards.length?'<div class="hGrid">'+cards.join('')+'</div>':
-    empty(all.length?'膝下尚无孩子。<br>可在「宫中皇嗣」与相熟的妃嫔商议抚养。':'宫中尚未传来报喜声。<br>待皇嗣降生，便在这里记下生辰与小名。'))+'</div>'
+  return nav+'<div class="hScroll">'+pregnant+(cards.length?'<div class="hGrid">'+cards.join('')+'</div>':
+    empty(pregnant?'孩子尚未降生，分娩后可在这里查看。':all.length?'膝下尚无孩子。<br>可在「宫中皇嗣」与相熟的妃嫔商议抚养。':'宫中尚未传来报喜声。<br>待皇嗣降生，便在这里记下生辰与小名。'))+'</div>'
 }
 function front(h,d,k){
   return '<aside class="hPortrait">'+heirPortrait(k,d.turn)+'<div class="hIntro">'+

@@ -8,7 +8,7 @@
 .courtSteps{display:flex;align-items:center;text-align:center;color:var(--muted);font-size:.96em;margin:.1em 0 .7em}
 .courtSteps span{flex:1;border-bottom:1px solid var(--line);padding-bottom:.33em}
 .courtSteps .now{color:var(--accent);box-shadow:0 2px var(--accent)}
-.courtColumns{display:grid;grid-template-columns:1.45fr 1fr;gap:1.3em}
+.courtColumns{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:1.1em}
 .courtColumns aside{display:flex;flex-direction:column;justify-content:center;gap:.55em;padding-left:1.2em;border-left:1px solid var(--line)}
 .courtColumns .btn{align-self:center}
 .caseHeader{display:flex;align-items:center;gap:.8em;color:var(--accent);font-size:1.05em;margin:0 0 .4em;letter-spacing:.08em}
@@ -16,8 +16,14 @@
 .caseSubject{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 1em;color:var(--ink);margin-bottom:.5em}
 .caseSubject .link{font-size:1.15em}
 .caseSubject small{color:var(--muted)}
-.caseLine{display:flex;align-items:baseline;gap:1.15em;padding:.18em 0}
-.caseLine>small{color:var(--muted);min-width:2em;white-space:nowrap;font-size:.95em}
+.caseLine{display:grid;grid-template-columns:minmax(4.55em,max-content) minmax(0,1fr);align-items:start;gap:.65em;padding:.24em 0;line-height:1.55}
+.caseLine>small{color:var(--muted);min-width:0;white-space:normal;font-size:.95em;overflow-wrap:anywhere}
+.caseLine>span{min-width:0;overflow-wrap:anywhere;word-break:normal;white-space:normal}
+.caseLine .link{max-width:100%;white-space:normal;text-align:left;overflow-wrap:anywhere}
+.courtColumns>*{min-width:0}
+.courtColumns aside{min-width:0}
+.courtChoice em{white-space:normal;overflow-wrap:anywhere}
+.clanRow>*{min-width:0;overflow-wrap:anywhere}
 .courtHint{font-size:.92em;color:var(--muted);line-height:1.6}
 .caseIntro p+p{margin-top:.45em}
 .courtEntry,.courtPast,.courtColumns+.courtHint{margin-top:.94em;padding-top:.76em;border-top:1px solid var(--line)}
@@ -60,3 +66,6 @@
   .courtColumns .caseIntro,.minBook .clanOrigin{line-height:1.83}
   #selection[data-view=court] .storyBar .btn{font-size:.91em}
 }
+
+@media(orientation:landscape) and (max-height:590px){.courtColumns aside .caseLine{grid-template-columns:minmax(0,1fr);gap:.12em}.courtColumns aside .caseLine>span{padding-left:.1em}.courtColumns aside .caseLine>small{font-size:.83em}}
+.courtChoice em{white-space:normal;overflow-wrap:anywhere}

@@ -1,16 +1,16 @@
 import {blankInquest,canPlot,usePlot,resetInquest,validateIndices,memory,repeatedTarget,
-  afterJudgment,baseline,collectLoss,gainGround,inquire,coldTrail,reply,setPledge,publishProof,sealFile} from './inquest.js?v=2900'
-import {answerEcho} from './casebook.js?v=2900'
-import {prestige,standing} from './rank.js?v=2900'
-import {moveHeart} from './heart.js?v=2900'
-import {roll} from './character.js?v=2900'
-import {fineOf} from './traits.js?v=2900'
-import {condition} from './lantern.js?v=2900'
-import {defenses,judge,recentOffenses} from './judgment.js?v=2900'
-import {householdStaff,report,cold} from './retinue.js?v=2900'
-import {serviceList} from './service.js?v=2900'
-import {publicDeed,familyEcho} from './records.js?v=2900'
-import {relation} from './kin.js?v=2900'
+  afterJudgment,baseline,collectLoss,gainGround,inquire,coldTrail,reply,setPledge,publishProof,sealFile} from './inquest.js?v=3000'
+import {answerEcho} from './casebook.js?v=3000'
+import {prestige,standing} from './rank.js?v=3000'
+import {moveHeart} from './heart.js?v=3000'
+import {roll} from './character.js?v=3000'
+import {fineOf} from './traits.js?v=3000'
+import {condition} from './lantern.js?v=3000'
+import {defenses,judge,recentOffenses} from './judgment.js?v=3000'
+import {householdStaff,report,cold} from './retinue.js?v=3000'
+import {serviceList} from './service.js?v=3000'
+import {publicDeed,familyEcho} from './records.js?v=3000'
+import {relation} from './kin.js?v=3000'
 
 // IDs and inventory slots are persistent. Only append new entries.
 export const plots=[
@@ -60,6 +60,40 @@ export const initialPlots=()=>({
 const scale=(kind,drug)=>kind==='frame'||kind==='poison'&&drug!==0?'major':'minor'
 const exhausted=(m,key)=>m[key]>=m[key+'Cap']
 const fresh=(turn,at,span)=>at>=0&&turn-at<span
+// Every fatal scheme (player and NPC) needs an announced preparation, then a
+// later action against the very same household. The warning reveals no culprit.
+export const dangerActive=(d,i)=>(d.people[i]?.perilUntil??0)>d.turn
+export function lethalRiskCeiling(d,i){
+  const ward=d.people[i].wardUntil>d.turn,home=d.staff?.homes?.[i]
+  const check=(home?.watch??0)>d.turn||(home?.check??0)>d.turn
+  return ward?(check?7:15):check?25:42
+}
+
+export const lethalPrepared=(d,i,j)=>{const q=d.people[i]?.lethalPlan;return !!q&&q.target===j&&d.turn>q.at&&d.turn<=q.at+3}
+const lethalSameTurn=(d,i,j)=>d.people[i].lethalPlan?.target===j&&d.people[i].lethalPlan.at===d.turn
+export function clearExpiredPeril(d){
+  for(const p of d.people){
+    if(p.lethalPlan&&d.turn>p.lethalPlan.at+3)delete p.lethalPlan
+    if(p.perilUntil!==undefined&&p.perilUntil<=d.turn)delete p.perilUntil
+  }
+}
+function prepareLethal(h,d,i,j,record){
+  const p=d.people[i],v=d.people[j]
+  p.energy-=6;p.plotAt=d.turn;p.lethalPlan={target:j,at:d.turn}
+  v.perilUntil=Math.max(v.perilUntil??0,d.turn+4)
+  const text='宫人发现本宫近日有不寻常的动静。接下来三旬可能有大事，尚不知道出自谁手。请先布防，不要贸然接下可疑邀约。'
+  if(j===h.me){
+    report(d,text,'案情')
+    record(d,text,3)
+    d.news=[d.news,text].filter(Boolean).join('\n').slice(-600)
+  }
+  if(i===h.me){
+    const message='此事已经开始筹备。'+h.rows[j].name+'的宫里收到警讯；下一旬起三旬内才可出手。此次用1行动、6精力，尚未消耗药物。'
+    record(d,message,3);return message
+  }
+  return ''
+}
+
 export function errand(h,d,i,drug){
   if(cold(d,i))return '冷宫门禁森严，不能代买。'
   if(d.people[i].maid===d.turn)return '本旬已差过宫女。'
@@ -96,6 +130,14 @@ function guard(h,d,i){
   d.people[i].wardUntil=d.turn+3
   const lead=householdStaff(h,d,i)[0]
   return (lead?lead.name+'重新排了值夜的班次。':'你换了值守的人。')+'三旬内对手更难得手，也更容易露出马脚。'
+}
+
+// NPCs use a full ordinary action to respond to the same warning. They never
+// get secret knowledge of the attacker or free protection.
+export function npcRespondToPeril(h,d,i){
+  if(!dangerActive(d,i)||guardReason(d,i)||d.people[i].dead)return false
+  guard(h,d,i)
+  return true
 }
 
 // Read only the named household. An estimate uses the attacker's own staff
@@ -169,6 +211,8 @@ export function preview(h,d,s,i=h.me,estimate=false){
     listener&&l>=0&&(confined(d,l)||cold(d,l))?'听话的人正被禁足，不能赴约。':
     !canPlot(d,i,key)?(a.inquest?.last===d.turn?'本旬已生过事，等下一旬再动手。':'本月已多次出手，暂且收手。'):
     poison&&!a.stock[drug]?'药盒子里没有此药，请先采买。':
+    poison&&drug===3&&a.lethalPlan&&a.lethalPlan.target!==j&&d.turn<=a.lethalPlan.at+3?'已有另一件致命谋划，须等原筹备期满。':
+    poison&&drug===3&&lethalSameTurn(d,i,j)?'刚作准备，至少等下一旬，不能当旬出手。':
     poison&&drug===2&&!condition(d,b).pregnant?'对方没有身孕。':
     poison&&drug===1&&!fineOf(v.p,b.gains)[1]?'她容貌已重伤，无法再用此药。':''
   const wit=mind(h,d,i)-(estimate?500:mind(h,d,j))
@@ -184,12 +228,17 @@ export function preview(h,d,s,i=h.me,estimate=false){
     else trust=(d.links[l][i]-d.links[l][j])*.24
   }
   const resilience=poison&&!estimate?(fineOf(v.p,b.gains)[0]-500)/35:0
-  const chance=pct(spec.base+venue.bonus[idx]+wit/19+rank*2+clamp(trust,-30,30)+
+  let chance=pct(spec.base+venue.bonus[idx]+wit/19+rank*2+clamp(trust,-30,30)+
     (familiar?6:0)+(poison?med.adjust-resilience:0)+aid.plan-shield.block+(!estimate&&b.energy<20?4:0))
+  const lethal=poison&&drug===3
+  const prep=lethal&&!lethalPrepared(d,i,j)
+  // Public estimate never leaks hidden protection. A concrete warning grants
+  // the same capped risk to both sides; no amount of wit can bypass it.
+  if(lethal)chance=Math.min(chance,estimate?42:lethalRiskCeiling(d,j))
   const exposure=pct(spec.risk+venue.risk-wit/27-rank*1.5+Math.min(16,prior*4)+(repeated?14:0)+
     (poison?(med.weight-3)*6:0)+shield.expose-aid.cover)
   const hint=[repeatedTarget(d,i,j)?'半年内再次针对她，很难增加筹码':'',familiar?'同宫便利':'',prior?'有旧案在身':'',repeated?'连番出手，易露痕迹':'',aid.tip].filter(Boolean)
-  return {chance,exposure,reason,hint:hint.join(' · ')}
+  return {chance,exposure,reason,hint:hint.join(' · '),prep}
 }
 
 const whispers=[
@@ -277,7 +326,7 @@ function consequence(h,d,s,i){
   if(s.drug===1){
     const before=fineOf(v.p,b.gains)[1]
     b.gains[1]=Math.max(-999,b.gains[1]-160)
-    return mine?'你对镜过了好一会儿，收起了嫁妆。容貌 '+signed(fineOf(v.p,b.gains)[1]-before)+'。':
+    return mine?'你对镜看了许久，默默将镜子合上。容貌 '+signed(fineOf(v.p,b.gains)[1]-before)+'。':
       name+'的脸落了疤，现在出来总戴着面纱。'
   }
   if(s.drug===2){
@@ -288,7 +337,7 @@ function consequence(h,d,s,i){
   b.dead=true;b.confirmed=-1;b.recoverUntil=0;b.at=-1
   publicDeed(d,j,v.rank+name+'离世。')
   if(mine)d.at=-1
-  return name+'的宫灯一盏盏灭了。她已离世。'
+  return mine?'这场风波未能救回你的性命，你的一生到此结束。':name+'的宫灯一盏盏灭了。她已离世。'
 }
 // The sentence names the culprit, but the visible consequences may concern
 // two entirely different people. Link them only when the charge is public.
@@ -342,15 +391,16 @@ function settle(h,d,k,record,choice){
   return {...k,title,text,stage:'result'}
 }
 function execute(h,d,i,s,record){
-  const {chance,exposure,reason}=preview(h,d,s,i)
+  const {chance,exposure,reason,prep}=preview(h,d,s,i)
   if(reason)throw Error(reason)
+  if(prep)throw Error('必须先作准备，再等下一旬。')
   const {target:j,kind,drug}=s,actor=d.people[i]
   const self=i===h.me,victim=j===h.me
   const key=scale(kind,drug)
   usePlot(d,i,key)
   actor.plotAt=d.turn
   actor.energy-=6
-  if(kind==='poison')actor.stock[drug]--
+  if(kind==='poison'){actor.stock[drug]--;if(drug===3)delete actor.lethalPlan}
   const success=roll(100)<chance,seen=roll(100)<exposure
   if(success||seen)d.people[j].alertAt=d.turn
   else actor.inquest.refund=key
@@ -413,8 +463,8 @@ export function schemeAction(h,d,action,n,record){
   if(!d.ap||d.people[me].dead)wrong()
   const rivals=liveOthers(d,me)
   if(!s){
-    if(!['schemeOpen','schemeShop'].includes(action))wrong()
-    d.scheme={page:action==='schemeShop'?1:confined(d,me)?2:0,target:rivals.includes(n)?n:rivals[0]??-1,
+    if(!['schemeOpen','schemeShop','schemeProtect'].includes(action))wrong()
+    d.scheme={page:action==='schemeShop'?1:action==='schemeProtect'||confined(d,me)?2:0,target:rivals.includes(n)?n:rivals[0]??-1,
       kind:'rumor',listener:-2,scene:0,drug:0}
     return {}
   }
@@ -460,6 +510,14 @@ export function schemeAction(h,d,action,n,record){
   }
   if(s.page!==0)wrong()
   if(action==='schemeCommit'){
+    const odds=preview(h,d,s,me)
+    if(odds.reason)throw Error(odds.reason)
+    if(odds.prep){
+      const message=prepareLethal(h,d,me,s.target,record)
+      d.scheme=null
+      if(d.ap===1)d.news=message
+      return {paid:true,message}
+    }
     d.affair=execute(h,d,me,s,record)
     d.scheme=null
     return {paid:true}
@@ -563,15 +621,16 @@ export function duskActor(h,d,busy){
   const candidates=[],minds=h.rows.map(r=>mind(h,d,r.i))
   for(const r of h.rows){
     const i=r.i,p=d.people[i]
-    if(i===h.me||busy.has(i)||p.dead||p.serviceBook?.voice?.retired>=0||p.energy<6||confined(d,i)||
+    if(i===h.me||busy.has(i)||p.dead||dangerActive(d,i)&&!guardReason(d,i)||p.serviceBook?.voice?.retired>=0||p.energy<6||confined(d,i)||
       !canPlot(d,i,'minor')&&!canPlot(d,i,'major'))continue
     const t=disposition(r)
     const options=prospects(h,d,r,t,minds)
     if(!options.length)continue
+    const pending=p.lethalPlan&&lethalPrepared(d,i,p.lethalPlan.target)&&options.some(o=>o.j===p.lethalPlan.target)
     const pressure=Math.max(...options.map(o=>o.score))
     const chance=clamp(4+t.urge*1.45+pressure*.28+(p.stock.some(Boolean)?24:0)-
       t.caution*.16-(p.energy<20?7:0)-(fresh(d.turn,p.plotAt,3)?10:0),2,76)
-    if(roll(100)<chance)candidates.push({i,priority:1+Math.floor(minds[i]/280+t.foresight*2+Math.min(2,pressure/45))})
+    if(roll(100)<chance||pending)candidates.push({i,priority:1+(pending?3:0)+Math.floor(minds[i]/280+t.foresight*2+Math.min(2,pressure/45))})
   }
   if(candidates.length<2)return candidates.map(o=>o.i)
   const first=candidates.splice(weighted(candidates.map(o=>o.priority)),1)[0].i
@@ -584,7 +643,8 @@ export function duskPlot(h,d,record){
   if(a.energy<6||a.serviceBook?.voice?.retired>=0)return
   const options=prospects(h,d,r,t,h.rows.map(row=>mind(h,d,row.i)))
   if(!options.length)return
-  const {j}=options[weighted(options.map(o=>Math.round(2+o.score**1.5)))]
+  const armed=a.lethalPlan&&lethalPrepared(d,i,a.lethalPlan.target)&&options.some(o=>o.j===a.lethalPlan.target)&&a.stock[3]&&-d.links[i][a.lethalPlan.target]>=60
+  const {j}=armed?options.find(o=>o.j===a.lethalPlan.target):options[weighted(options.map(o=>Math.round(2+o.score**1.5)))]
   const b=d.people[j],grudge=-d.links[i][j]
   if(roll(100)<Math.max(2,t.caution-Math.floor(grudge/3))){
     if(!guardReason(d,i))guard(h,d,i)
@@ -599,8 +659,8 @@ export function duskPlot(h,d,record){
   if(!listener.length)moves[2]=0
   if(!weights.some(Boolean))moves[4]=0
   else if(grudge>=45)moves[4]*=2
-  const kind=loaded.some(Boolean)?'poison':plots[weighted(moves)].id
-  const drug=kind==='poison'?weighted(loaded.some(Boolean)?loaded:weights):0
+  const kind=armed||loaded.some(Boolean)?'poison':plots[weighted(moves)].id
+  const drug=armed?3:kind==='poison'?weighted(loaded.some(Boolean)?loaded:weights):0
   if(!canPlot(d,i,scale(kind,drug)))return
   if(kind==='poison'&&!a.stock[drug]){
     const maid=roll(2)===0&&!quote(h,d,i,drug,true).reason
@@ -637,6 +697,7 @@ export function duskPlot(h,d,record){
   }
   const odds=preview(h,d,s,i,true)
   if(odds.reason)return
+  if(odds.prep){prepareLethal(h,d,i,j,record);return}
   if(odds.exposure>odds.chance+20&&roll(100)<t.caution+18){
     if(!guardReason(d,i))guard(h,d,i)
     return
@@ -654,11 +715,22 @@ export function restorePlots(p,turn,level,legacy){
     ![plotAt,alertAt,caseAt].every(x=>int(x,-1,turn))||
     !int(wardUntil,0,turn+3)||!int(banUntil,0,turn+6)||!int(recoverUntil,0,turn+3)||
     ((dead||recoverUntil>turn)&&p.confirmed!==-1))throw Error('宫中名册不完整。')
-  return {stock:stock.slice(),dead,demotions,offenses,wardUntil,banUntil,recoverUntil,maid,plotAt,alertAt,caseAt,inquest:resetInquest(p.inquest,turn)}
+  const result={stock:stock.slice(),dead,demotions,offenses,wardUntil,banUntil,recoverUntil,maid,plotAt,alertAt,caseAt,inquest:resetInquest(p.inquest,turn)}
+  if(p.perilUntil!==undefined){
+    if(!int(p.perilUntil,turn+1,turn+4))throw Error('宫门警讯有误。')
+    result.perilUntil=p.perilUntil
+  }
+  if(p.lethalPlan!==undefined){
+    const q=p.lethalPlan
+    if(!q||!int(q.target,0,1000)||!int(q.at,Math.max(0,turn-3),turn))throw Error('谋划准备记录有误。')
+    result.lethalPlan={target:q.target,at:q.at}
+  }
+  return result
 }
 export function restoreScheme(d,raw,me){
   const invalid=()=>{throw Error('宫斗记录不完整，无法读取。')}
   validateIndices(d,me,raw)
+  if(d.people.some((p,i)=>p.lethalPlan&&(p.lethalPlan.target===i||!d.people[p.lethalPlan.target])))invalid()
   const s=raw.scheme,k=raw.affair
   const planner=raw.v===4?(raw.planner===-1?[]:[raw.planner]):raw.planner
   const busy=d.event||d.story||d.trip||raw.night

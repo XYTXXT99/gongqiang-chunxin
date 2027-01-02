@@ -1,5 +1,5 @@
-import {visitStories02} from './visit-stories-02.js?v=2900'
-import {visitStories01} from './visit-stories-01.js?v=2900'
+import {visitStories02} from './visit-stories-02.js?v=3000'
+import {visitStories01} from './visit-stories-01.js?v=3000'
 // Append-only. A conversation is optional. Both a first choice and its
 // return are an alternative to the ordinary, already-paid interaction.
 const thread=(title,line,first,second,replies)=>({title,line,options:[first,second],replies})
@@ -183,6 +183,13 @@ export function restoreTale(p,turn,bad){
   const seen=p.callTaleSeen??[]
   if(!Array.isArray(seen)||seen.length>tales.length||new Set(seen).size!==seen.length||seen.some(v=>!int(v,0,tales.length-1)))bad()
   const history=p.callTaleSeen===undefined?{}:{callTaleSeen:[...seen]}
+  if(p.callMemories!==undefined){
+    const a=p.callMemories
+    if(!Array.isArray(a)||a.length>12||new Set(a.map(x=>x?.[0])).size!==a.length||
+      a.some(m=>!Array.isArray(m)||m.length!==6||!int(m[0],0,tales.length-1)||!int(m[1],0,1)||!int(m[2],0,1)||
+        (tales[m[0]].finals?!int(m[3],0,1):m[3]!==-1)||!int(m[4],0,turn)||!int(m[5],-1,turn)||m[5]>=0&&m[5]<m[4]+9))bad()
+    history.callMemories=a.map(x=>x.slice())
+  }
   if(p.callTale===undefined)return history
   const a=p.callTale
   if(!a||!int(a.id,0,tales.length-1)||!int(a.at,0,turn)||!int(a.pick,0,1)||!int(a.end,-1,turn)||
@@ -223,15 +230,40 @@ export function question(h,d,j){
   if(prior&&d.turn-last<18||d.links[h.me][j]<-20||p.dead)return null
   const start=(gap+1)*3
   const candidates=tales.map((t,id)=>({t,id})).filter(({t,id})=>id>=legacyTaleCount&&id!==prior?.id&&eligible(h,d,j,t,gap))
-  const unseen=candidates.filter(({id})=>!p.callTaleSeen?.includes(id))
-  const pool=unseen.length?unseen:candidates
-  // Add situation-specific stories without rerolling on reopen or reload.
+  const basic=[start,start+1,start+2].filter(id=>id!==prior?.id).map(id=>({id}))
+  const notSeen=({id})=>!p.callTaleSeen?.includes(id)
+  const deepFresh=candidates.filter(notSeen),basicFresh=basic.filter(notSeen)
+  // Spend every eligible unseen story before any previously completed one.
+  // Preserve the original IDs, deterministic selection and a mix of light
+  // conversations and deeper, context-sensitive arcs.
   const salt=(h.seed^Math.imul(d.turn+7,0x9e3779b1)^Math.imul(j+11,0x85ebca6b))>>>0
-  const deep=pool.length&&salt%5!==0
-  let id=deep?pool[Math.floor(salt/5)%pool.length].id:start+(h.seed+Math.floor(d.turn/3)+j*7+h.rows[j].nature)%3
-  if(id===prior?.id)id=start+(id+1)%3
+  const hasFresh=deepFresh.length||basicFresh.length
+  const deep=hasFresh?deepFresh:candidates,light=hasFresh?basicFresh:basic
+  const pool=deep.length&&(!light.length||salt%5!==0)?deep:light
+  const id=pool[Math.floor(salt/5)%pool.length].id
   const topic=tales[id]
   return {id,title:topic.title,line:topic.line,options:topic.options,echo:false}
+}
+// A completed personal story remains an actual shared memory across later
+// meetings, not merely a new generic line. Each memory pays at most one small
+// relationship bonus, only after at least nine xun and a genuine friendly visit.
+function storeMemory(p,id,pick,second,third,turn){
+  const memories=(p.callMemories||[]).filter(x=>x[0]!==id)
+  p.callMemories=[[id,pick,second,third,turn,-1],...memories].slice(0,12)
+}
+export function availableMemory(p,turn,bond){
+  if(bond<0)return null
+  return (p.callMemories||[]).find(m=>m[5]===-1&&turn-m[4]>=9&&turn-m[4]<=180)||null
+}
+export function recallVisit(p,turn,bond){
+  const m=availableMemory(p,turn,bond)
+  if(!m)return null
+  const [id,a,b,c]=m,t=tales[id],option=c>=0?t.finals[c]:t.replies[a][b]
+  m[5]=turn
+  const tie=option[2]
+  const line='她还记得从前的「'+t.title+'」。那一回，你曾「'+option[0]+'」。'+
+    (tie>=4?'这一回相见，她主动提起了你们那时的交情。':tie<0?'事过多日，她愿意平心静气再谈。':'往事说开，你们又谈起了眼下的日子。')
+  return {line,bonus:tie>=4?2:tie>=0?1:0,id}
 }
 export const visitCost=option=>option[5]??0
 export function decideVisit(h,d,n,change,prestige,record){
@@ -242,10 +274,11 @@ export function decideVisit(h,d,n,change,prestige,record){
   if(d.people[i].silver<cost)throw Error('手头银两不够。')
   d.people[i].silver-=cost
   const delta=change(d,i,j,tie),honor=prestige(d,i,credit,'相见 · '+q.title)
-  if(q.final){p.callTale.closed=d.turn;p.callTale.third=n}
+  if(q.final){p.callTale.closed=d.turn;p.callTale.third=n;storeMemory(p,q.id,p.callTale.pick,p.callTale.second,n,d.turn)}
   else if(q.echo){
     p.callTale.end=d.turn
     if(tales[q.id].finals)Object.assign(p.callTale,{second:n,closed:-1})
+    else storeMemory(p,q.id,p.callTale.pick,n,-1,d.turn)
   }else {
     p.callTale={at:d.turn,id:q.id,pick:n,end:-1}
     p.callTaleSeen??=[]

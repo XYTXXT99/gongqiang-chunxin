@@ -1,14 +1,14 @@
-import {faceCounts,faceIds} from './face-catalog.js?v=2900'
-import {caseKey,caseDate,echoScene,openEchoes,docket} from './casebook.js?v=2900'
-import {caseTitle,clue,inquiryBlock,memory,canSettle,remaining,offers,guarantees,caseSignal} from './inquest.js?v=2900'
-import {lifeRetrospect} from './years.js?v=2900'
-import {portraitOf} from './palace.js?v=2900'
-import {condition} from './lantern.js?v=2900'
-import {highlight} from './journal.js?v=2900'
-import {plots,scenes,drugs,preview,quote,guardReason,errand} from './intrigue.js?v=2900'
-import {defenses} from './judgment.js?v=2900'
-import {householdStaff,cold} from './retinue.js?v=2900'
-import {serviceList} from './service.js?v=2900'
+import {faceCounts,faceIds} from './face-catalog.js?v=3000'
+import {caseKey,caseDate,echoScene,openEchoes,docket} from './casebook.js?v=3000'
+import {caseTitle,clue,inquiryBlock,memory,canSettle,remaining,offers,guarantees,caseSignal} from './inquest.js?v=3000'
+import {lifeRetrospect} from './years.js?v=3000'
+import {portraitOf} from './palace.js?v=3000'
+import {condition,pregnancyInfo} from './lantern.js?v=3000'
+import {highlight} from './journal.js?v=3000'
+import {plots,scenes,drugs,preview,quote,guardReason,errand,dangerActive,lethalRiskCeiling} from './intrigue.js?v=3000'
+import {defenses} from './judgment.js?v=3000'
+import {householdStaff,cold} from './retinue.js?v=3000'
+import {serviceList} from './service.js?v=3000'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const art=(group,n)=>'assets/portraits/'+group+'/'+String(n).padStart(3,'0')+'.png'
@@ -29,7 +29,7 @@ const leave=()=>b('schemeClose','返回','btn sub')
 const shortNames={rumor:'传谣',slander:'进谗',divide:'离间',frame:'栽赃',poison:'下毒'}
 function status(d,i){
   const state=d.people[i]
-  const marks=[condition(d,state).pregnant?'有孕':'',cold(d,i)?'冷宫':state.banUntil>d.turn?'禁足':''].filter(Boolean)
+  const marks=[pregnancyInfo(d,state)?.label||'',cold(d,i)?'冷宫':state.banUntil>d.turn?'禁足':''].filter(Boolean)
   return marks.length?' · '+marks.join('、'):''
 }
 
@@ -60,10 +60,11 @@ function plan(h,d,s,p,nav){
   const body=`<div class="plotFields">${recipient}${scene}</div><div class="plotMethods">${methods}</div>
     ${extra}<p class="plotDetail"><b>${esc(method.label)}</b>${esc(description)}</p>
     ${hint(scenes[s.scene].desc+odds.hint)}
-    ${hint('每旬至多动手一回，每月最多两件小事、一宗大案。截驾与当众责难也算小事。')}
+    ${hint('本人每旬最多出手一次，每月小事2件、大案1件；全宫本月剩余小事 '+(d.schemeMonth.minorCap-d.schemeMonth.minor)+'、大案 '+(d.schemeMonth.majorCap-d.schemeMonth.major)+'。')}
+    ${poison&&s.drug===3?warning(odds.prep?'致命谋划须先筹备，下一旬起三旬内才能执行；对方会收到警讯。':'筹备已完成。致命成功上限42%，有防备时最高15%，叠加巡夜或复验最高7%。实际防备不可知。'):''}
     ${hint('暗中得手可积筹码，若被查实，日后议位也会受牵连。')}`
-  const confirm=b('schemeCommit',poison?'用药':'出手','btn main',0,odds.reason?'disabled':'')
-  const cost=warning(odds.reason)||hint('行动 1 · 精力 6'+(poison?' · 药 1 份':'（余 '+p.energy+'）'))
+  const confirm=b('schemeCommit',odds.prep?'先作准备':poison?'用药':'出手','btn main',0,odds.reason?'disabled':'')
+  const cost=warning(odds.reason)||hint('行动 1 · 精力 6'+(poison?(odds.prep?' · 暂不消耗药物':' · 药 1 份'):'（余 '+p.energy+'）'))
   return panel(nav,body,`<footer><div class="plotCost">${numbers}${cost}</div>${bar(leave()+confirm)}</footer>`)
 }
 
@@ -92,7 +93,8 @@ function protect(h,d,p,nav){
   const body=`<div class="plotGuard"><h3>${left>0?'防备中 · 余 '+left+' 旬':'加强防备'}</h3>
     <p>你把${esc(lead?.name||'值夜的宫女')}叫到跟前，叮嘱她这几日多留心院里的动静。</p>
     ${hint('花 1 点行动，防备从本旬起持续三旬。禁足时也能安排。')}
-    ${hint('对手更难得手，也更容易败露。')}${services.map(hint).join('')}${left>0?'':warning(reason)}</div>`
+    ${dangerActive(d,h.me)?warning('近期收到危险警讯，尚不知出自谁手。请主动设防，并逐旬留意。'):''}
+    ${hint('本宫目前致命风波的最高成功概率为 '+lethalRiskCeiling(d,h.me)+'%。布防可降至15%，再请侍卫巡夜或太医复验可降至7%。实际风险还受双方能力影响。')}${services.map(hint).join('')}${left>0?'':warning(reason)}</div>`
   return panel(nav,body,bar(leave()+b('schemeGuard','吩咐下去','btn main',0,reason?'disabled':'')))
 }
 

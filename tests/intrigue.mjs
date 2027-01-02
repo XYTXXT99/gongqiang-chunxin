@@ -7,7 +7,9 @@ const mod=name=>import('../game/'+name+'.js?v='+build)
 const {fresh,allocate}=await mod('character')
 const {startSelection,advance}=await import('./legacy-selection.js')
 const {act,begin,household,restoreGame}=await mod('life')
-const {householdStaff}=await mod('retinue')
+const {householdStaff,staffStage}=await mod('retinue')
+const {canRise}=await mod('lantern')
+const {festivalStage}=await mod('festival')
 const reload=c=>restoreGame(JSON.parse(JSON.stringify(c)))
 
 let seed=6578
@@ -65,8 +67,32 @@ for(const drug of [1,2,3]){
     rejected(c,'schemeCommit')
     c.life.people[target].confirmed=c.life.turn
   }
+  if(drug===3){
+    const start=c.life.turn
+    act(c,'schemeCommit')
+    assert.equal(c.life.people[me].stock[3],1)
+    assert.deepEqual(c.life.people[me].lethalPlan,{target,at:start})
+    assert.equal(c.life.people[target].perilUntil,start+4)
+    assert(!c.life.people[target].dead)
+    assert.deepEqual(reload(c).life.people[me].lethalPlan,c.life.people[me].lethalPlan)
+    for(let k=0;k<120&&c.life.turn===start;k++){
+      const d=c.life
+      if(d.affair)act(c,d.affair.stage==='plead'?'schemePlead':d.affair.stage==='defend'?'schemeDefend':'schemeFinish',0)
+      else if(d.night)act(c,canRise(household(c),d)?'rise':({intercept:'intercept',welcome:'welcome',talk:'talkNight',art:'showArt',result:'pulse'})[d.night.stage],0)
+      else if(d.royal)act(c,d.royal.answer<0?'royalReply':'royalClose',0)
+      else if(d.nursery)act(c,d.nursery.page==='story'?'heirAnswer':'heirBack',0)
+      else if(d.writs.length)act(c,d.writs[0].kind==='ask'?'queenReply':'rankAccept',0)
+      else if(staffStage(d))act(c,({pick:'retinuePick',news:'retinueHear',cold:'retinueAnswer'})[staffStage(d)],0)
+      else if(festivalStage(d))act(c,({invite:'feastSkip',play:'feastPlay',offer:'feastOffer',result:'feastDone'})[d.festival.stage],0)
+      else if(d.event)act(c,'resolve',0)
+      else if(d.story)act(c,'story',0)
+      else act(c,'next')
+    }
+    assert.equal(c.life.turn,start+1)
+    housed(c);act(c,'schemeOpen',target);act(c,'schemeTab',0);act(c,'schemeKind',4);act(c,'schemeDrug',3)
+  }
   let hit=false
-  for(let trial=0;trial<60&&(!hit||!defended);trial++){
+  for(let trial=0;trial<180&&(!hit||!defended);trial++){
     const run=reload(c)
     act(run,'schemeCommit')
     assert.equal(run.life.people[me].stock[drug],0)

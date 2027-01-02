@@ -1,35 +1,36 @@
-import {usedCall} from './visits.js?v=2900'
-import {caseSignal} from './inquest.js?v=2900'
-import {due,canFinish} from './chronicle.js?v=2900'
-import {closedView} from './chronicle-view.js?v=2900'
-import {sealCase,taskBlock} from './rank.js?v=2900'
-import {request,lifeRetrospect} from './years.js?v=2900'
-import {birthdayLabel,hasBirthday,birthdayHint} from './birthday.js?v=2900'
-import {ageAt,relation as kinship,kinName} from './kin.js?v=2900'
-import {ladyView} from './lady-view.js?v=2900'
-import {clanLabel} from './clans.js?v=2900'
-import {festivalStage} from './festival.js?v=2900'
-import {festivalView} from './festival-view.js?v=2900'
-import {cold,staffStage} from './retinue.js?v=2900'
-import {renderStaff} from './staff-view.js?v=2900'
-import {awaiting} from './rank.js?v=2900'
-import {progress,rankScene} from './rank-view.js?v=2900'
-import {latestImportant} from './bulletins.js?v=2900'
-import {nurseryView} from './heir-view.js?v=2900'
-import {attributes,family,picture,grades,townOf} from './character.js?v=2900'
-import {fineOf,traitsOf} from './traits.js?v=2900'
-import {results} from './selection.js?v=2900'
-import {head,portraitOf} from './palace.js?v=2900'
-import {condition} from './lantern.js?v=2900'
-import {nightView} from './night-view.js?v=2900'
-import {journal,highlight} from './journal.js?v=2900'
-import {renderTravel} from './travel.js?v=2900'
-import {household,calendar,sceneDate,points,HOME,CITY} from './life.js?v=2900'
-import {tiers,tier,encounters} from './exchanges.js?v=2900'
+import {dangerActive} from './intrigue.js?v=3000'
+import {usedCall} from './visits.js?v=3000'
+import {caseSignal} from './inquest.js?v=3000'
+import {due,canFinish} from './chronicle.js?v=3000'
+import {closedView} from './chronicle-view.js?v=3000'
+import {sealCase,taskBlock} from './rank.js?v=3000'
+import {request,lifeRetrospect} from './years.js?v=3000'
+import {birthdayLabel,hasBirthday,birthdayHint} from './birthday.js?v=3000'
+import {ageAt,relation as kinship,kinName} from './kin.js?v=3000'
+import {ladyView} from './lady-view.js?v=3000'
+import {clanLabel} from './clans.js?v=3000'
+import {festivalStage} from './festival.js?v=3000'
+import {festivalView} from './festival-view.js?v=3000'
+import {cold,staffStage} from './retinue.js?v=3000'
+import {renderStaff} from './staff-view.js?v=3000'
+import {awaiting} from './rank.js?v=3000'
+import {progress,rankScene} from './rank-view.js?v=3000'
+import {latestImportant} from './bulletins.js?v=3000'
+import {nurseryView} from './heir-view.js?v=3000'
+import {attributes,family,picture,grades,townOf} from './character.js?v=3000'
+import {fineOf,traitsOf} from './traits.js?v=3000'
+import {results} from './selection.js?v=3000'
+import {head,portraitOf} from './palace.js?v=3000'
+import {condition,pregnancyInfo} from './lantern.js?v=3000'
+import {nightView} from './night-view.js?v=3000'
+import {journal,highlight} from './journal.js?v=3000'
+import {renderTravel} from './travel.js?v=3000'
+import {household,calendar,sceneDate,points,HOME,CITY} from './life.js?v=3000'
+import {tiers,tier,encounters} from './exchanges.js?v=3000'
 
-import {intrigueView} from './intrigue-view.js?v=2900'
-import {royalView,royalInfo,childrenBook} from './royal-view.js?v=2900'
-import {confined} from './intrigue.js?v=2900'
+import {intrigueView} from './intrigue-view.js?v=3000'
+import {royalView,royalInfo,heartHistory,childrenBook} from './royal-view.js?v=3000'
+import {confined} from './intrigue.js?v=3000'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const b=(doIt,label,cls,v=0,more='')=>`<button data-do="${doIt}" class="${cls}" data-v="${v}" ${more}>${label}</button>`
@@ -74,7 +75,7 @@ export function renderChamber(c){
   const urgent=latestImportant(d)
   const letter=request(h,d)
   const last=urgent?.text||d.echo?.text||d.log[0]?.text||'帘外传来几声鸟鸣。'
-  const signal=caseSignal(d,me)
+  const signal=caseSignal(d,me),danger=dangerActive(d,me)
   const top=p.office===9,book=p.serviceBook,order=sealCase(h,d,self)
   const entrusted=d.people.some(p=>!p.dead&&d.turn<p.serviceBook.petition+3&&p.serviceBook.ruling?.n===1&&p.serviceBook.ruling.j===me&&p.serviceBook.ruling.consent===0)
   const warning=book.notice>=0&&d.turn-book.notice<9
@@ -86,20 +87,20 @@ export function renderChamber(c){
     cell('visits','邀约',7,locked,locked?'禁足中':'')+cell('arts','闲日',0)+
     cell('activity','歇息',4,!d.ap)+cell('activity',p.doctor?'已问诊':'问诊',5,!d.ap||p.doctor)+
     cell('chronicle','流年',0,false,due(d)?'有新页':canFinish(d,me)?'可收笔':'',due(d)?'letterSeal':'')
-  const birthday=hasBirthday(d)||d.pickBirthday
+  const birthday=hasBirthday(d)||d.pickBirthday,preg=pregnancyInfo(d,p)
   const short=(key,text,img,n=0)=>b(key,icon(img)+text,'quick',n)
   const title=top?'凤仪宫 · '+(confined(d,me)?'禁足余'+(p.banUntil-d.turn)+'旬':'掌印'):cold(d,me)?'冷宫 · 余'+(p.banUntil-d.turn)+'旬':self.place.split(' · ')[0]+(confined(d,me)?' · 禁足余'+(p.banUntil-d.turn)+'旬':p.wardUntil>d.turn?' · 已设防':'')
   const html=cast(picture(c),self.rank+' · '+c.name,true,!!c.custom)+
   `<section class="paper chamber">
     <div class="roomDate"><strong>${era}${t.stamp}</strong><span>${t.phase}</span>
-      ${b('almanac',birthday?'宫历 · 生辰':'宫历','feastDate'+(birthday?' offered':''),0,'title="'+esc(birthdayHint(h,d)||'节历、生辰与前朝')+'"')+b('guide',d.turn<3?'初入宫':'指引','feastDate')}
+      ${b('almanac',birthday?'宫历 · 生辰':'宫历','feastDate'+(birthday?' offered':''),0,'title="'+esc(birthdayHint(h,d)||'节历、生辰与前朝')+'"')+b('guide',d.turn<3?'初入宫':'待办','feastDate')}
       <div class="seals" aria-label="剩余行动 ${d.ap} 点"><small>行动 ${d.ap}</small>${stamps}</div>
     </div>
-    <div class="roomNumbers"><span>精力 <b>${p.energy}</b></span><span>银两 <b>${p.silver}</b></span>${progress(p,true,true,d.turn,signalText)}<div class="roomBooks">${b('royalOpen','御前','toRoyal')}${b('heirOpen','皇嗣','toRoyal'+(d.children.some(k=>k.offer>=0)?' offered':''))}</div></div>
+    <div class="roomNumbers"><span>精力 <b>${p.energy}</b>${preg?'<small class="pregBadge">'+esc(preg.label)+'</small>':''}</span><span>银两 <b>${p.silver}</b></span>${progress(p,true,true,d.turn,signalText)}<div class="roomBooks">${b('royalOpen','御前','toRoyal')}${b('heirOpen','皇嗣','toRoyal'+(d.children.some(k=>k.offer>=0)?' offered':''))}</div></div>
     <div class="routines">${tools}</div>
-    ${letter?b('yearRead','<span>来笺</span><em>'+esc(letter.name+' · '+letter.title+'　余 '+letter.days+' 旬')+'</em> ›','snippet urgent'):b(urgent?'journal':'profile','<span>'+(urgent?'重要':'近事')+'</span><em>'+highlight(last)+'</em> ›',urgent?'snippet urgent':'snippet',urgent?8:4)}
+    ${danger&&p.wardUntil<=d.turn?b('schemeProtect','<span>警讯</span><em>接下来可能遇险，先安排防备</em> ›','snippet urgent dangerNotice',0,d.ap?'':'disabled'):letter?b('yearRead','<span>来笺</span><em>'+esc(letter.name+' · '+letter.title+'　余 '+letter.days+' 旬')+'</em> ›','snippet urgent'):b(urgent?'journal':'profile','<span>'+(urgent?'重要':'近事')+'</span><em>'+highlight(last)+'</em> ›',urgent?'snippet urgent':'snippet',urgent?8:4)}
     <div class="roomFoot">
-      ${short('profile','个人','person')+short('roster','诸宫','hall')+short('retinueOpen','宫人','flower')+(signal?b('coldFiles','宫斗<small>'+esc(signal)+'</small>','quick caseDue'):short('schemeOpen','宫斗','book',-1))}
+      ${short('profile','个人','person')+short('roster','诸宫','hall')+short('retinueOpen','宫人','flower')+(danger?b('schemeProtect','宫斗<small>'+(p.wardUntil>d.turn?'已设防':'警讯')+'</small>','quick caseDue',0,d.ap?'':'disabled'):signal?b('coldFiles','宫斗<small>'+esc(signal)+'</small>','quick caseDue'):short('schemeOpen','宫斗','book',-1))}
       ${b('nextTurn','入夜','btn main')}
     </div>
   </section>`
@@ -113,15 +114,17 @@ function stats(c,self,state){
   const stat=(i)=>`<div class="traitValue"><span>${attributes[i]}</span><b>${grade(values[i],i)}</b> <em>${values[i]}</em></div>`
   const clan=c.life?.court?.clans[self.i]
   const known=self.rank?self.place:'赐花归家'
-  const spirit=state?.dead?'已故':current.recovering?'小产静养':current.pregnant?'有孕':current.postpartum?'调养':state?state.energy<25?'疲乏':state.energy<55?'微倦':'安好':'安好'
+  const preg=state?pregnancyInfo(c.life,state):null
+  const spirit=state?.dead?'已故':current.recovering?'小产静养':preg?preg.label:current.postpartum?'调养':state?state.energy<25?'疲乏':state.energy<55?'微倦':'安好':'安好'
   return `<div class="particulars">
     <div class="biotop"><span>年岁 <b>${age}</b></span><span>状态 <b>${spirit}</b></span>${state?progress(state,true):'<span>威望 <b>'+(self.rank?self.honor:'—')+'</b></span>'}</div>
+    ${preg?'<div class="lineDetail pregnancyDetail"><small>孕期</small><span>'+esc(preg.label+' · 预计'+calendar(preg.dueTurn).stamp+'分娩（游戏内估算）')+'</span></div>':''}
     <div class="lineDetail"><small>家世</small>${clan?b('courtClan',esc(clanLabel(clan))+' ›','link familyLink',self.i):family(c)}</div>
     <div class="lineDetail"><small>生辰</small>${birthdayLabel(c.birthday)}</div>
     <div class="lineDetail"><small>家乡</small>${home.name} · ${home.region}</div>
     <div class="lineDetail"><small>住所</small>${known}</div>
     ${state?`<div class="lineDetail eveningCount"><span><small>侍寝</small> 本月 ${state.visitsMonth} 次 · 共 ${state.visits} 次</span><span><small>太后好感</small> ${self.regard}</span></div>`:''}
-    ${state?'<div class="royalStats">'+royalInfo(c.life,self.i)+'</div>'+childrenBook(c.life,self.i):''}
+    ${state?'<div class="royalStats">'+royalInfo(c.life,self.i)+'</div>'+heartHistory(c.life,self.i)+childrenBook(c.life,self.i):''}
     <div class="measure">${[0,1,2,3,4,5].map(stat).join('')}</div>
     <div class="lineDetail"><small>特质</small><span class="traitNames" data-no-polish>${gifts.map(g=>'<span class="traitTag" data-trait-id="'+g.id+'">'+esc(g.name)+'</span>').join('')||'无'}</span></div>
   </div>`

@@ -9,7 +9,7 @@ const {begin,household}=await mod('life')
 const {newChild}=await mod('heirs')
 const {prestige}=await mod('rank')
 const {record}=await mod('records')
-const {question,restoreTale,decideVisit,visitCost,taleCount,legacyTaleCount,originalTaleCount}=await mod('visit-tales')
+const {question,restoreTale,decideVisit,visitCost,taleCount,legacyTaleCount,originalTaleCount,recallVisit,availableMemory}=await mod('visit-tales')
 const {threads,motives,rootIds,followups,followupIds}=await mod('late-letters')
 const {nextLetter,extraLetterEligible}=await mod('years')
 const {greet,response}=await mod('exchanges')
@@ -63,6 +63,17 @@ for(let id=legacyTaleCount;id<taleCount;id++){
   x.turn+=36;q=pick(k);assert(q.final&&q.id===id)
   assert.equal(x.people[j].callTale.third,k);assert(!question(h,x,j))
   assert(x.chronicle.events.filter(e=>e.person===j&&e.line.includes(q.title)).length>=3)
+  const memory=x.people[j].callMemories[0]
+  assert.deepEqual(memory,[id,a,b,k,x.turn,-1])
+  assert.equal(availableMemory(x.people[j],x.turn+8,50),null)
+  const recalled=recallVisit(x.people[j],x.turn+9,50)
+  assert(recalled.line.includes(q.title)&&recalled.line.includes(q.options[k][0]))
+  assert(recalled.bonus>=0&&recalled.bonus<=2)
+  assert.equal(recallVisit(x.people[j],x.turn+10,50),null)
+  assert.deepEqual(restoreTale(x.people[j],x.turn+9,()=>{throw Error('invalid memory')}).callMemories,x.people[j].callMemories)
+  // The story's subsequent timestamp checks still use the actual turn.
+  x.people[j].callMemories[0][5]=-1
+
   const tampered=copy(x.people[j]);tampered.callTale.closed=x.people[j].callTale.end
   assert.throws(()=>restoreTale(tampered,x.turn,()=>{throw Error('invalid tale')}))
   tested++
