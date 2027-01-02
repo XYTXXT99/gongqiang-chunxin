@@ -1,15 +1,17 @@
-import {attributes,grades,townOf} from './character.js?v=1700'
-import {clanLabel,postTitle} from './clans.js?v=1700'
-import {natures,tier,tiers} from './exchanges.js?v=1700'
-import {confined} from './intrigue.js?v=1700'
-import {condition} from './lantern.js?v=1700'
-import {calendar} from './life.js?v=1700'
-import {portraitOf} from './palace.js?v=1700'
-import {cold} from './retinue.js?v=1700'
-import {childrenBook} from './royal-view.js?v=1700'
-import {fineOf} from './traits.js?v=1700'
-import {familyHead,kinName,relation,ageAt} from './kin.js?v=1700'
-import {birthdayOf,birthdayLabel} from './birthday.js?v=1700'
+import {attributes,grades,townOf} from './character.js?v=1800'
+import {clanLabel,postTitle} from './clans.js?v=1800'
+import {natures,tier,tiers} from './exchanges.js?v=1800'
+import {confined} from './intrigue.js?v=1800'
+import {condition} from './lantern.js?v=1800'
+import {calendar} from './life.js?v=1800'
+import {portraitOf} from './palace.js?v=1800'
+import {cold} from './retinue.js?v=1800'
+import {childrenBook} from './royal-view.js?v=1800'
+import {fineOf} from './traits.js?v=1800'
+import {familyHead,kinName,relation,ageAt} from './kin.js?v=1800'
+import {confidences} from './lives.js?v=1800'
+import {sharedLetter} from './years.js?v=1800'
+import {birthdayOf,birthdayLabel} from './birthday.js?v=1800'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const button=(action,label,cls,i,more='')=>`<button data-do="${action}" data-v="${i}" class="${cls}" ${more}>${label}</button>`
@@ -45,6 +47,7 @@ function portrait(d,h,r,clan){
     ${line('风仪',face)}
     ${childrenBook(d,i)}
     ${visits(d,me,i)}
+    ${confidences(h,d,r).length?button('ladyPage',other.dead?'再读故人往事 ›':'听她说近况 ›','link ladyHear',3):''}
   </div>`
 }
 
@@ -61,10 +64,11 @@ function relatives(h,d,i){
     '<div class="lineDetail"><small>'+kinName[kind]+'</small><span>'+links.join('　')+'</span></div>':'').join('')
 }
 function familyPage(h,d,a,i){
-  const [mother,name]=a.mother.split(' ')
+  const [mother,name]=a.mother.split(' '),heir=d.court.clans[familyHead(d,i)].successor
   return `<div class="particulars">
     <div class="biotop"><b>${esc(clanLabel(a))}</b>${button('courtClan','前朝名册 ›','link',i)}</div>
-    ${line(a.birth===2?'养父':'父亲',join(a.name,postTitle(a)))}
+    ${line(a.birth===2?'养父':'父亲',join(a.name,heir?'已交棒':postTitle(a)))}
+    ${heir?line('现任',join(heir.name,postTitle(a))):''}
     ${line(mother,name)}
     ${line('手足',a.siblings)}
     ${relatives(h,d,i)}
@@ -80,11 +84,16 @@ function notices(events){
     <p>${esc(e.text)}</p>
   </article>`).join('')
 }
-function recent(d,i){
+function recent(h,d,i){
   const court=d.court,head=familyHead(d,i)
   const family=court.news.filter(e=>e.i===head||e.peer===head).map(e=>({...e,family:true}))
   const events=[...court.deeds[i],...family].sort((a,b)=>b.turn-a.turn)
-  return notices(events)||'<p class="quiet">近来没有她的消息。</p>'
+  const stories=confidences(h,d,h.rows[i])
+  const old=sharedLetter(h,d,i)
+  if(old)stories.push(old)
+  const privateLines=stories.length?'<section class="lifeMemo"><h3>'+(d.people[i].dead?'旧日片语':'私下说过的话')+
+    '</h3>'+stories.map(text=>'<p>'+esc(text)+'</p>').join('')+'</section>':''
+  return privateLines+notices(events)||'<p class="quiet">近来没有她的消息。</p>'
 }
 const arts=[
   ['略识宫商','指法娴熟','弦外有余音'],
@@ -110,7 +119,7 @@ export function ladyView(c,h,i,page=0){
   const d=c.life,r=h.rows[i],court=d.court,a=court.clans[i]
   const pages=['小传','家世','才艺','近事']
   const navigation=pages.map((label,j)=>button('ladyPage',label,'tab'+(page===j?' current':''),j,'aria-pressed="'+(page===j)+'"')).join('')
-  const section=[()=>portrait(d,h,r,a),()=>familyPage(h,d,a,i),()=>talents(d,h,r),()=>recent(d,i)][page]()
+  const section=[()=>portrait(d,h,r,a),()=>familyPage(h,d,a,i),()=>talents(d,h,r),()=>recent(h,d,i)][page]()
   const full=page===3
   const body=`<div class="folio ladyFolio${full?' wideFolio':''}">
     <nav class="chapters">${navigation}</nav>

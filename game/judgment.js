@@ -1,8 +1,10 @@
-import {moveHeart} from './heart.js?v=1700'
-import {fineOf} from './traits.js?v=1700'
-import {prestige,standing,lower} from './rank.js?v=1700'
-import {householdStaff,exile} from './retinue.js?v=1700'
-import {relation} from './kin.js?v=1700'
+import {faithOf} from './promises.js?v=1800'
+import {memory} from './inquest.js?v=1800'
+import {moveHeart} from './heart.js?v=1800'
+import {fineOf} from './traits.js?v=1800'
+import {prestige,standing,lower} from './rank.js?v=1800'
+import {householdStaff,exile} from './retinue.js?v=1800'
+import {relation} from './kin.js?v=1800'
 
 // 按 audience.js 中的皇帝次序。看不看得出、看出来后肯不肯护短、
 // 真要问罪时罚得多重，分开判断。口谕分别对应存疑、偏护、问罪。
@@ -85,7 +87,7 @@ function voices(h,d,{actor,target}){
   for(const r of h.rows){
     const i=r.i,s=d.people[i]
     if(i===actor||i===target||i===h.me||s.dead||s.banUntil>d.turn)continue
-    const debt=j=>d.people[i].past?.friend===j?d.people[i].past.faith:0
+    const debt=j=>faithOf(d.people[i].past,j)+memory(d,i,j)
     const a=d.links[i][actor]+debt(actor)+sympathy(d,i,actor,d.links[i][actor])
     const b=d.links[i][target]+debt(target)+sympathy(d,i,target,d.links[i][target])
     if(a===b||Math.max(a,b)<10)continue
@@ -205,7 +207,7 @@ export function judge(h,d,k,choice){
     argument-help-favor*.13-elder*.06
   const finish=(verdict,quote,result)=>{
     lines.push('皇帝「'+quote+'」',result)
-    return {text:lines.join('\n'),verdict,defense,result}
+    return {text:lines.join('\n'),verdict,defense,result,petition,witness:witness?{i:witness.r.i,ally:witness.ally}:null}
   }
   if(defense!==3&&evidence<85&&!chance(clamp(burden,5,97)))
     return finish('clear',king.doubt,'证据不足，暂不追究。')

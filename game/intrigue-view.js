@@ -1,10 +1,12 @@
-import {portraitOf} from './palace.js?v=1700'
-import {condition} from './lantern.js?v=1700'
-import {highlight} from './journal.js?v=1700'
-import {plots,scenes,drugs,preview,quote,guardReason,errand} from './intrigue.js?v=1700'
-import {defenses} from './judgment.js?v=1700'
-import {householdStaff,cold} from './retinue.js?v=1700'
-import {serviceList} from './service.js?v=1700'
+import {caseTitle,clue,inquiryBlock,memory,canSettle} from './inquest.js?v=1800'
+import {lifeRetrospect} from './years.js?v=1800'
+import {portraitOf} from './palace.js?v=1800'
+import {condition} from './lantern.js?v=1800'
+import {highlight} from './journal.js?v=1800'
+import {plots,scenes,drugs,preview,quote,guardReason,errand} from './intrigue.js?v=1800'
+import {defenses} from './judgment.js?v=1800'
+import {householdStaff,cold} from './retinue.js?v=1800'
+import {serviceList} from './service.js?v=1800'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const art=(group,n)=>'assets/portraits/'+group+'/'+String(n).padStart(3,'0')+'.png'
@@ -44,7 +46,7 @@ function plan(h,d,s,p,nav){
     const items=drugs.map((drug,i)=>[i,drug.label+' · 余 '+p.stock[i]+' 份'])
     extra=`<div class="plotExtra">${select('schemeDrug','用药',items,s.drug)}${b('schemeTab','去采买','link',1)}</div>`
   }else if(s.kind==='divide'||s.kind==='slander'){
-    const listeners=rivals.filter(r=>r.i!==s.target).map(r=>[r.i,r.name+' · '+r.rank])
+    const listeners=rivals.filter(r=>r.i!==s.target).map(r=>[r.i,r.name+' · '+r.rank+status(d,r.i)])
     if(s.kind==='slander')listeners.unshift([-2,'皇帝 · '+h.world.kingName],[-1,'太后 · '+h.world.motherName])
     extra=select('schemeListener','说给',listeners,s.listener)
   }
@@ -55,7 +57,9 @@ function plan(h,d,s,p,nav){
   const numbers=odds.chance?`<div class="plotOdds"><span>把握 <b>${chance}</b></span><span>风险 <b>${risk}</b></span></div>`:''
   const body=`<div class="plotFields">${recipient}${scene}</div><div class="plotMethods">${methods}</div>
     ${extra}<p class="plotDetail"><b>${esc(method.label)}</b>${esc(description)}</p>
-    ${hint(scenes[s.scene].desc+odds.hint)}`
+    ${hint(scenes[s.scene].desc+odds.hint)}
+    ${hint('每旬至多动手一回，每月最多两件小事、一宗大案。截驾与当众责难也算小事。')}
+    ${hint('暗中得手可积筹码，若被查实，日后议位也会受牵连。')}`
   const confirm=b('schemeCommit',poison?'用药':'出手','btn main',0,odds.reason?'disabled':'')
   const cost=warning(odds.reason)||hint('行动 1 · 精力 6'+(poison?' · 药 1 份':'（余 '+p.energy+'）'))
   return panel(nav,body,`<footer><div class="plotCost">${numbers}${cost}</div>${bar(leave()+confirm)}</footer>`)
@@ -90,12 +94,38 @@ function protect(h,d,p,nav){
   return panel(nav,body,bar(leave()+b('schemeGuard','吩咐下去','btn main',0,reason?'disabled':'')))
 }
 
+function archive(h,d,p,nav){
+  const book=p.inquest
+  const files=book.files.map((f,n)=>{
+    const block=inquiryBlock(d,h.me,f)
+    return '<article class="plotDossier"><h4>'+esc(caseTitle(h,h.me,f))+'</h4>'+
+      '<p>'+esc(clue(f))+'</p>'+hint('还可查 '+(3-f.attempts)+' 回 · 余 '+(108+f.at-d.turn)+' 旬封卷')+
+      (canSettle(f)?hint('可选择私下调解。查明后若当事人尚在，免于记过，留下作保的人情。'):'' )+
+      warning(block)+'<div class="plotMeasures">'+
+      b('schemeInquire','呈报追查','choice',n,block?'disabled':'')+
+      (canSettle(f)?b('schemeInquire','查后私了','choice',n+4,block?'disabled':''):'')+
+      '<details><summary>不再追究</summary>'+b('schemeLetGo','封卷后不能再查，确认？','choice',n)+'</details></div></article>'
+  }).join('')
+  const bonds=book.ties.map(([i,at,n,kind])=>{
+    const weight=memory(d,h.me,i)
+    if(!weight)return ''
+    const tale=['先前的风波','代为求情','御前证词','亲眷蒙冤','私下和解'][kind]
+    return '<p>'+esc(h.rows[i].name)+' · '+tale+' · '+(weight<0?'芥蒂未消':'尚念旧恩')+'</p>'
+  }).join('')
+  const top='<p class="plotBalance">手中筹码 <b>'+book.clout+'</b>　积功 '+book.wins+' 次</p>'+
+    hint('查访用 1 行动、8 精力和 8 两银。布防时多一分把握。若旧证不齐，满一年或添新证。')
+  const body=top+(files||'<p class="quiet">眼下没有可以追查的卷宗。</p>')+
+    (bonds?'<article class="plotDossier"><h4>心中记得的人</h4>'+bonds+'</article>':'')+
+    hint('查明旧案也能积攒筹码。风声一过，门下的人会陆续散去。')
+  return panel(nav,body,bar(leave()))
+}
 function scheme(h,d,p){
   const page=d.scheme.page
-  const tabs=['谋划','采买','自保'].map((label,i)=>b('schemeTab',label,'mapTab'+(page===i?' shown':''),i,pressed(page===i))).join('')
+  const tabs=['谋划','采买','自保','旧案'+(p.inquest.files.length?'·'+p.inquest.files.length:'')].map((label,i)=>b('schemeTab',label,'mapTab'+(page===i?' shown':''),i,pressed(page===i))).join('')
   const nav=`<nav class="plotNav" aria-label="宫斗">${tabs}<small>行动 ${d.ap}　银 ${p.silver} 两</small></nav>`
   if(page===1)return market(h,d,p,nav)
   if(page===2)return protect(h,d,p,nav)
+  if(page===3)return archive(h,d,p,nav)
   return plan(h,d,d.scheme,p,nav)
 }
 
@@ -122,8 +152,8 @@ function affair(h,d,t){
 function ending(h,d,t){
   const self=h.rows[h.me]
   const top=`<div class="actTitle"><b>宫墙旧影</b><span>${t.stamp}</span></div>`
-  const recent=d.log.slice(0,3).map(e=>`<p class="plotReport">${highlight(e.text)}</p>`).join('')
-  const body=`<p class="plotEpitaph">${esc(self.rank+self.name)}薨逝。宫门落锁，旧日往来都留在了这卷近事里。</p>${recent}`
+  const recent=d.log.slice(0,2).map(e=>`<p class="plotReport">${highlight(e.text)}</p>`).join('')
+  const body=`<p class="plotEpitaph">${esc(self.rank+self.name)}薨逝。宫门落锁，旧日往来都留在了这卷近事里。</p>${lifeRetrospect(h,d,h.me)}${recent}`
   return panel(top,body,bar(b('home','回到首页','btn sub')+b('load','读取旧档')))
 }
 

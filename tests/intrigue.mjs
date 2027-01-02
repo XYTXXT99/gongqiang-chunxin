@@ -271,16 +271,33 @@ for(const [key,drug] of [['minor',0],['major',1]]){
   assert.deepEqual(duskActor(h,d,new Set()),[])
   d.links[me][target]=d.links[target][me]=-90
   assert.deepEqual(duskActor(h,d,new Set()),[target])
+  // One person can no longer reserve the entire court. Exercise the
+  // shared ceiling with distinct households and the same failed draw.
+  Math.random=rng
+  const more=court(6),hh=household(more),busy=more.life
+  busy.turn=d.turn;busy.schemeMonth=initialMonth(hh,busy.turn)
+  const actors=hh.rows.map(r=>r.i).filter(i=>i!==hh.me)
+  const limit=busy.schemeMonth[key+'Cap'],notes=[]
+  actors.forEach(i=>{
+    busy.people[i].stock[drug]=1
+    actors.forEach(j=>{if(i!==j)busy.links[j][i]=busy.links[i][j]=70})
+    busy.links[i][hh.me]=busy.links[hh.me][i]=-90
+  })
   Math.random=()=>.99
-  const notes=[]
-  for(let attempt=1;attempt<=cap+1;attempt++){
-    d.planner=[target]
-    duskPlot(h,d,(_,text)=>notes.push(text))
-    assert.equal(d.schemeMonth[key],Math.min(attempt,cap))
-    assert.equal(d.planner.length,0)
+  for(let attempt=1;attempt<=limit+1;attempt++){
+    const i=actors[attempt-1]
+    busy.planner=[i]
+    duskPlot(hh,busy,(_,text)=>notes.push(text))
+    assert.equal(busy.schemeMonth[key],Math.min(attempt,limit))
+    assert.equal(busy.planner.length,0)
+    assert.equal(busy.people[i].stock[drug],Number(attempt>limit))
+    busy.people[i].stock[drug]=1
+    busy.planner=[i]
+    duskPlot(hh,busy,(_,text)=>notes.push(text))
+    assert.equal(busy.people[i].stock[drug],1)
+    assert.equal(busy.schemeMonth[key],Math.min(attempt,limit))
   }
-  assert.equal(d.people[target].stock[drug],1)
-  assert.equal(d.affair,null)
+  assert.equal(busy.affair,null)
   assert.equal(notes.length,0)
   Math.random=rng
 }

@@ -4,6 +4,7 @@ import fs from 'node:fs'
 const dir = '../game/',
   build = JSON.parse(fs.readFileSync(new URL('../version.json', import.meta.url))).build
 const mod = (n) => import(dir + n + '.js?v=' + build)
+const {canPlot}=await mod('inquest')
 const { allocate, fresh } = await mod('character')
 const { fineOf, pregnancyChance, traitsOf, positives, hiddenTraits, assignConsortTraits } =
   await mod('traits')
@@ -175,7 +176,7 @@ function run(king, length) {
           if (
             (k === 4 && d.links[me][peer] >= 0) ||
             (k === 5 && s.silver < 8) ||
-            (k === 6 && d.schemeMonth.minor >= d.schemeMonth.minorCap) ||
+            (k === 6 && !canPlot(d,me,'minor')) ||
             (k === 1 && s.silver < giftPrice(h.rows[me]))
           )
             k = 2

@@ -111,3 +111,17 @@
   .plotReplies span{grid-column:2}
   .plotReplies .answer:last-child:nth-child(odd){grid-column:1/-1}
 }
+.plotBalance{margin-bottom:.54em}
+.plotBalance b,.plotDossier h4{color:var(--accent)}
+.plotDossier{padding:.72em .08em;border-top:1px solid var(--line);margin-top:.58em}
+.plotDossier h4{font-size:1.03em;margin:0 0 .3em}
+.plotDossier p{font-size:.91em}
+.plotMeasures{display:flex;flex-wrap:wrap;gap:.7em;align-items:flex-start;margin-top:.72em}
+.plotMeasures>.choice{min-width:6em}
+.plotMeasures details{flex:1;min-width:8em;max-width:100%}
+.plotMeasures summary{cursor:pointer;color:var(--muted);padding:.54em .16em}
+.plotMeasures button{padding:.38em .78em;min-height:42px;white-space:normal}
+@media(max-width:410px){
+  .plotNav .mapTab{padding-inline:.34em;letter-spacing:.02em;min-width:2.9em}
+  .plotNav small{font-size:.8em}
+}

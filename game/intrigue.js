@@ -1,13 +1,15 @@
-import {prestige,standing} from './rank.js?v=1700'
-import {moveHeart} from './heart.js?v=1700'
-import {roll} from './character.js?v=1700'
-import {fineOf} from './traits.js?v=1700'
-import {condition} from './lantern.js?v=1700'
-import {defenses,judge,recentOffenses} from './judgment.js?v=1700'
-import {householdStaff,report,cold} from './retinue.js?v=1700'
-import {serviceList} from './service.js?v=1700'
-import {publicDeed,familyEcho} from './records.js?v=1700'
-import {relation} from './kin.js?v=1700'
+import {blankInquest,canPlot,usePlot,resetInquest,validateIndices,memory,repeatedTarget,
+  afterJudgment,baseline,collectLoss,gainGround,inquire,coldTrail,caseTitle} from './inquest.js?v=1800'
+import {prestige,standing} from './rank.js?v=1800'
+import {moveHeart} from './heart.js?v=1800'
+import {roll} from './character.js?v=1800'
+import {fineOf} from './traits.js?v=1800'
+import {condition} from './lantern.js?v=1800'
+import {defenses,judge,recentOffenses} from './judgment.js?v=1800'
+import {householdStaff,report,cold} from './retinue.js?v=1800'
+import {serviceList} from './service.js?v=1800'
+import {publicDeed,familyEcho} from './records.js?v=1800'
+import {relation} from './kin.js?v=1800'
 
 // IDs and inventory slots are persistent. Only append new entries.
 export const plots=[
@@ -50,10 +52,10 @@ function bond(d,i,j,delta){
 }
 export const initialPlots=()=>({
   stock:drugs.map(()=>0),maid:-1,dead:false,demotions:0,offenses:0,wardUntil:0,banUntil:0,recoverUntil:0,
-  plotAt:-1,alertAt:-1,caseAt:-1
+  plotAt:-1,alertAt:-1,caseAt:-1,inquest:blankInquest()
 })
 // The court has one monthly budget. Planning, shopping and answering the
-// charge are free of it. A failed attempt still consumes its slot.
+// charge are free of it. An unseen miss frees the shared slot tomorrow.
 const scale=(kind,drug)=>kind==='frame'||kind==='poison'&&drug!==0?'major':'minor'
 const exhausted=(m,key)=>m[key]>=m[key+'Cap']
 const fresh=(turn,at,span)=>at>=0&&turn-at<span
@@ -162,6 +164,9 @@ export function preview(h,d,s,i=h.me,estimate=false){
   const repeated=fresh(d.turn,a.plotAt,3),prior=recentOffenses(d,a)
   const reason=confined(d,i)?'禁足期间不能设局。':a.energy<6?'精力不足，先歇息片刻。':
     exhausted(d.schemeMonth,key)?(key==='major'?'大案接连，宫门严查至月末。':'闲话传得太盛，下月再寻时机。'):
+    confined(d,j)||cold(d,j)?'她正被禁足，无法在此处与人会面。':
+    listener&&l>=0&&(confined(d,l)||cold(d,l))?'听话的人正被禁足，不能赴约。':
+    !canPlot(d,i,key)?(a.inquest?.last===d.turn?'本旬已生过事，等下一旬再动手。':'本月已多次出手，暂且收手。'):
     poison&&!a.stock[drug]?'药匣中没有此药，请先采买。':
     poison&&drug===2&&!condition(d,b).pregnant?'对方没有身孕。':
     poison&&drug===1&&!fineOf(v.p,b.gains)[1]?'她容貌已重伤，无法再用此药。':''
@@ -182,16 +187,21 @@ export function preview(h,d,s,i=h.me,estimate=false){
     (familiar?6:0)+(poison?med.adjust-resilience:0)+aid.plan-shield.block+(!estimate&&b.energy<20?4:0))
   const exposure=pct(spec.risk+venue.risk-wit/27-rank*1.5+Math.min(16,prior*4)+(repeated?14:0)+
     (poison?(med.weight-3)*6:0)+shield.expose-aid.cover)
-  const hint=[familiar?'同宫便利':'',prior?'有旧案在身':'',repeated?'连番出手，易露痕迹':'',aid.tip].filter(Boolean)
+  const hint=[repeatedTarget(d,i,j)?'半年内再对她出手，难添筹码':'',familiar?'同宫便利':'',prior?'有旧案在身':'',repeated?'连番出手，易露痕迹':'',aid.tip].filter(Boolean)
   return {chance,exposure,reason,hint:hint.join(' · ')}
 }
 
 const whispers=[
   '「她赏下来的碎银，回头竟叫人讨了回去。」',
   '「分给各宫的绢花，听说她先挑走了最好的几枝。」',
-  '「她说那匹御赐的缎子，连裁双鞋都嫌暗呢。」'
+  '「她说那匹御赐的缎子，连裁双鞋都嫌暗呢。」',
+  '「伞上明明有别宫的记号，她倒叫人收进自己的库里了。」',
+  '「她领了两份药钱，病着的小宫女一文也没见到。」',
+  '「说是替大家抄经，擦去封皮上的粉，竟是别人的名。」',
+  '「灯油减了两成，偏她的廊下彻夜通明。」'
 ]
-function story(h,s){
+function story(h,d,s){
+  const twist=(s.target*7+d.turn*5+s.scene+h.seed)%3
   const who=h.rows[s.target].name,l=s.listener
   const line=lines=>'「'+lines[s.scene]+'」'
   switch(s.kind){
@@ -204,8 +214,14 @@ function story(h,s){
         who+'说你那身衣裳，倒像她去年赏人的。',who+'见了你送的香囊，说还不如丢进水里。',who+'说，席上添你一双筷子，倒白费一盏好茶。'])
     case 'divide':return h.rows[l].name+'收到了口信。'+line([
       who+'说，你们的交情只值半匣珠子。','你们那日在桥头说的私房话，'+who+'转头就讲给人听了。',who+'特意嘱咐掌事，千万别把你们排在一桌。'])
-    case 'frame':return '礼册送了上去，有人指认'+who+['私下把自己的名字挪到了上首。','擅改游苑仪仗，越了自己的位分。','把上席的名签换成了自己的。'][s.scene]
-    case 'poison':return ['隔壁宫门忽然开了。','游船匆匆靠了岸。','席上忽然停了乐。'][s.scene]+who+'身边的宫女提起裙角，跑去传太医。'
+    case 'frame':
+      if(twist===1)return '掌事捧来一页有墨痕的礼单，指认'+who+'擅自把比她位高的人调到了末席。'
+      if(twist===2)return '两本礼册上给'+who+'的席位相差两排，有人指证是她让人改的。'
+      return '礼册送了上去，有人指认'+who+['私下把自己的名字挪到了上首。','擅改游苑仪仗，越了自己的位分。','把上席的名签换成了自己的。'][s.scene]
+    case 'poison':
+      if(twist===1)return who+'面前的茶盏翻倒了。宫人慌忙撤了桌上的点心，跑去请太医。'
+      if(twist===2)return '一声脆响，'+who+'手中的瓷勺摔得粉碎。值事的立刻叫人去太医院。'
+      return ['隔壁宫门忽然开了。','游船匆匆靠了岸。','席上忽然停了乐。'][s.scene]+who+'身边的宫女提起裙角，跑去传太医。'
   }
 }
 // Only tell the story from the player's side of the screen. Effects on a
@@ -215,7 +231,7 @@ function consequence(h,d,s,i){
   const loss=n=>-Math.round(n*v.e.rumorLossRate)
   const mine=j===h.me
   if(s.kind==='rumor'){
-    const listeners=liveOthers(d,j).filter(k=>k!==i)
+    const listeners=liveOthers(d,j).filter(k=>k!==i&&!confined(d,k))
     const heard=[]
     // A third party's private opinion still counts, even if it is never
     // reported to the player. Information filtering cannot change damage.
@@ -306,6 +322,7 @@ function settle(h,d,k,record,choice){
     publicDeed(d,k.actor,out.notice)
     familyEcho(d,k.actor,-6,12,'奉旨受罚')
   }
+  const closure=afterJudgment(h,d,k,out,record)
   poisonNews(h,d,k,out)
   // Neither participant is the player. Only a public sentence makes the
   // perpetrator known. A private pardon and a lack of proof look alike.
@@ -313,12 +330,12 @@ function settle(h,d,k,record,choice){
     if(out.verdict==='punish'){
       const effect=k.success?'。'+k.text:'，未能得逞。'
       const finding='内廷查明，'+publicCharge(h,k)
-      record(d,finding+effect+'为此，'+out.result,3)
+      record(d,finding+effect+'为此，'+out.result+closure,3)
       if(k.kind==='frame')report(d,finding+'。'+out.result,'案情')
     }else if(k.success)record(d,'听说，'+k.text+'这桩事后来没了下文。',3)
     return null
   }
-  const text=k.text+'\n'+out.text
+  const text=k.text+'\n'+out.text+(closure?'\n'+closure:'')
   const title=({clear:'疑案暂搁',pardon:'御前宽免',punish:'降旨责罚'})[out.verdict]
   record(d,(title+' · '+text).slice(0,600),3)
   return {...k,title,text,stage:'result'}
@@ -328,21 +345,25 @@ function execute(h,d,i,s,record){
   if(reason)throw Error(reason)
   const {target:j,kind,drug}=s,actor=d.people[i]
   const self=i===h.me,victim=j===h.me
-  d.schemeMonth[scale(kind,drug)]++
+  const key=scale(kind,drug)
+  usePlot(d,i,key)
   actor.plotAt=d.turn
   actor.energy-=6
   if(kind==='poison')actor.stock[drug]--
   const success=roll(100)<chance,seen=roll(100)<exposure
   if(success||seen)d.people[j].alertAt=d.turn
+  else actor.inquest.refund=key
   const severity=kind==='poison'?drugs[drug].weight:method(kind).weight
   const label=kind==='poison'?drugs[drug].label:method(kind).label
   const location=scenes[s.scene]
+  const before=success&&baseline(d,j)
   const outcome=success?consequence(h,d,s,i):
     kind==='poison'?'太医摇了摇头，所幸并无损伤。':'那句话传到半路，便有人把前因后果对上了。无人信它。'
   if(!seen&&!self&&!success)return null
-  const text=self||victim&&seen?location.label+' · '+label+'\n'+story(h,s)+'\n'+outcome:outcome
+  const text=self||victim&&seen?location.label+' · '+label+'\n'+story(h,d,s)+'\n'+outcome:outcome
   const evidence=seen?clamp(roll(38)+18+severity*6+location.risk+(success?6:0),1,100):0
   const k={actor:i,target:j,prior:d.links[i][j],kind,success,severity,evidence,text,stage:'result',title:success?'风波已起':'未能得手'}
+  if(success)Object.assign(k,collectLoss(d,j,before))
   if(seen){
     const delta=bond(d,i,j,-7-severity*4)
     if(!self&&!victim)return settle(h,d,{...k,listener:s.listener},record)
@@ -357,6 +378,12 @@ function execute(h,d,i,s,record){
     return settle(h,d,k,record)
   }
   poisonNews(h,d,k)
+  if(success){
+    const leverage=gainGround(d,i,j,severity)
+    const hint=coldTrail(h,d,k,record)
+    if(self)k.text+='\n'+leverage
+    if(hint)k.text+='\n'+hint
+  }
   if(self||victim){
     k.text+=self?'\n暂时没人追到你这里。':'\n来路无从查起。'
     if(!self)k.actor=-1
@@ -391,7 +418,22 @@ export function schemeAction(h,d,action,n,record){
   }
   const purchaseAction=action==='schemeBuy'||action==='schemeMaid'
   if(action==='schemeClose'){d.scheme=null;return {}}
-  if(action==='schemeTab'&&int(n,0,2)){s.page=n;return {}}
+  if(action==='schemeTab'&&int(n,0,3)){s.page=n;return {}}
+  if(s.page===3&&(action==='schemeInquire'||action==='schemeLetGo')){
+    const privatePact=action==='schemeInquire'&&int(n,4,7)
+    if(privatePact)n-=4
+    const files=d.people[me].inquest.files
+    if(!int(n,0,files.length-1))wrong()
+    if(action==='schemeLetGo'){
+      const message=caseTitle(h,me,files[n])+'。你把证词封入旧匣，不再追究。'
+      files.splice(n,1);record(d,message,3)
+      return {message}
+    }
+    const message=inquire(h,d,me,n,record,privatePact)
+    d.scheme=null
+    if(d.ap===1)d.news=message
+    return {message,paid:true}
+  }
   if(s.page===1&&purchaseAction){
     const maid=action==='schemeMaid'
     const message=purchase(h,d,me,n,maid)
@@ -487,7 +529,7 @@ function prospects(h,d,r,t,minds){
   const result=[]
   for(const j of liveOthers(d,i)){
     const b=d.people[j],grudge=-d.links[i][j]
-    if(grudge<=-20)continue
+    if(grudge<=-20||confined(d,j))continue
     const seat=a.office>=4&&(b.office===a.office+1||b.office===a.office&&b.ready>=0)
     const defend=allies.some(k=>d.links[k][j]<=-25)
     const favorite=b.lastVisit>=0&&b.lastVisit>=d.turn-2&&a.lastVisit<b.lastVisit
@@ -497,7 +539,7 @@ function prospects(h,d,r,t,minds){
     const danger=clamp((minds[j]-wit)/55,-9,9)+(fresh(d.turn,b.alertAt,3)?10:0)+
       2*(h.rows[j].level-r.level)+Math.min(12,recentOffenses(d,a)*3)
     const restraint=({sister:19,clan:12,marriage:9})[relation(d,i,j)]||0
-    const score=grudge+motive+envy*(r.nature===4?1.45:.85)+t.urge+nerve-danger*(.6+t.caution/40)-
+    const score=grudge+motive-memory(d,i,j)*.72-(repeatedTarget(d,i,j)?17:0)+envy*(r.nature===4?1.45:.85)+t.urge+nerve-danger*(.6+t.caution/40)-
       restraint*clamp(1-grudge/45,0,1)
     if(score<0||grudge<=0&&[0,3].includes(r.nature)&&score<24)continue
     result.push({j,score})
@@ -512,7 +554,8 @@ export function duskActor(h,d,busy){
   const candidates=[],minds=h.rows.map(r=>mind(h,d,r.i))
   for(const r of h.rows){
     const i=r.i,p=d.people[i]
-    if(i===h.me||busy.has(i)||p.dead||p.energy<6||confined(d,i))continue
+    if(i===h.me||busy.has(i)||p.dead||p.energy<6||confined(d,i)||
+      !canPlot(d,i,'minor')&&!canPlot(d,i,'major'))continue
     const t=disposition(r)
     const options=prospects(h,d,r,t,minds)
     if(!options.length)continue
@@ -542,14 +585,14 @@ export function duskPlot(h,d,record){
     .map((w,k)=>k===1&&!fineOf(h.rows[j].p,b.gains)[1]?0:
       a.stock[k]||!quote(h,d,i,k,false).reason?w:0)
   const loaded=weights.map((w,k)=>a.stock[k]?w:0)
-  const listener=liveOthers(d,i).filter(k=>k!==j)
+  const listener=liveOthers(d,i).filter(k=>k!==j&&!confined(d,k))
   const moves=t.moves.slice()
   if(!listener.length)moves[2]=0
   if(!weights.some(Boolean))moves[4]=0
   else if(grudge>=45)moves[4]*=2
   const kind=loaded.some(Boolean)?'poison':plots[weighted(moves)].id
   const drug=kind==='poison'?weighted(loaded.some(Boolean)?loaded:weights):0
-  if(exhausted(m,scale(kind,drug)))return
+  if(!canPlot(d,i,scale(kind,drug)))return
   if(kind==='poison'&&!a.stock[drug]){
     const maid=roll(2)===0&&!quote(h,d,i,drug,true).reason
     if(!quote(h,d,i,drug,maid).reason){
@@ -602,10 +645,11 @@ export function restorePlots(p,turn,level,legacy){
     ![plotAt,alertAt,caseAt].every(x=>int(x,-1,turn))||
     !int(wardUntil,0,turn+3)||!int(banUntil,0,turn+6)||!int(recoverUntil,0,turn+3)||
     ((dead||recoverUntil>turn)&&p.confirmed!==-1))throw Error('宫中名册不完整。')
-  return {stock:stock.slice(),dead,demotions,offenses,wardUntil,banUntil,recoverUntil,maid,plotAt,alertAt,caseAt}
+  return {stock:stock.slice(),dead,demotions,offenses,wardUntil,banUntil,recoverUntil,maid,plotAt,alertAt,caseAt,inquest:resetInquest(p.inquest,turn)}
 }
 export function restoreScheme(d,raw,me){
   const invalid=()=>{throw Error('宫斗记录不完整，无法读取。')}
+  validateIndices(d)
   const s=raw.scheme,k=raw.affair
   const planner=raw.v===4?(raw.planner===-1?[]:[raw.planner]):raw.planner
   const busy=d.event||d.story||d.trip||raw.night
@@ -615,7 +659,7 @@ export function restoreScheme(d,raw,me){
   d.planner=planner.slice()
   if(s){
     const {target,kind,listener,scene,drug,page}=s
-    if(!d.ap||!int(page,0,2)||!method(kind)||!int(scene,0,scenes.length-1)||!int(drug,0,drugs.length-1)||
+    if(!d.ap||!int(page,0,3)||!method(kind)||!int(scene,0,scenes.length-1)||!int(drug,0,drugs.length-1)||
       (target===-1?liveOthers(d,me).length:!active(d,target)||target===me)||
       !(listener===-2||listener===-1||active(d,listener)&&listener!==me&&listener!==target))invalid()
     d.scheme={page,target,kind,listener,scene,drug}
@@ -630,5 +674,13 @@ export function restoreScheme(d,raw,me){
       (stage!=='result'&&!evidence)||(petition!==undefined&&(!int(petition,-1,1)||stage!=='result')))invalid()
     d.affair={title,text,stage,actor,target,prior,kind,success,severity,evidence}
     if(petition!==undefined)d.affair.petition=petition
+    if(k.loss!==undefined){
+      const loss=k.loss
+      if(!success||!Array.isArray(loss)||loss.length<5||loss.length>11||(loss.length-5)%2||
+        loss.some((v,j)=>j>=5&&j%2===1?(!int(v,0,d.people.length-1)||v===target):!int(v,0,100))||
+        !int(k.ready,-1,d.turn))invalid()
+      d.affair.loss=loss.slice()
+      d.affair.ready=k.ready
+    }
   }
 }

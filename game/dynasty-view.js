@@ -1,11 +1,12 @@
-import {namedChild} from './lineage.js?v=1700'
-import {birthdayLabel} from './birthday.js?v=1700'
-import {calendar} from './life.js?v=1700'
-import {ageLabel,familyOf} from './heirs.js?v=1700'
-import {heirPortrait} from './heir-art.js?v=1700'
-import {postTitle} from './clans.js?v=1700'
-import {adviceBlock,strategies,wish,familyWord} from './succession.js?v=1700'
-import {candidates,harmonyLabel,visitBlock,wedBlock} from './weddings.js?v=1700'
+import {official} from './elders.js?v=1800'
+import {namedChild} from './lineage.js?v=1800'
+import {birthdayLabel} from './birthday.js?v=1800'
+import {calendar} from './life.js?v=1800'
+import {ageLabel,familyOf} from './heirs.js?v=1800'
+import {heirPortrait} from './heir-art.js?v=1800'
+import {postTitle} from './clans.js?v=1800'
+import {adviceBlock,strategies,wish,familyWord,crownWork,service} from './succession.js?v=1800'
+import {candidates,harmonyLabel,visitBlock,wedBlock,matters} from './weddings.js?v=1800'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const stamp=t=>calendar(t).stamp
@@ -15,7 +16,16 @@ function choice(act,n,body,block='',cls='hPetition'){
   return '<button class="'+cls+'" data-do="heir'+act+'" data-v="'+n+'"'+(block?' disabled title="'+esc(block)+'"':'')+'>'+body+'</button>'
 }
 function backers(d,i){
-  return d.succession.voices.filter(x=>x.i===i).map(x=>esc(d.court.clans[x.clan].name)).join('、')
+  return d.succession.voices.filter(x=>x.i===i).map(x=>{
+    const a=d.court.clans[x.clan]
+    return esc(a.successor?.since>d.succession.last?'前任所荐':official(a))
+  }).join('、')
+}
+function project(d){
+  const w=crownWork(d)
+  if(!w)return ''
+  return '<div class="hCouncil hMandate"><div class="hSummary"><b>监国 · '+esc(w.title)+'</b><small>'+stamp(w.due)+' 回禀</small></div><p>'+esc(w.brief)+'</p>'+
+    (w.warning?'<p class="hDispute">两宫已听取改立'+esc(w.warning)+'的奏议。若再失察，太子恐有变。</p>':'')+'</div>'
 }
 export function debate(h,d){
   const s=d.succession
@@ -26,23 +36,35 @@ export function debate(h,d){
   const line=s.news[0]?.text||'皇子已经领差。礼部会在每季之初，将政绩与朝臣的荐疏一并呈上。'
   const intro='<div class="hCouncil"><div class="hSummary"><b>'+lead+'</b><small>'+
     (s.crown>=0?stamp(s.appointed)+' 册立':'下次朝议 · '+next)+'</small></div><p>'+esc(line)+'</p></div>'
-  const cards=children.map(({k,i})=>{
+  const order=x=>s.crown===x.i?3:s.council?.warning===x.i?2:familyOf(x.k,h.me)?1:0
+  const cards=children.sort((a,b)=>order(b)-order(a)).map(({k,i})=>{
     const mine=familyOf(k,h.me),names=backers(d,i),mother=h.rows[k.mother]
     const body=heirPortrait(k,d.turn)+'<span class="hIntro"><strong>'+esc(namedChild(d,k))+'</strong>'+
       (s.crown===i?'<em>太子</em>':mine?'<em>膝下</em>':'')+
       '<small>'+ageLabel(d,k)+' · '+esc(k.destiny)+'</small><span>生母　'+esc(mother.rank+mother.name)+'</span>'+
       '<span>'+(names?'具疏　'+names:'尚无公开荐疏')+'</span></span>'
-    const advise=mine&&s.crown<0
+    const advise=mine
     return choice(advise?'Contest':'Select',i,body+'<span class="hPeek">'+(advise?'商议':'小传')+' ›</span>','','hCard hPrince')
   }).join('')
   const history=s.news.slice(1).map(x=>'<article><small>'+stamp(x.turn)+'</small><p>'+esc(x.text)+'</p></article>').join('')
-  return intro+'<div class="hGrid">'+cards+'</div>'+
-    (s.crown>=0?'':hint('帝心、才干、母妃位分、家世与荐疏都影响储位。独子须多历练几季，皇子也可辞让。'))+
+  const rules=s.crown>=0?'每年考校一次。可与膝下皇子商议协办、查册或调停。太子若接连落后，储位会复议。':
+    '帝心、才干、家门与荐疏都影响储位。尚有年幼皇子时会多留几季考察，皇子也可辞让。'
+  return intro+project(d)+hint(rules)+'<div class="hGrid">'+cards+'</div>'+
     (history?'<details class="hDebates"><summary>历次朝议</summary>'+history+'</details>':'')
 }
 export function consultation(h,d,k){
   const i=d.children.indexOf(k),s=d.succession
-  if(s.crown>=0)return '<p class="hProse">'+esc(s.news[0]?.text||'东宫已定。')+'</p>'
+  if(s.crown>=0){
+    const current=s.council?.orders[i]
+    const options=service.map(([key,desc],n)=>{
+      const reason=adviceBlock(d,i,h.me,n+3)
+      return choice('Counsel',n+3,'<b>'+key+'</b><span>'+esc(reason||desc)+'</span>',reason)
+    }).join('')
+    const message=s.crown===i?'「既然父皇把事交给我，我总要给他一个交代。」':wish(k)
+    return project(d)+'<p class="hProse">'+message+'</p>'+
+      (current?hint('已选「'+service[current-3][0]+'」，回来听消息吧。'):
+        hint('每季可商议一次，每人一案只定一次。用 1 行动、6 精力。')+'<div class="hTerms">'+options+'</div>')
+  }
   const relation=familyWord(d,i)
   const word='<div class="hCouncil"><h3>母子私语</h3><p>'+wish(k)+'</p>'+
     (relation?'<p>'+esc(relation)+'</p>':'')+'</div>'
@@ -69,14 +91,19 @@ export function marriage(h,d,k){
   const mate=list[w.choice],clan=d.court.clans[mate.clan]
   const vows='<div class="hCouncil"><div class="hSummary"><b>'+esc(namedChild(d,k))+'　与　'+esc(mate.name)+'</b>'+
     (family?seal(harmonyLabel(w)):'')+'</div><p>'+stamp(w.turn)+' 成婚</p>'+
-    '<p>'+esc(mate.house)+(clan?'（族叔 · '+esc(postTitle(clan))+'）':'')+'</p>'+
+    '<p>'+esc(mate.house)+(clan?'（'+(clan.successor?'族中 · '+esc(official(clan))+' · ':'族叔 · ')+esc(postTitle(clan))+'）':'')+'</p>'+
     (family?'<p>'+mate.age+' 岁 · '+birthdayLabel(mate.day)+' · '+esc(mate.trait)+'</p>':'')+'</div>'
-  const babies=w.children.map(b=>'<div class="hJunior"><b>'+esc(b.name)+'</b><span>'+
+  const duplicates=b=>Object.values(d.weddings).some(v=>v!==w&&v.children.some(x=>x.name===b.name))
+  const babies=w.children.map(b=>'<div class="hJunior"><b>'+esc(b.name)+(duplicates(b)?'（'+esc(namedChild(d,k))+'家）':'')+'</b><span>'+
     (family?(k.boy?b.boy?'孙儿':'孙女':b.boy?'外孙':'外孙女'):b.boy?'子':'女')+' · '+ageLabel(d,b)+'</span><small>'+stamp(b.born)+'生</small></div>')
   const home=babies.length?babies.join(''):hint('府中尚未添丁。')
   if(!family)return vows+home
   const why=visitBlock(h,d,k)
   const letter=k.notes.find(x=>x.turn>=w.turn&&/^(家书|家宴|府中添)/.test(x.text))
-  return vows+home+(letter?'<p class="hLatest">'+esc(letter.text)+'</p>':'')+
+  const item=matters(h,d,k)
+  const panel=item?'<div class="hCouncil hMandate"><b>席间家话</b><p>'+esc(item.text)+'</p>'+
+    '<div class="hTerms">'+item.options.map(o=>choice('Visit',o.n,'<b>'+esc(o.label)+'</b><span>'+esc(o.block||o.hint)+'</span>',o.block)).join('')+'</div>'+
+    (item.options.length?hint('与家宴共用本季一次机会，耗 1 行动，三旬后有回信。'):'')+'</div>':''
+  return vows+home+panel+(letter?'<p class="hLatest">'+esc(letter.text)+'</p>':'')+
     '<div class="hRow">'+choice('Visit',0,'邀入宫家宴',why,'hBtn')+'</div>'+hint(why||'每季可聚一次，用 1 行动。')
 }

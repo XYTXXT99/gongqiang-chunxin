@@ -1,7 +1,10 @@
-import {report} from './retinue.js?v=1700'
-import {halls,ranks} from './selection.js?v=1700'
-import {fineOf} from './traits.js?v=1700'
-import {record,publicDeed,familyEcho} from './records.js?v=1700'
+import {petitions,rememberOrder,followOrders} from './seal.js?v=1800'
+import {recentOffenses} from './judgment.js?v=1800'
+import {lot,paths,causes,grounds,grace,auspice,blankVoice,restoreVoice,recommendations,sendPetition,petitionMorning} from './mandates.js?v=1800'
+import {report} from './retinue.js?v=1800'
+import {halls,ranks} from './selection.js?v=1800'
+import {fineOf} from './traits.js?v=1800'
+import {record,publicDeed,familyEcho} from './records.js?v=1800'
 
 // Costs are local to the present office. Keep the audience's 0–100 scale
 // independent of the increasingly long progress bars at higher ranks.
@@ -96,6 +99,14 @@ function issue(h,d,i,to,reason,rotation=false){
   const b=p.serviceBook
   // A successful period in charge counts toward the next post. Repeated
   // work in one subject cannot build a full record on its own.
+  const v=b.voice
+  v.peak=Math.max(v.peak,from,to)
+  if(from===QUEEN||to===QUEEN){
+    if(to===QUEEN)v.crowns++
+    else v.fallen++
+    v.trust=0
+  }
+  if(to===QUEEN)v.pending=false
   const credit=!down&&to<QUEEN&&b.acting?Math.min(60,b.acting*6,successful(recent(d,p)).size*15):0
   b.notice=-1;b.acting=0;b.ruling=null;b.debate=-1;b.rescue=-1
   log(p,d.turn,down?'降位后重定':'晋封所用',p.honor-old)
@@ -103,7 +114,7 @@ function issue(h,d,i,to,reason,rotation=false){
   const title=down?(from===QUEEN?'收回凤印':'降位谕旨'):to===QUEEN?'册立中宫':'晋封圣旨'
   const address=ranks[from]+r.name
   const line=down?address+'，'+reason+'，着降为'+ranks[to]+'。':
-    to===QUEEN?address+'，奉太后懿旨，今授金册金宝，册立为皇后，统摄六宫。':
+    to===QUEEN?address+'，'+(reason?reason+'，':'')+'奉太后懿旨，今授金册金宝，册立为皇后，统摄六宫。':
     address+'，'+reason+'，着晋为'+ranks[to]+'。'
   const text=line+relocation+(credit?'协理积功，另记威望 '+credit+'。':'')+'自下月起，月例银'+payScale[to]+'两。'
   record(d,title+' · '+text,6)
@@ -124,14 +135,8 @@ export function lower(h,d,i,count,reason){
 // A quarter's commission never changes when a panel is reopened. The score
 // is private: only a consort's own duties and public appointments are shown.
 const quarter=t=>Math.floor((t+6)/9)
-function lot(h,t,key){
-  let x=h.seed^Math.imul(t+5,0x9e3779b1)^Math.imul(key+13,0x85ebca6b)
-  x=Math.imul(x^(x>>>16),0x7feb352d)
-  x=Math.imul(x^(x>>>15),0x846ca68b)
-  return ((x^(x>>>16))>>>0)/4294967296
-}
 function serviceBook(){
-  return {jobs:[],notice:-1,acting:0,petition:-1,ruling:null,rescue:-1,debate:-1}
+  return {voice:blankVoice(),jobs:[],notice:-1,acting:0,petition:-1,ruling:null,rescue:-1,debate:-1}
 }
 const recent=(d,p)=>p.serviceBook.jobs.filter(a=>month(d.turn)-month(a[0])<=6)
 const successful=jobs=>new Set(jobs.filter(a=>a[2]>0).map(a=>a[1]))
@@ -146,7 +151,6 @@ export function serviceHint(h,d,r){
   if(repeat&&month(repeat[0])===month(d.turn)-1)lines.push('连月'+tasks[repeat[1]].name+'，功薄。')
   if(p.office>=5){
     lines.push('半年办妥 '+successful(jobs).size+' 类差事。')
-    if(p.office>=7&&p.office<QUEEN)lines.push('议后时，陛下尤重'+['六宫人望','办差少有失察','善养皇嗣或广结善缘','办妥当季要务','兼擅数职','门庭清誉或六宫人望'][h.emperorId]+'。')
     if(p.office>=7&&p.office<QUEEN){
       const doubt=sealDoubt(h,d,r)
       const trial=trialPolicy(h,d,p)
@@ -160,8 +164,13 @@ export function serviceHint(h,d,r){
         '久候者按年资复议。办妥当季要务和另一类差事，也能凭实绩争席。')
     }
     if(b.notice>=d.turn-8&&b.notice>=0)lines.push(p.office===QUEEN?
-      '凤印待复议。须在本季办妥两类差事，或妥善亲裁一案。':'两宫将复核你的差事，宜办好时务，多结善缘。')
+      '凤印待复议。须在本季办妥两类差事，或妥善亲裁一案。':'将复核你的履历，可办好两类差事，或凭专长与荐言争取留任。')
     if(b.ruling)lines.push('差事还有 '+(b.petition+3-d.turn)+' 旬回禀。')
+  }
+  if(p.office===QUEEN){
+    const v=b.voice
+    lines.push('掌印以来已亲裁 '+v.decree+' 案。'+(v.trust<=-3?'积怨渐深，须留意复议。':v.trust>=3?'众人遇事愿来求你。':''))
+    if(v.debts.length)lines.push('旧案还有 '+v.debts.length+' 件待看后效。')
   }
   return lines.join('')
 }
@@ -170,19 +179,114 @@ function merits(h,d,r,focus=commission(h,d)){
   const good=jobs.filter(a=>a[2]>0).length,miss=jobs.length-good
   const duty=done.size*3+good+jobs.filter(a=>a[2]===2).length-miss*3+
     (done.has(focus)?4:0)
-  const links=d.links[i].filter((v,j)=>!d.people[j].dead&&d.people[j].banUntil<=d.turn)
-  const allies=links.filter(v=>v>=30).length,rivals=links.filter(v=>v<=-30).length
-  const children=d.children.filter(k=>k.mother===i||k.guardian===i).length
-  const elder=regard(r,p),clan=d.court?.clans[i]
-  const support=clamp(allies*3-rivals*2,-6,10)
-  const conduct=Math.min(5,p.offenses)*3+(p.banUntil>d.turn?12:0)
-  const backing=clamp((clan?.merit??50)-(clan?.heat??50),-60,60)/15+family(r,d)*1.5
-  const favor=clamp(p.affection,-100,700)/70+elder/11+(d.beloved===i?3:0)
-  const care=Math.min(3,children)*2
-  return {duty,allies,children,done,miss,backing,score:duty+support+care+favor+backing-conduct}
+  const g=grounds(h,d,r,duty),v=p.serviceBook.voice
+  const conduct=Math.min(recentOffenses(d,p),5)*2.2+(p.banUntil>d.turn?14:0)
+  const score=g.best+Math.min(6,g.next*.20)+Math.min(4,Math.max(0,p.affection)/210)+
+    Math.min(3,g.regard/26)+family(r,d)-Math.min(5,g.rivals*1.25)-conduct+v.trust+
+    (lot(h,Math.floor((d.turn+6)/36),r.index+7801)-.5)*8
+  return {...g,duty,children:g.kin.length,done,miss,score}
+}
+export function standingCase(h,d,r=h.rows[h.me]){
+  const g=merits(h,d,r),p=d.people[r.i],v=p.serviceBook.voice
+  const line=g.best<10?'还没有人替你递话。':(g.k===7?'恩诏尚在，平日资历也有人过问。':'近日以「'+paths[g.k]+'」最有分量。')
+  const notice=v.pending?'荐帖已发，余 '+(v.sent+2-d.turn)+' 旬。':g.active>=0?'「'+paths[g.active]+'」的荐言还管用 '+(v.grace+21-d.turn)+' 旬。':''
+  return {line,notice,climate:g.m.text,offers:recommendations(h,d,r,g),gate:p.office===8?queenRequirement(h,d,r):''}
+}
+export function petitionSeat(h,d,r,k){
+  if(!int(k,0,6)||d.people[r.i].dead)throw Error('此时不能递荐帖。')
+  return sendPetition(h,d,r,standingCase(h,d,r).offers[k])
+}
+// Long service gives the woman herself a choice over a year's credit.
+// The same offer is available to NPCs. It is never mandatory for promotion.
+export function favors(h,d,r){
+  const i=r.i,p=d.people[i],b=p.serviceBook,v=b.voice
+  if(d.turn-(r.joined??0)<432||p.dead||p.banUntil>d.turn||p.office<5||p.office>7||
+     b.acting<4||p.honor<need[p.office]||!filled(d,p.office+1)||v.pending||
+     v.turned>=0&&d.turn-v.turned<36||p.energy<8)return []
+  const kin=d.children.filter(k=>k.mother===i||k.guardian===i)
+    .filter(k=>k.bonds[i]<100||k.favor<1000).sort((a,b)=>a.bonds[i]-b.bonds[i])[0]
+  const friend=h.rows.filter(a=>a.i!==i&&!d.people[a.i].dead&&d.people[a.i].banUntil<=d.turn&&
+    d.links[i][a.i]>=20&&d.people[a.i].honor<need[d.people[a.i].office])
+    .sort((a,b)=>d.people[a.i].honor-d.people[b.i].honor)[0]
+  const self=d.court?.clans[d.family?.[i]?.father??i]
+  return [
+    kin&&{n:0,aim:'child',kin,title:'为'+kin.name+'求御前指教',desc:'亲近 +'+Math.min(12,100-kin.bonds[i])+'，父皇好感 +'+Math.min(32,1000-kin.favor)},
+    self&&(self.merit<100||self.heat>0)&&{n:1,aim:'family',title:'替家门求一次核功',desc:'家门功绩 +'+Math.min(8,100-self.merit)+'，非议 −'+Math.min(15,self.heat)},
+    friend&&{n:2,aim:'friend',friend,title:'为'+friend.name+'请赏',desc:'对方威望 +'+Math.min(36,need[d.people[friend.i].office]-d.people[friend.i].honor)+'，交情 +'+Math.min(8,100-d.links[i][friend.i])}
+  ].filter(Boolean)
+}
+export function turnFavor(h,d,r,n){
+  const o=favors(h,d,r).find(x=>x.n===n)
+  if(!o)throw Error('眼下不能转恩。')
+  const i=r.i,p=d.people[i],b=p.serviceBook
+  b.voice.turned=d.turn;b.voice.benefit=n
+  b.acting-=4;p.energy-=8
+  prestige(d,i,-96,'转恩请赏')
+  let story,peer=-1
+  if(n===0){
+    const k=o.kin
+    k.bonds[i]=Math.min(100,k.bonds[i]+12)
+    k.favor=Math.min(1000,k.favor+32)
+    story=k.name+'从御前回来，揣了一张写满批注的纸，执意要先给你看。'
+  }else if(n===1){
+    familyEcho(d,i,8,-15,'让封核功')
+    story='朝中重核了旧年的功劳。家书里头，父老第一次没有催你求个更高的位分。'
+  }else{
+    peer=o.friend.i
+    const gain=prestige(d,peer,36,'故人转恩')
+    d.links[i][peer]=d.links[peer][i]=Math.min(100,d.links[i][peer]+8)
+    story=o.friend.name+'捧着赏单来谢。「我没想过，你会把这一年的辛苦让给我。」'
+    if(peer===h.me)record(d,r.name+'将一年的协理功劳让给了你。威望 +'+gain+'，交情 +8。',4)
+  }
+  publicDeed(d,i,'让出一年协理之功，'+o.title+'。')
+  const line=story+'　威望 −96，协理 −4 季。'
+  if(i===h.me)record(d,line,4)
+  return line
+}
+export function npcRecommend(h,d,r){
+  const p=d.people[r.i],v=p.serviceBook.voice
+  if(p.office===QUEEN||v.pending||p.energy<18||v.sent>=0&&quarter(d.turn)===quarter(v.sent))return false
+  const drive=initiative(h,r)
+  if(d.turn-(r.joined??0)>=432&&p.past?.aim&&p.serviceBook.acting>=4&&
+    p.serviceBook.notice<d.turn-9&&lot(h,d.turn,r.index+5201)<.16-drive*.09){
+    const o=favors(h,d,r).find(x=>x.aim===p.past.aim.kind)
+    if(o&&(o.n!==2||p.past.aim.peer===o.friend.i||d.links[r.i][o.friend.i]>=45)){
+      turnFavor(h,d,r,o.n)
+      return true
+    }
+  }
+  if(lot(h,d.turn,r.index+2345)>(drive>.72?.19:drive>.3?.072:.026))return false
+  const g=merits(h,d,r)
+  const choices=recommendations(h,d,r,g).filter(a=>!a.why)
+  const value=a=>a.chance*34+g.rates[a.k]+lot(h,d.turn,911+r.index*7+a.k)*15
+  choices.sort((a,b)=>value(b)-value(a))
+  if(!choices.length)return false
+  sendPetition(h,d,r,choices[0])
+  return true
 }
 const reviewDay=t=>(t+6)%9===0
 const nextReview=t=>9-(t+6)%9
+// A public description of eligible residents, not a promise or a look into
+// hidden scores. Read time and service from the same records as the review.
+const tenure=grade=>[27,36,45][grade-6]
+function mayAdvance(d,p,level){
+  return !p.dead&&p.office===level&&p.honor>=need[level]&&p.banUntil<=d.turn&&
+    p.hold<=d.turn&&p.rankTurn<d.turn
+}
+export function waitingList(h,d){
+  const p=d.people[h.me],level=p.office,grade=level+1
+  if(p.dead||level<5||level>7||p.honor<need[level]||!filled(d,grade))return ''
+  const peers=d.people.filter(a=>a!==p&&mayAdvance(d,a,level)).length
+  const delay=Math.max(0,Math.min(...d.people.filter(a=>!a.dead&&a.office===grade)
+    .map(a=>tenure(grade)+a.rankTurn-d.turn)))
+  const when=nextReview(d.turn)
+  const earliest=when+Math.max(0,Math.ceil((delay-when)/9))*9
+  const wait='协理 '+p.serviceBook.acting+' 季，另有 '+peers+' 人满望待议。'
+  if(earliest>when)return wait+'在任者任期尚短，最早 '+earliest+' 旬后可议易位。'
+  if(p.ready>=0&&d.turn-p.ready+when<3&&!p.serviceBook.acting)return wait+'本次校考时满望不足三旬，下次方可协理。'
+  const pending=d.people.some(a=>!a.dead&&a.office===grade&&a.serviceBook.notice>=0&&a.serviceBook.notice===d.turn+when-9)
+  return wait+(pending?'上席有人待复核，本季表现可能左右去留。':'上席若接连两季落后，才会让位。')
+}
 function rotate(h,d,level,waiting){
   // A seat can be challenged only after the incumbent has had a term to
   // build a record. Grade the quarter just ended, not the one about to start.
@@ -190,7 +294,7 @@ function rotate(h,d,level,waiting){
   if(grade===QUEEN||!seats[grade]||!waiting.length||!reviewDay(d.turn))return
   const chairs=h.rows.filter(r=>{
     const p=d.people[r.i]
-    return !p.dead&&p.office===grade&&d.turn-p.rankTurn>=[27,36,45][grade-6]
+    return !p.dead&&p.office===grade&&d.turn-p.rankTurn>=tenure(grade)
   })
   const focus=commission(h,{turn:d.turn-1})
   const value=r=>merits(h,d,r,focus).score
@@ -213,8 +317,9 @@ function rotate(h,d,level,waiting){
     // Keep accruing seniority in a crowded court. A hard cap here leaves
     // equally senior women sorted by their birth family's prominence forever.
     const term=successful(recent(d,p).filter(a=>a[0]>=d.turn-9))
-    const credit=terms*(grade===6?4:3)+(term.has(focus)&&term.size>=2?8:0)
-    return {r,own,total:own+credit,season:own+Math.min(12,terms*2)+(term.has(focus)&&term.size>=2?8:0)}
+    const credit=Math.min(terms,12)*(grade===6?2.5:1.7)+Math.max(0,terms-12)*.42+
+      (term.has(focus)&&term.size>=2?3:0)
+    return {r,own,total:own+credit,season:own+Math.min(10,terms*2)+(term.has(focus)&&term.size>=2?3:0)}
   }).sort((a,b)=>b.total-a.total)
   const reviewed=chairs.map(r=>({r,total:value(r),warn:d.people[r.i].serviceBook.notice===d.turn-9}))
     .sort((a,b)=>Number(b.warn)-Number(a.warn)||a.total-b.total)
@@ -248,13 +353,15 @@ function reconsider(h,d,level,focus,best,atRisk){
   // are a defence against a purely senior challenger.
   const term=recent(d,p).filter(a=>a[0]>=b.notice)
   const proof=successful(term)
-  if(proof.size>=2&&proof.has(focus)&&best.own<=atRisk.total+3&&(best.total<atRisk.total+65||proof.size===3)){
-    if(r.i===h.me)record(d,'本季差事办得妥帖，两宫复核后仍命你居原位。',4)
+  const g=merits(h,d,r,focus)
+  const solid=proof.size>=2&&proof.has(focus)||g.best>=32||g.active>=0
+  if(solid&&best.own<=atRisk.total+3&&best.total<atRisk.total+34){
+    if(r.i===h.me)record(d,'本季荐言与功过已经核明，两宫仍命你居原位。',4)
     return
   }
-  const why=term.length===0?'经复议，近季未领差事':term.some(a=>!a[2])?'经复议，近季办差失察':'经两季校考，协理者功绩居先'
+  const why=term.length===0?'经复议，另有更得两宫属意者':term.some(a=>!a[2])?'经复议，近季办差失察':'经两季校考，协理者功绩居先'
   issue(h,d,r.i,level,why,true)
-  issue(h,d,best.r.i,level+1,'久任协理，考绩出众')
+  issue(h,d,best.r.i,level+1,nomination(h,d,best.r))
 }
 function examineSeal(h,d){
   const r=h.rows.find(a=>!d.people[a.i].dead&&d.people[a.i].office===QUEEN)
@@ -262,13 +369,18 @@ function examineSeal(h,d){
   const p=d.people[r.i],b=p.serviceBook
   if(d.turn-p.rankTurn<36)return
   const witness=merits(h,d,r)
-  const lapse=p.banUntil>d.turn?'身在禁足':witness.miss>=2?'接连失察':
+  // A reigning empress can face a rival at a great review. A hearing
+  // always lasts two seasons. No unannounced removal based on a draw.
+  const audit=d.turn>=144&&Math.floor((d.turn+6)/9)%12===0
+  const petition=audit||b.notice===d.turn-9
+  const lapse=p.banUntil>d.turn?'身在禁足':b.voice.trust<=-4?'旧案积怨未清':witness.miss>=2?'接连失察':
     p.affection<100&&regard(r,p)<30?'失信于两宫':
-    !witness.done.size&&d.turn-b.petition>18?'半年未见理事':''
+    !witness.done.size&&d.turn-b.petition>18?'半年未见理事':
+    petition&&b.voice.trust<=0?'大计之年，众议未服':''
   const rival=lapse&&h.rows.some(a=>{
     const q=d.people[a.i]
-    return a.i!==r.i&&!q.dead&&q.office>=7&&q.banUntil<=d.turn&&q.affection>=180&&
-      regard(a,q)>=30&&merits(h,d,a).score>witness.score+8
+    return a.i!==r.i&&!q.dead&&q.office>=7&&q.banUntil<=d.turn&&!queenRequirement(h,d,a)&&
+      merits(h,d,a).score>witness.score+(b.voice.trust<=-4?0:7)
   })
   const warned=b.notice===d.turn-9
   const repaired=warned&&(b.rescue>=b.notice||successful(b.jobs.filter(a=>a[0]>=b.notice)).size>=2)
@@ -286,11 +398,16 @@ function examineSeal(h,d){
     }else record(d,text,4)
   }
 }
-function queenRequirement(r,p,t){
-  if(t-(r.joined??0)<36)return '立后须本人入宫满一年'
-  if(p.affection<180)return '立后须皇帝好感达到 180'
-  if(regard(r,p)<30)return '立后须太后好感达到 30'
-  return ''
+// A single outstanding constituency can sponsor a woman neither palace
+// would have nominated on its own. Birth and adoption use the same bonds.
+function queenRequirement(h,d,r){
+  const p=d.people[r.i],v=p.serviceBook.voice
+  if(d.turn-(r.joined??0)<36)return '立后须本人入宫满一年'
+  if(p.affection>=180&&regard(r,p)>=30)return ''
+  const g=merits(h,d,r)
+  if(auspice(v,d.turn)||g.best>=25&&p.affection>=0&&g.regard>=5)return ''
+  if(p.affection<0||g.regard<5)return '失信于两宫，须先缓和嫌隙或等候恩诏'
+  return '帝心 180、太后好感 30 可请议，有一途突出也可破格'
 }
 export function constraint(h,d,i){
   const r=h.rows[i],p=d.people[i],n=p.office+1
@@ -302,7 +419,7 @@ export function constraint(h,d,i){
   if(p.serviceBook.ruling&&n===QUEEN)return '试理待回禀，暂缓议后'
   if(p.hold>d.turn&&p.hold-p.rankTurn>1)return '再过 '+(p.hold-d.turn)+' 旬复议'
   if(filled(d,n))return n===QUEEN?'中宫已有主，须候缺':ranks[n]+'已满，候缺中。'+nextReview(d.turn)+' 旬后校考'
-  const unmet=n===QUEEN&&queenRequirement(r,p,d.turn)
+  const unmet=n===QUEEN&&queenRequirement(h,d,r)
   if(unmet)return unmet
   return p.honor>=need[p.office]?'已足，明晨议封':''
 }
@@ -324,13 +441,24 @@ const questions=[
   {king:true,title:'凤印之前 · 雨夜巡宫',text:'「西院漏雨，东院两人争执，另有一封加急的家信。」皇帝把三道帖子送到你面前。「先往哪儿？」',
     choices:[['亲去西院安顿住处，余事分派。',3,'你取下灯笼，领人先往西院去了。'],['先止住东院的争执，拨空屋避雨。',2,'争执声停了下来，空屋也点了灯。'],['分三路去，限半个时辰来报。',4,'三人各领了一道令牌。']]}
 ]
+const hearings=[
+  {title:'子凭母贵',text:'太后翻开皇嗣名册。「若明日掌了凤印，自己的孩子与旁人的孩子犯同样的错呢？」',choices:[['先问孩子原委，再同罚。',1,'两份口供递了上来。'],['由师傅按旧例断，我回避。',0,'师傅接过了名册。'],['我先向两位孩子赔失教之过。',3,'小手握住了你的袖子。']]},
+  {king:true,title:'帘后之言',text:'「你常往母后宫里去。若朕与她意见相左，你听谁的？」',choices:[['请陛下让我把缘由问清。',1,'他示意你坐下详谈。'],['请容我在两宫之间走一趟。',2,'门外备下了肩舆。'],['家事听慈训，国事听圣裁。',0,'皇帝将折子放在了一边。']]},
+  {title:'独宠之疑',text:'太后叫你看御前起居册。「若册上只有一个人的名字，能听见几座宫里的话？」',choices:[['重排请安次序，亲自去听。',0,'纸上添了一行小字。'],['愿请久未露面的姐妹一同来。',3,'廊外多摆了几张凳子。'],['陛下自有判断，我只求问心无愧。',4,'太后抬眼看了你许久。']]},
+  {king:true,title:'谁握着证词',text:'皇帝压着一封未署名的状纸。「若握证的人也不清白，这证词还算不算？」',choices:[['分案查办，证与人各归其位。',1,'两只空卷宗摆到了案头。'],['许她自首，换一份真证。',2,'一张免罪的文书留了半行空白。'],['不记私功，依律追究。',0,'掌事收走了那张状纸。']]},
+  {title:'空下来的掌事位',text:'「你手上的差事从未断过。若是病了，谁能接这本账？」',choices:[['让几位女史各领一册。',2,'女史们围了上来。'],['写下核账之法，谁都能来接。',1,'一本新册摊开了。'],['挑一个最小的徒弟，慢慢教。',3,'年轻女史在阶下跪谢。']]},
+  {king:true,title:'旧友的私情',text:'「今日替你说话的人，若明日都来讨赏呢？」',choices:[['明列功次，不许私请。',0,'赏簿盖上了印。'],['自备薄礼，谢她们相知。',3,'你留下了一张私账。'],['她们求的未必是赏，先听听。',4,'传话人领命而去。']]},
+  {title:'门楣',text:'太后问：「亲族荐你为后，想从你这里得到什么？」',choices:[['家人平安，至于富贵不敢求。',3,'太后推来一盏热茶。'],['请把外家的账也呈上来。',1,'帘外响起了翻页声。'],['从今日起家书只许谈家常。',0,'家书重新封起。']]},
+  {king:true,title:'天降的名签',text:'「抽中了你的名字，连朕也意外。若宫里有人不服呢？」',choices:[['将名签交付宗室复核。',0,'名签送往宗正寺。'],['给我一季，先做一件让人服气的事。',4,'案前的沙漏被翻了过来。'],['请不服的人也来提一件难事。',2,'空白的奏纸发到了各宫。']]}
+].map(q=>({...q,title:'凤印之前 · '+q.title}))
 export function coronation(h,d,r=h.rows[h.me]){
   const p=d.people[r.i],qtr=quarter(d.turn)
-  const idx=p.offenses&&qtr%3===0?4:Math.floor(lot(h,qtr,r.index+71)*questions.length)
-  const q=questions[idx],work=merits(h,d,r)
-  const note=p.offenses?'案卷里压着旧日的过失。':work.miss?'最上头是前些时办砸的那件差事。':
+  const idx=recentOffenses(d,p)&&qtr%3===0?4:Math.floor(lot(h,qtr,r.index+71)*questions.length)
+  const work=merits(h,d,r)
+  const q=d.turn>=72&&lot(h,qtr,408+r.index)<.58?hearings[work.k]:questions[idx]
+  const note=recentOffenses(d,p)?'案卷里压着旧日的过失。':work.miss?'最上头是前些时办砸的那件差事。':
     work.done.size>=3?'几处掌事都在你的差簿上署了名。':work.allies>=2?'有几位妃嫔递了联名的荐帖。':
-    work.children?'案旁还放着孩子们的功课。':'礼官捧来了你的履历。'
+    work.children?'案旁还放着皇嗣起居册。':'礼官捧来了你的履历。'
   return {...q,text:note+q.text}
 }
 function answerValue(h,r,q,n){
@@ -344,22 +472,20 @@ function sealDoubt(h,d,r){
   if(d.turn<72)return ''
   const p=d.people[r.i],b=p.serviceBook
   if(b.debate>=0&&d.turn-b.debate>=36)return ''
-  const now=Math.floor((d.turn+6)/144),focus=Math.floor(lot(h,now,954)*5)
-  const other=d.people.filter((q,j)=>j!==r.i&&!q.dead)
-  const sworn=d.links[r.i].filter((v,j)=>j!==r.i&&!d.people[j].dead&&v>=60).length
-  const witnesses=other.filter(q=>q.past.friend===r.i&&q.past.faith>=4).length
-  const clan=d.court?.clans[r.i]
-  const past=recent(d,p)
+  const g=merits(h,d,r)
+  if(g.k===7||g.best>=36||g.active===g.k||b.rescue>=p.rankTurn)return ''
   const doubt=[
-    sworn>=Math.min(other.length,2)?'':'六宫怕新后孤立，盼有两位挚友作保。',
-    !clan||clan.merit>=clan.heat+15||witnesses>=2?'':'朝中议论外戚。家门须有清誉，或曾为两位妃嫔践约。',
-    past.filter(a=>a[2]===2).length>=4?'':'内务府正清旧账，近半年须办出四次上等差事。',
-    witnesses>=2||sworn&&witnesses?'':'太后在意旧诺。须曾为两人践约，或既有挚友又有人记得你践约。',
-    d.children.some(k=>k.guardian===r.i&&k.bonds[r.i]>=50)||sworn>=2?'':'太后挂心皇嗣，盼见母子亲厚，或两位挚友作保。'
-  ][focus]
+    g.close>0||g.born>=3?'':'宗室想知道孩子是否愿意亲近你。',
+    b.voice.visits>=5?'':'太后还在等你亲来问安。',
+    p.resonance>=8||d.beloved===r.i?'':'宫中只见恩赏，还未见得长久。',
+    g.clout>=34&&recentOffenses(d,p)<2?'':'旧案未平，内廷恐你牵涉其中。',
+    g.done.size>=3&&!g.miss?'':'近半年的差簿还缺几件拿得出手的功劳。',
+    g.witnesses||g.sworn?'':'人人愿来赴宴，谁肯在难处替你说话？',
+    g.backing>=45?'':'朝中有议，需家门拿出清白的履历。'
+  ][g.k]
   if(!doubt)return ''
   const left=b.debate<0?36:36-d.turn+b.debate
-  return doubt+(b.debate<0?'初议后也可留任一年以释疑。':'再历 '+left+' 旬，旧议可息。')
+  return doubt+'也可另求有力荐言。'+(b.debate<0?'初议后也可留任一年以释疑。':'再历 '+left+' 旬，旧议可息。')
 }
 // A court may ask the senior consort to demonstrate a specific governing
 // priority. The policy is fixed for the reign. Both actors see the request,
@@ -385,35 +511,28 @@ function consider(h,d,r,n){
   const rivals=h.rows.filter(a=>a.i!==r.i&&!d.people[a.i].dead&&d.people[a.i].office>=6&&
     d.people[a.i].banUntil<=d.turn)
   const pressure=Math.max(0,...rivals.map(a=>merits(h,d,a).score))
-  const support=Number(m.done.size>=2)+Number(m.allies>=2||m.done.size===4&&!m.miss)+Number(m.children>0)+
-    Number(m.backing>=4)+Number(d.beloved===r.i)
-  const answer=answerValue(h,r,q,n),time=Math.min(8,(d.turn-p.rankTurn)/9)
-  const trust=m.score+answer+time+lot(h,d.turn,r.index+98)*12-6
-  // A strong rival or a court shaken by scandal can insist on a fresh
-  // record. Both the emperor's interests and the dowager's counsel matter.
-  const dynasty=lot(h,0,155)
-  const mandate=[m.allies>=2,m.miss===0&&m.done.size>=3,m.children>0||m.allies>=3,
-    m.done.has(commission(h,d)),m.done.size>=3&&m.miss<=1,m.backing>=3||m.allies>=3][h.emperorId]
-  const challenger=d.turn>=72&&rivals.some(a=>{
-    const q=d.people[a.i]
-    return q.office>=7&&q.affection>=180&&regard(a,q)>=30&&merits(h,d,a).score>=m.score-9
-  })
-  const threshold=42+clamp((pressure-35)*.65,0,20)+Math.round(dynasty*8)+(mandate?-3:6)+(challenger?7:0)
+  const early=d.turn<72
+  const support=early?(m.done.size>=2&&m.allies>=2||m.best>=28&&(m.children>0||d.beloved===r.i||m.done.size>=3||m.active>=0)):
+    m.best>=23||m.best>=18&&m.next>=16
+  const answer=answerValue(h,r,q,n),time=Math.min(6,(d.turn-p.rankTurn)/12)
+  const trust=m.score+answer+time+lot(h,d.turn,r.index+98)*16-8
+  const challenger=!early&&rivals.some(a=>d.people[a.i].office>=7&&merits(h,d,a).score>=m.score-5)
+  const threshold=early?30:32+clamp((pressure-28)*.58,0,19)+lot(h,0,155)*8+
+    (challenger?4:0)+(m.k===m.m.watch?4:0)
   if(r.i===h.me)record(d,q.title+'。你答道「'+choice[0]+'」'+choice[2],4)
   const trial=trialPolicy(h,d,p)
   const doubt=trial>=0?trialHint(trial,p.serviceBook,d):sealDoubt(h,d,r)
   const offended=answer<0&&pressure>m.score-12&&d.turn>=72
-  if(support>=2&&trust>=threshold&&!doubt&&!offended){
-    issue(h,d,r.i,QUEEN,'')
+  if(support&&trust>=threshold&&!doubt&&!offended){
+    issue(h,d,r.i,QUEEN,causes[m.k])
     if(r.i===h.me)d.writs.at(-1).text=choice[2]+'\n太后亲手将凤印放在你掌心。\n'+d.writs.at(-1).text
   }else{
     p.hold=d.turn+9
     if(p.serviceBook.debate<0)p.serviceBook.debate=d.turn
     if(r.i===h.me){
-      const why=doubt?doubt:offended?'六宫正看着你，这番回话未能服众。':m.done.size<2?'只善一事，如何兼顾六宫？往后换两桩差事给我们看。':
-        m.allies<2&&m.done.size<4?'若无人作保，可曾想过把四样差事都办得妥帖？':
-        m.miss?'差簿上还有疏失，容我们再看一季。':answer<0?'这句话未尽合心，改日再答。':
-        challenger||pressure>m.score?'六宫另有贤名在外之人，还要看尔等各自的本事。':'掌印之事，容我们再想想。'
+      const why=doubt||(!support?'还没有足够有力的凭据。膝下、两宫、差事、旧案，哪一处也可立身。':
+        offended?'这番回话，怕难服众。':challenger||pressure>m.score?'另有人在争这方印，你若有新的凭据，不妨呈来。':
+        '今日所议，尚有异声。请再候一季。')
       const text=choice[2]+(q.king?'皇帝摆了摆手。':'太后放下笔。')+'「'+why+'」\n威望保留，'+(doubt?'每季复核，疑虑消解后再召问。':'三个月后再议。')
       record(d,text,4)
       d.writs.push({kind:'delay',i:r.i,from:p.office,to:p.office,title:'暂缓册立',text})
@@ -426,6 +545,24 @@ function monthly(h,d,r){
   if(p.dead||p.banUntil>d.turn||p.honor<=below)return
   const months=month(d.turn-(r.joined||0))
   if(!months)return
+  const v=p.serviceBook.voice
+  if(v.tea>=0&&d.turn-v.tea>9)v.visits=Math.max(0,v.visits-1)
+  if(p.office!==QUEEN){
+    if(auspice(v,d.turn))prestige(d,i,49,'恩诏余荫')
+    if(grace(v,d.turn)>=0)prestige(d,i,3,'内廷荐言')
+    if(months%3===0){
+      const g=merits(h,d,r)
+      if(g.tended){
+        const gain=prestige(d,i,6+Math.min(6,g.tended*3),'宗室考察教养')
+        if(i===h.me&&gain&&months%12===0){
+          const child=g.kin.find(k=>k.bonds[i]>=50&&k.visits[i]>=0&&d.turn-k.visits[i]<=18)
+          const msg=d.turn-child.born<36?'听见你走近，便伸手朝你要抱。':d.turn-child.born<216?'在席间认出你，挪了挪凳子要挨着你坐。':'当着宗亲的面提起你陪伴的日子。'
+          record(d,(child.name||'孩子')+msg+'宗亲记下了这份情分。威望 +'+gain,5)
+        }
+      }
+      if(g.best>=15)prestige(d,i,Math.min(14,Math.floor(g.best/3)),causes[g.k])
+    }
+  }
   prestige(d,i,1+(months>=12?1:0),months>=12?'久居宫中':'入宫资历')
   if(months%3===0)prestige(d,i,family(r,d),'家门声望')
   const elder=regard(r,p)
@@ -442,19 +579,44 @@ function reason(p){
   if(last==='御前赏赐'||last==='灯下相伴'||last==='御前伴驾')return '侍奉有仪，甚合朕心'
   return '入宫以来，勤谨有加'
 }
+function nomination(h,d,r){
+  const g=merits(h,d,r)
+  return g.best>=16?causes[g.k]:reason(d.people[r.i])
+}
+// Occasional amnesties use one draw per court, independent of the player.
+// They never displace a living queen or erase an offence.
+function unexpected(h,d){
+  if(d.turn<36||d.turn%36!==12||lot(h,d.turn,875)>.32)return
+  const list=h.rows.filter(r=>{
+    const p=d.people[r.i]
+    return !p.dead&&p.office<9&&p.banUntil<=d.turn&&recentOffenses(d,p)<=1&&!auspice(p.serviceBook.voice,d.turn)
+  })
+  const r=list[Math.floor(lot(h,d.turn,876)*list.length)]
+  if(!r)return
+  const p=d.people[r.i]
+  p.serviceBook.voice.omens=d.turn
+  prestige(d,r.i,90,'特旨赐恩')
+  const line=['太庙祈福抽得你的名签','一张旧年赏单遗漏了你的名字，今日补赐','太后重翻秀女旧册，只在你名下点了朱砂'][Math.floor(lot(h,d.turn,877)*3)]
+  const text=(r.i===h.me?line+'，得特旨赐恩':'宫中逢喜，'+r.name+'得特旨赐恩')+'。此后两年三个月，议位另有优待。'
+  record(d,text,6);publicDeed(d,r.i,'逢恩典，名列赐封册。')
+}
 export function reviewRanks(h,d){
-  for(const r of h.rows)settleOrder(h,d,r)
+  unexpected(h,d)
+  for(const r of h.rows){
+    const line=petitionMorning(h,d,r,prestige)
+    if(line)report(d,line,'旨意')
+  }
+  for(const r of h.rows){
+    followOrders(h,d,r,prestige,matters)
+    settleOrder(h,d,r)
+  }
   for(const r of h.rows){
     const p=d.people[r.i]
     if(!p.dead&&p.honor<=below)lower(h,d,r.i,1,'屡有失仪，威望尽失')
     if(d.turn%3===0)monthly(h,d,r)
   }
   if(reviewDay(d.turn))examineSeal(h,d)
-  const applicants=level=>h.rows.filter(r=>{
-    const p=d.people[r.i]
-    return !p.dead&&p.office===level&&p.honor>=need[level]&&p.banUntil<=d.turn&&
-      p.hold<=d.turn&&p.rankTurn<d.turn
-  })
+  const applicants=level=>h.rows.filter(r=>mayAdvance(d,d.people[r.i],level))
   // Resolve a challenge for the senior seat before anyone receives the
   // summons. Both the instant NPC reply and the saved player reply see the
   // same incumbent, and a pending audience cannot be invalidated by a swap.
@@ -462,17 +624,23 @@ export function reviewRanks(h,d){
   // Resolve the highest posts first. A new appointment can free a seat for
   // the next group on this morning, never a second promotion for one person.
   for(let level=QUEEN-1;level>=0;level--){
+    if(filled(d,level+1)&&(!reviewDay(d.turn)||level>=QUEEN-2))continue
     const eligible=applicants(level)
     const score=r=>{
       const p=d.people[r.i]
-      return p.affection*.08+regard(r,p)*.4+family(r,d)*2+(d.turn-p.rankTurn)*.08
+      return level>=5?merits(h,d,r).score+Math.min(24,(d.turn-p.ready)*.36):
+        p.affection*.08+regard(r,p)*.4+family(r,d)*2+(d.turn-p.rankTurn)*.08
     }
-    eligible.sort((a,b)=>d.people[a.i].ready-d.people[b.i].ready||score(b)-score(a)||a.entry.dice[0]-b.entry.dice[0])
+    if(eligible.length>1&&(!filled(d,level+1)||reviewDay(d.turn))){
+      const scores=new Map(eligible.map(r=>[r,score(r)]))
+      eligible.sort((a,b)=>(level<5||d.turn<72?d.people[a.i].ready-d.people[b.i].ready:0)||
+        scores.get(b)-scores.get(a)||a.entry.dice[0]-b.entry.dice[0])
+    }
     for(const r of eligible){
       if(filled(d,level+1))break
       if(level===QUEEN-1){
         const holder=d.people[r.i]
-        if(holder.serviceBook.ruling||queenRequirement(r,holder,d.turn))continue
+        if(holder.serviceBook.ruling||queenRequirement(h,d,r))continue
         // Review an outstanding request on schedule. Do not summon the
         // same woman each quarter for an answer that cannot yet succeed.
         if(holder.serviceBook.debate>=0&&(trialPolicy(h,d,holder)>=0||sealDoubt(h,d,r))){
@@ -485,7 +653,7 @@ export function reviewRanks(h,d){
           const best=q.choices.map((o,n)=>({n,value:answerValue(h,r,q,n)})).sort((a,b)=>b.value-a.value)[0]
           consider(h,d,r,best.n)
         }
-      }else issue(h,d,r.i,level+1,reason(d.people[r.i]))
+      }else issue(h,d,r.i,level+1,nomination(h,d,r))
     }
     if(level<QUEEN-2&&seats[level+1]&&filled(d,level+1))rotate(h,d,level,eligible.filter(r=>d.people[r.i].office===level))
   }
@@ -518,13 +686,19 @@ const matters=[
   ['旧衣','宫中裁下的旧袍堆了半间屋子。','雇绣娘拆洗改制','请人按颜色分拣','送回内务府封存','新夹衣送到了洒扫宫人手上。','几箱布料重新派上了用场。','库里规整了，领衣的人却空手而归。'],
   ['传膳','年长的宫人提不动沉重的食盒。','添置几副食架','请人另排传膳班次','仍守旧班','食架试过，长廊里再没洒出过热汤。','几个新手分了她们的班。','饭菜送得依旧准时，有人却病倒了。'],
   ['旧乐谱','一场风吹散了乐坊传下的旧谱。','出银请人补录','请人召集旧乐师','改奏现成的曲子','一本新抄的曲谱收入了乐坊。','乐师合着拍子补全了尾声。','排演提早结束，只是那支老曲子到底没了下文。']
+,
+  ...petitions
 ]
 export function sealCase(h,d,r){
   const i=r.i,p=d.people[i],s=p.serviceBook,season=quarter(d.turn)
   const trial=trialPolicy(h,d,p)
   if(p.office!==QUEEN&&(p.office!==QUEEN-1||trial<0))return null
   if(s.ruling||s.petition>=0&&quarter(s.petition)===season)return null
-  const id=Math.floor(lot(h,season,81)*matters.length),m=matters[id]
+  // One shuffled cycle before a file can return. Saved pending cases
+  // reference their original index regardless of subsequent new additions.
+  const batch=Math.floor(season/matters.length)
+  const order=matters.map((_,n)=>[n,lot(h,batch,n+950)]).sort((a,b)=>a[1]-b[1])
+  const id=order[season%matters.length][0],m=matters[id]
   const pool=h.rows.filter(a=>a.i!==i&&!d.people[a.i].dead&&d.people[a.i].banUntil<=d.turn)
   const j=pool[Math.floor(lot(h,season,82)*pool.length)]?.i??-1
   const choices=[[m[2],'私银 36 两 · 安抚宫人'],[m[3],j<0?'交内务府查办':'托付'+h.rows[j].name],[m[4],'节用 · 恐失人心']]
@@ -570,6 +744,7 @@ function settleOrder(h,d,r){
       d.links[i][a.i]=d.links[a.i][i]=clamp(d.links[i][a.i]-2,-100,100)
     }
   }
+  if(p.office===QUEEN)rememberOrder(h,d,r,id,n,j,value)
   const label=p.office===QUEEN?'中宫亲裁':'试理宫务'
   if(trial===2&&n===2)value=1
   const passed=trial<0?value>0:trial===n&&value>0
@@ -679,7 +854,9 @@ function restoreServiceBook(b,raw,i){
     last=month(a[0])
     return a.slice()
   })
-  return {notice,acting,petition,ruling,rescue,jobs,debate}
+  const voice=restoreVoice(b.voice,raw.turn)
+  if(voice.debts.some(x=>x[2]>=raw.people.length||x[2]===i||x[3]>=matters.length))invalid()
+  return {notice,acting,petition,ruling,rescue,jobs,debate,voice}
 }
 export function restoreRank(r,p,raw,state){
   if(raw.v<7)return startRank(r,state,true)

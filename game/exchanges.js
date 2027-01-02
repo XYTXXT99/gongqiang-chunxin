@@ -1,4 +1,5 @@
-import {relation} from './kin.js?v=1700'
+import {faithOf} from './promises.js?v=1800'
+import {relation} from './kin.js?v=1800'
 
 // 说话人是受访者。行按情谊由低到高排列，列依次为见面、清谈、赠礼、切磋、讥讽、赔礼。
 export const natures=['娴静','伶俐','直爽','温柔','明艳']
@@ -162,7 +163,7 @@ const season=d=>Math.floor((d.turn+6)%year/9)
 const bond=(h,d,i)=>d.links[h.me][i]
 const keptWord=(h,d,i)=>{
   const past=d.people[i].past
-  return past?.friend===h.me&&past.faith>0
+  return faithOf(past,h.me)>0
 }
 const recent=(d,t,span)=>t>=0&&t<=d.turn&&d.turn-t<span
 const edict=(d,i,why)=>{

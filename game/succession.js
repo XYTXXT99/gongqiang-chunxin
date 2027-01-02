@@ -1,9 +1,11 @@
-import {title,namedChild} from './lineage.js?v=1700'
-import {record,publicDeed,familyEcho} from './records.js?v=1700'
-import {prestige} from './rank.js?v=1700'
-import {report,cold} from './retinue.js?v=1700'
-import {candidates} from './weddings.js?v=1700'
-import {familyHead,relation} from './kin.js?v=1700'
+import {memory} from './inquest.js?v=1800'
+import {official} from './elders.js?v=1800'
+import {title,namedChild} from './lineage.js?v=1800'
+import {record,publicDeed,familyEcho} from './records.js?v=1800'
+import {prestige} from './rank.js?v=1800'
+import {report,cold} from './retinue.js?v=1800'
+import {candidates} from './weddings.js?v=1800'
+import {familyHead,relation} from './kin.js?v=1800'
 
 const bound=(x,a,b)=>Math.max(a,Math.min(b,x))
 const season=t=>t<0?-1:Math.floor((t+6)/9)
@@ -28,7 +30,7 @@ function lot(k,t,salt){
 }
 export const newSuccession=h=>({
   last:-1,rounds:0,leader:-1,streak:0,crown:-1,appointed:-1,
-  advice:h.rows.map(()=>-1),merit:{},ties:{},voices:[],news:[]
+  council:null,advice:h.rows.map(()=>-1),merit:{},ties:{},voices:[],news:[]
 })
 function drive(k){
   const value=lot(k,0,8)*100+[-5,7,16,-12,2][k.nature]+(k.stats[5]-500)/80
@@ -39,12 +41,18 @@ export const wish=k=>[
   '「父皇若是肯用我，我自当尽心。只是别为我去求谁。」',
   '「母妃，我想试一试。若有难办的差事，儿臣愿先担下来。」'
 ][drive(k)]
+// Children can hear about an old case already known in their own family.
+// Unsolved files are deliberately inaccessible here.
+function inheritedTrust(d,a,b){
+  if(a.mother===b.mother)return 0
+  return bound(memory(d,a.mother,b.mother)+memory(d,b.mother,a.mother),-24,24)
+}
 function bond(d,i,j){
   const a=d.children[i],b=d.children[j]
   const cousins=({sister:10,clan:6,marriage:4})[relation(d,a.mother,b.mother)]||0
   return d.succession.ties[pair(i,j)]??bound(
     (a.guardian>=0&&a.guardian===b.guardian?24:0)+(a.mother===b.mother?18:cousins)+
-    (a.interest===b.interest?12:0)+Math.round(d.links[a.mother][b.mother]/4)+
+    (a.interest===b.interest?12:0)+Math.round(d.links[a.mother][b.mother]/4)+inheritedTrust(d,a,b)+
     Math.floor(lot(i<j?a:b,Math.max(i,j),47)*45)-24,-80,80)
 }
 function brother(d,i){
@@ -56,6 +64,10 @@ export function familyWord(d,i){
   const j=brother(d,i)
   if(j===undefined)return ''
   const other=namedChild(d,d.children[j]),b=bond(d,i,j)
+  const history=inheritedTrust(d,d.children[i],d.children[j])
+  if(history<=-8)return b>=0?'「母妃们当年的嫌隙，不该由我们再争一回。今日我同'+other+'一道进了宫。」':
+    '「散朝时碰见'+other+'，又有人提起两家那桩旧案。我们隔着几步，谁也没过去。」'
+  if(history>=8&&b>0)return '「从前两家彼此照应。我遇到难题，便先去找了'+other+'。」'
   return b>=22?'「上回那桩难事，多亏了'+other+'替我解围。」':
     b<=-12?'「今日下朝，'+other+'见了我，连招呼都没打。」':
     '「我与'+other+'偶尔同路，也说不上几句话。」'
@@ -76,8 +88,13 @@ export const strategies=[
 ]
 export function adviceBlock(d,i,actor,n){
   const s=d.succession,p=d.people[actor],k=d.children[i]
-  if(!Number.isInteger(n)||!strategies[n]||!adult(k)||!kin(k,actor)||!alive(d,actor))return '不能代旁人做主。'
-  if(s.crown>=0)return '东宫已定。'
+  if(!Number.isInteger(n)||n<0||n>5||!adult(k)||!kin(k,actor)||!alive(d,actor))return '不能代旁人做主。'
+  if(s.crown>=0){
+    if(n<3||!s.council)return '东宫已定。'
+    if(s.council.orders[i])return '已定下做法，待考校时听回音。'
+    if(n===4&&i===s.crown)return '太子主理此事，不宜自查。'
+    if(n===5&&brother(d,i)===undefined)return '还没有其他成年皇子。'
+  }else if(n>=3)return '东宫未定。'
   if(p.banUntil>d.turn||cold(d,actor))return '眼下不便传话。'
   if(season(s.advice[actor])===season(d.turn))return '本季已经托过话。'
   if(!d.ap||p.energy<6)return '需行动 1、精力 6。'
@@ -87,6 +104,7 @@ export function adviceBlock(d,i,actor,n){
 function advise(h,d,i,actor,n){
   const block=adviceBlock(d,i,actor,n)
   if(block)throw Error(block)
+  if(n>=3)return joinWork(h,d,i,actor,n)
   const s=d.succession,p=d.people[actor],k=d.children[i],a=d.court.clans[familyHead(d,actor)]
   p.energy-=6;p.at=-1
   s.advice[actor]=d.turn
@@ -147,7 +165,21 @@ function recommend(h,d,r,sons){
 }
 export function npcCounsel(h,d,r){
   const s=d.succession
-  if(!d.children.length||s.crown>=0||season(s.advice[r.i])===season(d.turn))return false
+  if(!d.children.length||season(s.advice[r.i])===season(d.turn))return false
+  if(s.crown>=0){
+    if(!s.council||d.turn%3||d.people[r.i].energy<10)return false
+    const pool=d.children.flatMap((k,i)=>adult(k)&&kin(k,r.i)&&!s.council.orders[i]?[i]:[])
+    if(!pool.length)return false
+    const i=pool.includes(s.crown)?s.crown:pool[Math.floor(lot(d.children[pool[0]],d.turn,552)*pool.length)],k=d.children[i]
+    if(lot(k,d.turn,833+r.i)>.034)return false
+    const family=inheritedTrust(d,k,d.children[s.crown])
+    const odds=bound([.35,.64,.52,.18,.62][r.nature]-family/65,.05,.95)
+    const n=i===s.crown?3:drive(k)&&lot(k,s.council.start,445)<odds?4:
+      bond(d,i,s.crown)<10?5:3
+    if(adviceBlock(d,i,r.i,n))return false
+    advise(h,d,i,r.i,n)
+    return true
+  }
   const sons=ids(d),family=sons.filter(i=>kin(d.children[i],r.i))
   if(!family.some(i=>drive(d.children[i]))&&recommend(h,d,r,sons))return true
   if(!family.length)return false
@@ -231,7 +263,7 @@ function encounter(d,sons,field,aid){
 }
 function appoint(h,d,i){
   const s=d.succession,k=d.children[i]
-  s.crown=i;s.appointed=d.turn
+  s.crown=i;s.appointed=d.turn;s.council=charter(d,i)
   const quotes=['朕看着他长大，如今可以把这方印交给他了。','几番考校，足以任事。',
     '愿他记得，百姓的一餐饭，比东宫的匾额更重。','文章可见其心，行事尤见其人。',
     '遇事肯向前，临难有担当。','今日定储，往后更当谨言慎行。']
@@ -245,9 +277,148 @@ function appoint(h,d,i){
   familyEcho(d,k.mother,10,6,'皇子入主东宫，外家受贺，御史也盯得更紧。')
   publish(d,line,true)
 }
+// A seal is secure only while entrusted work goes well. A complete year of
+// visible business separates the opening, remonstrance and next decision.
+const mandates=[
+  ['春汛移民',0,'旧堤已经开裂，沿岸人家不肯舍下春田。','两岸提前迁完，水退时还留得下稻种。','人倒是救了出来，两村田契却尽数泡烂。'],
+  ['州学取士',2,'有三县新生的名帖，竟都出自同一位先生。','重考放榜，第一名是个卖炭人家的孩子。','抄卷人连错字也照搬，主考官却说无人托请。'],
+  ['边市议马',3,'边城想用茶换马，呈来的价目一天一变。','把斤两和等第刻上石牌，双方都肯照价成交。','换来的马一过山口就病了大半。'],
+  ['流民入籍',5,'几百户迁来的人，只有一半拿得出旧路引。','先给临时户帖，待到收秋逐户核清。','州府照册逐人，门外一夜留下几十个孩子。'],
+  ['修史存疑',2,'太史写到一场旧败仗，几位老臣求他落笔轻些。','军报、遗书分卷收存，将士后人亲来致谢。','书稿刚付刻，老兵们便抬着名册跪在宫门口。'],
+  ['江船免役',0,'纤夫盼免春徭，漕官又怕误了京粮。','轮值的牌子挂到渡头，京仓按时入了粮。','各县各免一日，江上反倒连堵了十几天。'],
+  ['边郡换防',3,'边将请调回故乡，守城的人却只认这面旧旗。','新旧两军同守一冬，交印那日城门照常开市。','新军找不到夜哨暗号，险些误伤了自家人。'],
+  ['平粜开仓',5,'米价忽涨，常平仓的粮袋摸上去却发了潮。','先晒新粮再分街开粜，病坊也吃上了白粥。','商人抢先领走好粮，城西只剩半仓霉米。'],
+  ['修订乐律',4,'南北两部乐工各守一套宫调，争了两个月。','大礼那日，一部起调，一部接上，竟严丝合缝。','礼官强令同调，两部乐工都告病不来了。'],
+  ['旧狱再审',5,'一封狱中绝笔牵出旧案，画押的官员如今已高升。','两份供状重见天日，流放多年的一家人终于团圆。','卷宗忽然丢了三页，御史要求逐人盘问。']
+]
+function charter(d,i,t=d.turn){
+  const anchor=d.children[i]
+  return {start:t,topic:Math.floor(lot(anchor,t,282)*mandates.length),warning:-1,orders:{}}
+}
+export function crownWork(d){
+  const s=d.succession,c=s.council
+  if(!c||s.crown<0)return null
+  const [title,skill,brief]=mandates[c.topic]
+  const name=c.warning>=0?namedChild(d,d.children[c.warning]):''
+  return {title,brief,skill,due:c.start+36,warning:name}
+}
+export const service=[
+  ['合力办差','以所长分担差事。办妥可增实绩，有助于保住现任太子。'],
+  ['独呈查册','另查疏漏，凭真据争取举荐。查偏了易伤手足之情，外家也可能受疑。'],
+  ['调停分歧','请兄弟相助。可缓解旧怨，远离争储，仍能留下政绩。']
+]
+function joinWork(h,d,i,actor,n){
+  const s=d.succession,k=d.children[i],p=d.people[actor],c=s.council
+  p.energy-=6;p.at=-1
+  s.advice[actor]=d.turn
+  c.orders[i]=n
+  const others=i===s.crown?brother(d,i):s.crown
+  let words
+  if(n===5){
+    const a=pair(i,others),old=bond(d,i,others)
+    s.ties[a]=bound(old+16,-80,80)
+    k.mood=bound(k.mood+6,0,100)
+    words=old<0?'旧信拿了出来，两个人总算把那年的事说清。':'散席前，他和'+namedChild(d,d.children[others])+'已经约好分头走一趟。'
+  }else if(n===4){
+    words='他另借了一册存底。「若真有错，我须亲自指出。若有人借故发难，孩儿也不会落井下石。」'
+  }else{
+    words='「母妃放心，桩桩都记在这里。」他把要紧的几处圈给你看。'
+  }
+  const line=namedChild(d,k)+' · '+crownWork(d).title+' · '+service[n-3][0]+'\n'+words+'再过 '+(c.start+36-d.turn)+' 旬听回音。'
+  if(actor===h.me)record(d,line,5)
+  return line
+}
+function reviewReign(h,d,sons){
+  const s=d.succession,c=s.council,chief=s.crown,now=d.children[chief]
+  if(d.turn<c.start+36)return
+  s.last=d.turn
+  const [title,skill,,good,bad]=mandates[c.topic]
+  const aid={}
+  let support=0,checks=0
+  for(const i of sons){
+    const k=d.children[i],order=c.orders[i]
+    const capacity=(k.stats[skill]*2+k.stats[5]+k.stats[2])/4
+    const chance=bound(.14+capacity/1750+k.mood/730,.2,.9)
+    const delivered=lot(k,d.turn,116)<chance
+    // Routine merit fades so a competent younger sibling can enter the field.
+    const old=s.merit[i]||0
+    gain(s,i,-Math.trunc(old/3)+(delivered?2:-1))
+    const past=inheritedTrust(d,k,now)
+    if(i!==chief&&order!==5){
+      if(past<=-8&&bond(d,i,chief)<0&&drive(k))aid[i]=2
+      if(past>=8&&bond(d,i,chief)>0)support+=.2
+    }
+    if(order===3){
+      gain(s,i,delivered?4:-2)
+      support+=delivered?1:-.3
+    }else if(order===4){
+      if(delivered){
+        checks++
+        gain(s,i,5)
+        aid[i]=(aid[i]||0)+6
+      }else{
+        const b=bond(d,i,chief)
+        s.ties[pair(i,chief)]=bound(b-12,-80,80)
+        gain(s,i,-4)
+        familyEcho(d,k.mother,-1,5,'皇子查册有误，言官追问外家。')
+      }
+    }else if(order===5){
+      gain(s,i,2)
+      support+=.5
+    }
+    if(order&&kin(k,h.me)){
+      const result=order===3?(delivered?'交下去的差事按期办妥。':'未能赶在限期内交差。'):
+        order===4?(delivered?'核出的缺漏得到御史佐证。':'误读旧档，御史竟追问到了外家。'):'兄弟各让一步，旧怨稍解。'
+      const text=title+' · '+result
+      record(d,namedChild(d,k)+' · '+text,5)
+      k.notes.unshift({turn:d.turn,kept:false,text})
+      let daily=0
+      k.notes=k.notes.filter(e=>e.kept||++daily<=16)
+    }
+  }
+  const chance=bound(.17+now.stats[skill]/1800+now.mood/1000+
+    (s.merit[chief]||0)/130+bound(support*.054,0,.12)-Math.min(.14,checks*.055),.18,.88)
+  const success=lot(now,d.turn,229)<chance
+  gain(s,chief,success?3:-6)
+  favor(now,success?9:-18)
+  const field=sons.filter(i=>drive(d.children[i])||i===chief)
+  s.voices=endorsements(h,d,field)
+  const score=i=>standing(h,d,i,aid)+d.children[i].stats[skill]/120
+  const rivals=field.filter(i=>i!==chief).map(i=>({i,score:score(i)})).sort((a,b)=>b.score-a.score)
+  const first=rivals[0],lead=first?first.score-score(chief):-Infinity
+  const risk=d.turn-s.appointed>=72&&(success?lead>26:lead>2||lead>-10&&checks>0)
+  const prefix='东宫 · '+title+'。'+(success?good:bad)
+  if(risk&&c.warning===first.i&&!success&&d.turn-s.appointed>=108){
+    const newChief=first.i
+    const line='再议东宫。'+namedChild(d,now)+'交还金册，退居旧邸。'+namedChild(d,d.children[newChief])+'接掌监国事务。'
+    for(const j of new Set([now.mother,now.guardian])){
+      if(!alive(d,j))continue
+      prestige(d,j,-7,'东宫易主')
+      publicDeed(d,j,line)
+    }
+    familyEcho(d,now.mother,-5,6,'东宫易主，旧日宾客纷纷辞去。')
+    publish(d,prefix+line)
+    s.leader=newChief;s.streak=1
+    appoint(h,d,newChief)
+    return
+  }
+  const wasWarned=c.warning>=0
+  // Avoid repeating an assignment until all subjects in this cycle were heard.
+  const step=[1,3,7,9][Math.floor(lot(now,s.appointed,515)*4)]
+  s.council={start:d.turn,topic:(c.topic+step)%mandates.length,orders:{},warning:risk?first.i:-1}
+  const line=risk?'有臣子推举'+namedChild(d,d.children[first.i])+'。两宫令东宫再理一事，来年复议。':
+    wasWarned?'复议已罢，太子留任。':first&&lead>0?'陛下亦命'+namedChild(d,d.children[first.i])+'入殿述职。':''
+  publish(d,prefix+line,risk&&(!wasWarned||c.warning!==first.i))
+}
+
 export function successionMorning(h,d){
   const s=d.succession
-  if(s.crown>=0||(d.turn+6)%9||s.last===d.turn)return
+  if((d.turn+6)%9||s.last===d.turn)return
+  if(s.crown>=0){
+    s.council??=charter(d,s.crown,Math.max(s.appointed,d.turn-9))
+    if(d.turn>=s.council.start+36)reviewReign(h,d,ids(d))
+    return
+  }
   // An NPC can have finished this morning's rite while a player is still
   // choosing the same appointment. Defer the review for both households.
   if(d.children.some(k=>k.boy&&d.turn-k.born===648))return
@@ -273,8 +444,8 @@ export function successionMorning(h,d){
   const i=ranking[0].i,k=d.children[i]
   s.streak=s.leader===i?s.streak+1:1
   s.leader=i
-  const official=s.voices.find(v=>v.i===i)
-  const speaker=official&&d.court.clans[official.clan].name
+  const voice=s.voices.find(v=>v.i===i)
+  const speaker=voice&&official(d.court.clans[voice.clan])
   const remark=(speaker?[
     speaker+'在折子里提到，'+namedChild(d,k)+'遇事肯听属官把话说完。',
     speaker+'请陛下查阅'+namedChild(d,k)+'任上的旧案，亲自考校。',
@@ -289,8 +460,11 @@ export function successionMorning(h,d){
   publish(d,line)
   // One prince alone has a longer probation. A younger brother nearing
   // adulthood gets time for his own rite before a solitary appointment.
-  const near=d.children.some(x=>x.boy&&!x.destiny&&d.turn-x.born>=16*36)
-  const enough=field.length>1?s.rounds>=4:s.rounds>=8&&(!near||s.rounds>=12)
+  const younger=d.children.filter(x=>x.boy&&!x.destiny)
+  const near=younger.filter(x=>d.turn-x.born>=14*36)
+  const minimum=field.length>1?4:8
+  const enough=s.rounds>=minimum&&(!younger.length||s.rounds>=Math.min(18,
+    Math.max(minimum,8+Math.min(5,younger.length)*2,near.length?16:0)))
   if(enough&&(s.streak>=2||s.rounds>=8))appoint(h,d,i)
 }
 
@@ -305,11 +479,26 @@ export function restoreSuccession(h,d,raw){
   if(!dict(s)||!int(s.last,-1,d.turn)||s.last>=0&&(s.last+6)%9||
     !int(s.rounds,0,Math.floor(d.turn/9)+1)||!int(s.streak,0,s.rounds)||!valid(s.leader)||!valid(s.crown)||
     (s.leader===-1)!==(s.rounds===0)||(s.streak===0)!==(s.rounds===0)||
-    (s.crown===-1?s.appointed!==-1:s.appointed!==s.last||s.crown!==s.leader||s.rounds<4)||
+    (s.crown===-1?s.appointed!==-1:!int(s.appointed,0,s.last)||(s.appointed+6)%9||!prince(s.crown,s.appointed)||s.crown!==s.leader||s.rounds<4)||
     !Array.isArray(s.advice)||s.advice.length!==h.rows.length||s.advice.some(t=>!int(t,-1,d.turn))||
     !dict(s.merit)||!dict(s.ties)||!Array.isArray(s.voices)||s.voices.length>5||!Array.isArray(s.news)||s.news.length>12)bad()
   const out={last:s.last,rounds:s.rounds,streak:s.streak,leader:s.leader,crown:s.crown,appointed:s.appointed,
-    advice:s.advice.slice(),merit:{},ties:{},voices:[],news:[]}
+    council:null,advice:s.advice.slice(),merit:{},ties:{},voices:[],news:[]}
+  if(s.council!=null){
+    const {start,topic,warning,orders}=s.council
+    if(s.crown<0||!int(start,s.appointed,s.last)||(start+6)%9||!int(topic,0,mandates.length-1)||
+      !valid(warning)||warning===s.crown||!dict(orders))bad()
+    out.council={start,topic,warning,orders:{}}
+    for(const [key,n] of Object.entries(orders)){
+      if(String(+key)!==key||!prince(+key)||!int(n,3,5)||n===4&&+key===s.crown)bad()
+      out.council.orders[key]=n
+    }
+  }else if(s.crown>=0){
+    // Existing campaigns start from today's audience, without invented past verdicts.
+    const start=Math.max(s.last,d.turn-(d.turn+6)%9)
+    out.last=start
+    out.council=charter(d,s.crown,start)
+  }
   for(const [key,n] of Object.entries(s.merit)){
     if(String(+key)!==key||!prince(+key)||!int(n,-14,20))bad()
     out.merit[key]=n

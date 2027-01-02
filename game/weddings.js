@@ -1,6 +1,6 @@
-import {title,namedChild} from './lineage.js?v=1700'
-import {personDay,ageAt} from './kin.js?v=1700'
-import {record,publicDeed} from './records.js?v=1700'
+import {title,namedChild} from './lineage.js?v=1800'
+import {personDay,ageAt} from './kin.js?v=1800'
+import {record,publicDeed,familyEcho} from './records.js?v=1800'
 
 const year=36,adult=18*year
 const eligible=(d,k)=>!!k?.destiny&&d.turn-k.born>=adult
@@ -114,17 +114,102 @@ export function visitBlock(h,d,k){
   const w=d.weddings[d.children.indexOf(k)]
   return block(h,d,k)||(!w?'尚未成婚。':w.lastVisit>=0&&season(w.lastVisit)===season(d.turn)?'本季已经团聚过了。':'')
 }
-export function familyVisit(h,d,k){
+// A married daughter has as much agency as a son. Each family decides a
+// household matter over dinner, then sends the actual outcome one month later.
+const plans=[
+  ['梅雨压塌了旧学堂，西厢倒还有两间空屋。','修屋延师','腾出西厢','学生把第一本新订的书送给了先生。','夜里还要挪桌子，夫妻俩索性把自己的书房也让了出来。','木价陡涨，开课只得推到来年。'],
+  ['退下来的旧医官想开义诊，只差个存药的地方。','置办药柜','亲自理方','义诊才开半月，已有十几户来还空药罐。','两个人轮流誊清方子，忙到天亮才想起没吃晚饭。','几味药受了潮，医官闭门重筛了一遍。'],
+  ['府里寻出一本旧谱，谱上还夹着张褪色的戏单。','寻访老乐师','留在家中补谱','乐师听着头三句就红了眼，替他们续完了最后一折。','两人在窗下对了一夜拍子，第二日一同落下手印。','缺的一页终究没有找回来，旧戏暂时唱不成了。'],
+  ['旧驿道断了桥，附近几户人家要绕行十几里。','合资修桥','先借出小船','桥上钉好最后一块木板时，正赶上孩子们放学。','府里的船夫排起班来，每日天未亮就出门接人。','春水冲走了木料，来往只好再绕些日子。'],
+  ['乡中有人捧来一卷旧县志，请他们替亡故的摆渡人补一笔。','请人访旧','分头记口述','刻本问世，第一页便是几个从不识字的船工。','两份口述对不上，他们把两个说法都留下了。','作证的老人搬走了，县志里暂留了一行白。'],
+  ['院里有株老梨树，枝干碰着了邻家的瓦。','请花匠移植','和邻家商议','老树挪到了巷口，来年整条街都有梨吃。','两家分了果子，也分摊了补瓦的钱。','新移的枝条没有挺过霜冻，只好从树根重新养起。'],
+  ['雪封关道，行脚的商人住满了驿馆。','添置被褥','开放客院','商队开春捎来一匹素绢，信上列了二十几个人的名字。','府里一连几日支着热汤锅，最后一队也平安出了关。','被褥滞在驿路，等运到时积雪已经化了。'],
+  ['邻家有位瞎眼的说书人，想把一辈子的故事传下去。','收徒传艺','请来府里讲古','小徒弟学会了第一段，师父在台下听得直点头。','两个人同记一卷书，连咳嗽停顿的地方也记了。','听书的人渐少，只留下几页零散的抄本。']
+]
+function album(h,d,k,w){
+  const n=w.children.find(x=>d.turn-x.born>=6*year)
+  const lead=n?n.name+'趴在你膝上，替长辈说起了近来最挂心的事。':'席间谈起一件家事。'
+  const id=(draw(k,524,plans.length)+Math.floor((d.turn-w.turn)/year))%plans.length
+  return {id,lead,topic:plans[id]}
+}
+function workBlock(d,w,actor,n){
+  if(!int(n,1,2))return '请重新选。'
+  if(d.turn-w.turn<year)return '成婚满一年后，再与孩子共商家事。'
+  if(w.project&&d.turn-w.project.turn<year)return '这一年的家事已有人操持。'
+  if(n===1&&d.people[actor].silver<24)return '置办费用需银 24 两。'
+  return ''
+}
+export function matters(h,d,k){
+  const w=d.weddings[d.children.indexOf(k)]
+  if(!w||!family(h,k)||d.turn-w.turn<year)return null
+  const p=w.project
+  if(p&&d.turn-p.turn<year)return {text:p.done?'上回家事 · '+plans[p.id][p.n]+'。'+plans[p.id][p.done===1?2+p.n:5]:
+    '已商定「'+plans[p.id][p.n]+'」，再过 '+(3+p.turn-d.turn)+' 旬听回信。',options:[]}
+  const {lead,topic}=album(h,d,k,w)
+  return {text:lead+topic[0],options:[1,2].map(n=>({n,label:topic[n],
+    hint:n===1?'自付 24 两 · 事成可替家中扬名':'留给孩子做主 · 更看重彼此和睦',
+    block:visitBlock(h,d,k)||workBlock(d,w,h.me,n)}))}
+}
+function sponsor(h,d,k,w,actor,n){
+  const reason=workBlock(d,w,actor,n)
+  if(reason)refuse(reason)
+  const a=album(h,d,k,w)
+  if(n===1)d.people[actor].silver-=24
+  w.lastVisit=d.turn
+  w.project={turn:d.turn,id:a.id,n,actor,done:0}
+  const text='家宴 · '+a.topic[0]+'一家人商量好「'+a.topic[n]+'」。'+(n===1?'用银 24 两。':'')+'三旬后有回音。'
+  letter(h,d,k,text)
+  return text
+}
+function outcome(h,d,k,w,p){
+  const chance=p.n===1?50+w.harmony/5+(k.stats[5]??500)/40:26+w.harmony*.48+k.bonds[p.actor]*.27
+  p.done=draw(k,p.turn+530,100)<chance?1:2
+  const good=p.done===1
+  const text=plans[p.id][good?2+p.n:5]
+  w.harmony=limit(w.harmony+(good?p.n===2?7:2:-3))
+  k.bonds[p.actor]=limit(k.bonds[p.actor]+(good?p.n===2?6:2:-2))
+  k.mood=limit(k.mood+(good?5:-3))
+  if(good&&p.n===1){
+    familyEcho(d,p.actor,4,1,'儿女在外行善，乡里来信致谢。')
+    publicDeed(d,p.actor,'家门来信 · '+namedChild(d,k)+'一家'+plans[p.id][1]+'。'+text)
+  }
+  if(k.boy&&d.succession&&p.n===1){
+    const i=d.children.indexOf(k),book=d.succession.merit
+    book[i]=Math.min(20,Math.max(-14,(book[i]||0)+(good?2:-1)))
+  }
+  const cause=good?p.n===1?'家中添了好名声。':'夫妻愈发和睦。':'两人都为此有些懊恼。'
+  letter(h,d,k,'家书 · '+plans[p.id][p.n]+'。'+text+cause)
+}
+export function npcFamily(h,d,r){
+  const i=r.i,p=d.people[i]
+  if(!d.ap||p.dead||p.banUntil>d.turn||d.turn%3||!d.weddings)return false
+  for(const key in d.weddings){
+    const w=d.weddings[key],k=d.children[key]
+    if(k.guardian!==i&&k.mother!==i||family(h,k)||w.lastVisit>=0&&season(w.lastVisit)===season(d.turn))continue
+    if(draw(k,820+d.turn+i,100)>=4)continue
+    const n=r.nature!==3&&p.silver>80&&draw(k,831+d.turn,2)?1:2
+    if(workBlock(d,w,i,n))continue
+    sponsor(h,d,k,w,i,n)
+    p.at=-1
+    return true
+  }
+  return false
+}
+
+export function familyVisit(h,d,k,n=0){
   const reason=visitBlock(h,d,k)
   if(reason)refuse(reason)
   const w=d.weddings[d.children.indexOf(k)],baby=w.children.at(-1)
+  if(n!==0)return sponsor(h,d,k,w,h.me,n)
   const name=candidates(h,d,k)[w.choice].name
   let text
   if(baby){
     const age=d.turn-baby.born
     text=age<year?'你刚抱过'+baby.name+'，襁褓里便伸出一只小手，紧紧攥住你的指头。':
       age<6*year?baby.name+'踮脚往你碗里添了一块酥糖，低声道「这一块留着，回去再吃。」':
-      baby.name+'带来一幅家宴图。画上你的座位还空着，等你亲手添一笔。'
+      age<12*year?baby.name+'带来一幅家宴图。画上你的座位还空着，等你亲手添一笔。':
+      age<18*year?baby.name+'第一次独自进宫，隔着门就喊道：「给您留的书，我一页也没让人动过。」':
+      baby.name+'亲手替你把椅子挪近窗前。「小时候这把椅子有我一人高，如今倒嫌矮了。」'
   }else text=w.harmony<55?'两个人入席时各坐一头。你说起旧事，散席时他们已在商量下次同来。':
     [name+'带来一碟亲手做的点心。孩子叮嘱你尝最小的那个，说那只包得最甜。',
       '你才讲到孩子幼时的一桩糗事，'+name+'就忍不住笑弯了腰。孩子忙给你添茶，想岔开话头。'][draw(k,d.turn+60,2)]
@@ -144,10 +229,34 @@ const letters=[
   '府里试做宫中旧日的桂花糕，连做三回也不像，托人来求一张方子。'
 ]
 const babyNames='松柏桃杏枣禾栗棠竹桐柳梨菱莲梅桂'.split('')
-function newborn(k,w,born){
+function oldBaby(k,w,born){
   const n=w.children.length
   const name='小'+babyNames[(draw(k,80,16)+n*7)%16]+'儿'
   return {name,boy:!!draw(k,81+n,2),born}
+}
+// Independent reservations, two per family. Old three-character nicknames
+// remain exactly as they appeared in the original letters and birthday book.
+const heads='春夏秋冬清云锦小新月乐怀朝知松玉南初安宜长思明念晨夕素青兰阿昕晓'
+const ends='宁安禾枝书晴果年云舒溪满竹欢秋芽远舟荷音玉棠晴月晴明生棉星然平意'
+const choices=[...new Set(ends)]
+function newborn(h,k,w,born,key){
+  const old=oldBaby(k,w,born),id=key*2+w.children.length
+  const size=heads.length*choices.length
+  const code=(id*317+h.seed)%size
+  const name=heads[code%heads.length]+choices[Math.floor(code/heads.length)]+(id>=size?'儿'.repeat(Math.floor(id/size)):'')
+  return {...old,name}
+}
+function milestones(h,d,k,w){
+  for(const b of w.children){
+    const age=(d.turn-b.born)/year
+    if(![6,12,18,26].includes(age))continue
+    const hobby=['刻章','抄书','调琴','习射','画花鸟','辨药'][draw(k,b.born,6)]
+    const text=age===6?'入学了。第一次捧笔，写的就是自己的名字。':
+      age===12?'迷上了'+hobby+'，捎来一封央求添置用具的信。':
+      age===18?'行了成人礼，挑了一件'+hobby+'的旧物放进行装。':
+      '收了个小徒弟，从前学的'+hobby+'如今也教给了别人。'
+    letter(h,d,k,'家书 · '+b.name+text)
+  }
 }
 export function weddingMorning(h,d){
   d.children.forEach((k,i)=>{
@@ -161,8 +270,10 @@ export function weddingMorning(h,d){
       arrange(h,d,k,list,ownChoice(d,k,list),by)
       return
     }
+    if(w.project&&!w.project.done&&d.turn>=w.project.turn+3)outcome(h,d,k,w,w.project)
+    if(family(h,k))milestones(h,d,k,w)
     const elapsed=d.turn-w.turn
-    if(elapsed===3||elapsed>0&&elapsed%year===0&&elapsed<=year*12){
+    if(elapsed===3||elapsed>0&&elapsed%year===0&&(elapsed<=year*12||elapsed%(3*year)===0)){
       const y=Math.floor(elapsed/year)
       const quarrel=draw(k,100+y,100)<(100-w.harmony)/2
       w.harmony=limit(w.harmony+(quarrel?-4:3))
@@ -174,7 +285,7 @@ export function weddingMorning(h,d){
     if(elapsed<27||(elapsed-27)%year||w.children.length>=2||d.turn-(w.children.at(-1)?.born??-100)<54)return
     const age=k.boy?candidates(h,d,k)[w.choice].age:Math.floor((d.turn-k.born)/year)
     if(age>45||draw(k,200+elapsed,100)>=Math.round(9+w.harmony*.32+k.stats[0]/100))return
-    const baby=newborn(k,w,d.turn)
+    const baby=newborn(h,k,w,d.turn,i)
     w.children.push(baby)
     const news='府中添了'+(baby.boy?'一子':'一女')+'，乳名「'+baby.name+'」。'
     if(family(h,k))letter(h,d,k,news,true)
@@ -195,10 +306,18 @@ export function restoreWeddings(h,d,raw){
     if(!int(turn,k.born+adult,d.turn)||!int(choice,0,2)||!int(harmony,0,100)||
       lastVisit!==-1&&!int(lastVisit,turn,d.turn)||!Array.isArray(children)||children.length>2)bad()
     const w=d.weddings[key]={branch:int(row.branch,-1,5)?row.branch:-1,turn,choice,harmony,lastVisit,children:[]}
+    if(row.project!=null){
+      const {turn:started,id,n,actor,done}=row.project
+      if(!int(started,turn+year,d.turn)||started>lastVisit||!int(id,0,plans.length-1)||!int(n,1,2)||
+        !int(actor,0,d.people.length-1)||k.mother!==actor&&k.guardian!==actor||
+        (started+3>d.turn?done!==0:!int(done,1,2)))bad()
+      w.project={turn:started,id,n,actor,done}
+    }
     for(const child of children){
       if(!child||!int(child.born,turn+27,d.turn)||(child.born-turn-27)%year||
         w.children.length&&child.born-w.children[0].born<54)bad()
-      const expected=newborn(k,w,child.born)
+      const original=oldBaby(k,w,child.born)
+      const expected=original.name===child.name?original:newborn(h,k,w,child.born,+key)
       if(child.name!==expected.name||child.boy!==expected.boy)bad()
       w.children.push(expected)
     }

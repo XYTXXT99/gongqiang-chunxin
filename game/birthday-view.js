@@ -1,11 +1,12 @@
-import {title} from './lineage.js?v=1700'
-import {maidDay,parentDay} from './kin.js?v=1700'
-import {duties} from './retinue.js?v=1700'
-import {serviceList} from './service.js?v=1700'
-import {candidates} from './weddings.js?v=1700'
-import {birthdayCards,birthdayList,birthdayLabel} from './birthday.js?v=1700'
-import {calendar} from './life.js?v=1700'
-import {highlight} from './journal.js?v=1700'
+import {namedChild} from './lineage.js?v=1800'
+import {title} from './lineage.js?v=1800'
+import {maidDay,parentDay} from './kin.js?v=1800'
+import {duties} from './retinue.js?v=1800'
+import {serviceList} from './service.js?v=1800'
+import {candidates} from './weddings.js?v=1800'
+import {birthdayCards,birthdayList,birthdayLabel} from './birthday.js?v=1800'
+import {calendar} from './life.js?v=1800'
+import {highlight} from './journal.js?v=1800'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const button=(action,n,body,attrs='')=>'<button data-do="birthday'+action+'" data-v="'+esc(n)+'" '+attrs+'>'+body+'</button>'
@@ -72,7 +73,7 @@ function householdDates(h,d){
     if(k.mother!==h.me&&k.guardian!==h.me)continue
     const mate=candidates(h,d,k)[w.choice]
     add(k.boy?'儿媳':'女婿',mate.name,mate.day)
-    for(const b of w.children)add((k.boy?'孙':'外孙')+(b.boy?'儿':'女'),b.name,(b.born+6)%36)
+    for(const b of w.children)add((k.boy?'孙':'外孙')+(b.boy?'儿':'女'),b.name+'（'+namedChild(d,k)+'家）',(b.born+6)%36)
   }
   home.crew.forEach((m,i)=>add(duties[i],m.name,maidDay(h,m)))
   for(const p of serviceList(h,d,h.me))add(p.role,p.name,p.day)

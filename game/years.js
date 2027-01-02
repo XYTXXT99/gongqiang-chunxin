@@ -1,9 +1,12 @@
-import {prestige} from './rank.js?v=1700'
-import {relation} from './kin.js?v=1700'
-import {record,publicDeed,familyEcho} from './records.js?v=1700'
+import {faithOf} from './promises.js?v=1800'
+import {lifeMorning,readLife,newLife} from './lives.js?v=1800'
+import {otherLetters,laterLetters,replies} from './late-letters.js?v=1800'
+export {lifeRetrospect} from './lives.js?v=1800'
+import {prestige} from './rank.js?v=1800'
+import {relation} from './kin.js?v=1800'
+import {record,publicDeed,familyEcho} from './records.js?v=1800'
 
-// Five years per chapter. Each court reads five of the six letters, in its own
-// order. Later entrants enter the era they actually arrived in.
+// The original chapter ids (0–35) must not change on restoring a sealed letter.
 const letters=[
  [
   ['陌生的乡音','夜里想家，能借你一处小灶，照乡里的法子做碗汤么？','腾出小灶','抄下食单','煮了两碗汤，偏说自己只想尝一口。','寄回来的食单上，添了几笔你家乡的做法。'],
@@ -51,23 +54,58 @@ const letters=[
 ]
 
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
-const turnOf=(h,year)=>year*36+3+((h.seed>>>year%24)+year*7)%15
-function number(h,year){
-  const chapter=Math.floor(year/5),start=(h.seed>>>chapter%23)%6
-  return Math.min(5,chapter)*6+(start+year%5*((h.seed>>>chapter%31)&1?1:5))%6
+const turnOf=(h,year,r)=>r.i===h.me?year*36+3+((h.seed>>>year%24)+year*7)%15:
+  year*36+1+((h.seed>>>r.index%19)+r.index*11+year*7)%23
+const plots=[...letters.flat(),...otherLetters,...laterLetters]
+const all=plots.concat(replies.map(e=>e[2]))
+const thread=n=>all[n]
+const learned=(past,i)=>past.debts.find(a=>a[0]===i)
+function subject(h,d,r,j){
+  const m=d.people[r.i].past,age=Math.floor((d.turn-r.joined)/36)
+  const era=Math.min(5,Math.floor(age/5)),year=Math.floor(d.turn/36)
+  const taken=new Set(d.people.filter(p=>p.past.year===year).map(p=>p.past.read.at(-1)))
+  const old=learned(d.people[j].past,r.i)
+  const sequel=old&&d.turn-old[4]>=36?replies.findIndex(a=>a[0]===old[2]&&a[1]===old[3]):-1
+  if(sequel>=0&&!m.read.includes(plots.length+sequel)&&!taken.has(plots.length+sequel))return plots.length+sequel
+  // Reserve the later themes for residents with a shared history. Use the
+  // recipient's own tenure. A newcomer in year 38 still has her first day.
+  const candidates=[]
+  for(let id=0;id<plots.length;id++){
+    const chapter=id<36?Math.floor(id/6):-1
+    if(chapter>era||id>=36+otherLetters.length&&age<30)continue
+    const offset=m.read.indexOf(id)
+    const weight=chapter===era&&age<30?12:chapter===-1&&id>=36+otherLetters.length?14:chapter===-1?5:1
+    const score=(offset>=0?-1000-offset*2:0)-(taken.has(id)?200:0)+weight+Math.random()*10
+    candidates.push({id,score})
+  }
+  const id=candidates.sort((a,b)=>b.score-a.score)[0].id
+  if(taken.has(id)){
+    // Large fresh cohorts can exhaust all 22 current themes. Draw another
+    // situation that doesn't require years together rather than duplicate it.
+    const spare=[6,7,8,9,10,11,13,15,17,20,21,23,26,29].find(n=>!taken.has(n)&&!m.read.includes(n))
+    if(spare!=null)return spare
+  }
+  return id
 }
-const thread=n=>letters[Math.floor(n/6)][n%6]
-export function blankPast(){return {letter:null,friend:-1,faith:0,year:-1}}
+export function blankPast(){return {letter:null,friend:-1,faith:0,year:-1,read:[],debts:[],...newLife()}}
 export function restorePast(p,i,n,t){
   if(p==null)return blankPast()
-  const {friend,faith,letter,year}=p
+  const {friend,faith,letter,year,read=[],debts=[]}=p
   const integer=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b
   const person=v=>integer(v,0,n-1)&&v!==i
-  if(friend!==-1&&!person(friend)||!integer(faith,-12,24)||!integer(year,-1,Math.floor(t/36)))bad()
-  if(!letter)return {friend,faith,year,letter:null}
+  if((friend!==-1&&!person(friend))||!integer(faith,-12,24)||!integer(year,-1,Math.floor(t/36)))bad()
+  if(!Array.isArray(read)||read.length>all.length||!read.every(id=>integer(id,0,all.length-1))||new Set(read).size!==read.length)bad()
+  if(!Array.isArray(debts)||debts.length>=n||debts.some(a=>!Array.isArray(a)||a.length!==5||!person(a[0])||
+    !integer(a[1],-12,24)||!integer(a[2],-1,all.length-1)||!integer(a[3],-1,1)||!integer(a[4],0,t))||
+    new Set(debts.map(a=>a[0])).size!==debts.length)bad()
+  const m={letter:null,friend,faith,year,read:read.slice(),debts:debts.map(a=>a.slice()),...readLife(p,i,n,t,bad)}
+  if(friend>=0&&!learned(m,friend))m.debts.unshift([friend,faith,-1,-1,0])
+  if(m.debts.length&&(m.debts[0][0]!==friend||m.debts[0][1]!==faith))bad()
+  if(!letter)return m
   const {peer,id,choice,due}=letter
-  if(!person(peer)||!integer(id,0,35)||!integer(choice,-1,1)||!integer(due,t+1,t+9))bad()
-  return {friend,faith,year,letter:{peer,id,choice,due}}
+  if(!person(peer)||!integer(id,0,all.length-1)||!integer(choice,-1,1)||!integer(due,t+1,t+9))bad()
+  m.letter={peer,id,choice,due}
+  return m
 }
 function bad(){throw Error('故人来笺记录有误。')}
 function tie(d,i,j,n){
@@ -102,13 +140,16 @@ function resolve(h,d,i,l){
   p.past.letter=null
   if(l.choice<0||peer.dead)return
   const item=thread(l.id),close=d.links[i][j],shelter=l.choice===0
-  // Trust belongs to one person. A sister may remember my kindness long after
-  // the visible relationship has cooled, even if I made a different friend.
+  // Promise history belongs to a pair. A later kindness to someone else
+  // does not erase the earlier one, even if the two no longer get along.
   const broken=close< -10||p.banUntil>d.turn||peer.banUntil>d.turn
   const trust=peer.past
   if(!broken){
-    trust.faith=clamp((trust.friend===i?trust.faith:0)+(shelter?9:4),0,24)
+    trust.faith=clamp(faithOf(trust,i)+(shelter?9:4),0,24)
     trust.friend=i
+    trust.debts=trust.debts.filter(a=>a[0]!==i)
+    trust.debts.unshift([i,trust.faith,l.id,l.choice,d.turn])
+    p.past.kept++
   }
   const favor=broken?-2:shelter?6:2
   tie(d,i,j,favor)
@@ -131,13 +172,17 @@ function penPal(h,d,i){
     if(i===j||q.dead||q.banUntil>d.turn||d.links[i][j]<-6)continue
     // Never volunteer the player to write a request or agree on her behalf.
     if(j===h.me)continue
-    const w=(relation(d,i,j)?12:0)+Math.min(24,d.links[i][j]/2)+Math.random()*45
+    const past=learned(q.past,i)
+    const returnVisit=past&&d.turn-past[4]>=36&&replies.some(([id,choice])=>id===past[2]&&choice===past[3])
+    const wish=q.past.aim?.peer===i
+    const w=(relation(d,i,j)?12:0)+Math.min(24,d.links[i][j]/2)+Math.random()*45+
+      (returnVisit?26:0)+(wish?12:0)+Math.min(8,faithOf(q.past,i))
     if(w>best){id=j;best=w}
   }
   return id
 }
 export function yearMorning(h,d){
-  const year=Math.floor(d.turn/36),open=d.turn===turnOf(h,year)
+  const year=Math.floor(d.turn/36)
   if(d.echo&&d.turn-d.echo.turn>1)delete d.echo
   for(const r of h.rows){
     const i=r.i,p=d.people[i],m=p.past
@@ -146,13 +191,17 @@ export function yearMorning(h,d){
       if(d.people[m.letter.peer].dead)m.letter=null
       else if(m.letter.due<=d.turn)resolve(h,d,i,m.letter)
     }
-    if(!open||m.letter||m.year===year||p.banUntil>d.turn)continue
+    lifeMorning(h,d,r)
+    if(d.turn!==turnOf(h,year,r)||m.letter||m.year===year||p.banUntil>d.turn)continue
     m.year=year
     if(i!==h.me&&Math.random()>.46)continue
     const j=penPal(h,d,i)
     if(j<0)continue
     if(i===h.me)d.people[j].acquainted=true
-    m.letter={peer:j,id:number(h,year),choice:-1,due:d.turn+9}
+    const id=subject(h,d,r,j)
+    m.read=m.read.filter(a=>a!==id)
+    m.read.push(id)
+    m.letter={peer:j,id,choice:-1,due:d.turn+9}
     if(i===h.me)record(d,h.rows[j].name+'递来一封信。九旬内可在寝宫回信。',1)
     else answer(h,d,i,p.silver>=price(d,i)&&Math.random()<[.4,.48,.36,.74,.6][r.nature]?0:1)
   }
@@ -163,12 +212,23 @@ export function intention(h,d,r){
   const p=d.people[r.i],m=p.past
   if(p.alertAt>=0&&d.turn-p.alertAt<6)return 'guard'
   if(p.serviceBook.notice>=0&&d.turn-p.serviceBook.notice<9)return 'office'
-  if(m.friend>=0&&m.faith>0&&!d.people[m.friend].dead&&
-      (d.people[m.friend].honor<0||d.people[m.friend].alertAt>=0&&d.turn-d.people[m.friend].alertAt<6))return 'friend'
+  if(m.debts.some(([j,f])=>f>0&&!d.people[j].dead&&
+      (d.people[j].honor<0||d.people[j].alertAt>=0&&d.turn-d.people[j].alertAt<6)))return 'friend'
+  if(m.aim&&((d.turn+r.index)%4)!==0)return m.aim.kind
   const season=Math.floor((d.turn-r.joined)/9)
   const roll=((h.seed>>>r.index%18)+r.index*7+season*13)%23
   if(roll<4&&d.children.some(k=>k.guardian===r.i&&!k.destiny))return 'child'
   if(roll<9&&d.court.clans[r.i].heat>55)return 'family'
   if(roll<10&&p.lastVisit<d.turn-9)return 'favor'
   return ['office','friend','favor','friend','office'][(roll+r.nature)%5]
+}
+
+// Only a letter this player actually exchanged can be recalled verbatim.
+export function sharedLetter(h,d,i){
+  const peer=d.people[i]
+  if(!peer?.acquainted||peer.dead||d.links[i][h.me]<10)return ''
+  const memory=peer.past?.debts?.find(([j,,id,n])=>j===h.me&&id>=0&&n>=0)
+  if(!memory)return ''
+  const [,,id,n,turn]=memory,item=thread(id),year=Math.floor((turn+6)/36)+1
+  return (year===1?'元':year)+'年 · 「'+item[0]+'」那回，你替她拿过主意。'+item[4+n]
 }

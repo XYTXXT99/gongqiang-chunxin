@@ -1,5 +1,5 @@
-import {cards} from './album-lines.js?v=1700'
-import {QUEEN} from './rank.js?v=1700'
+import {cards} from './album-lines.js?v=1800'
+import {QUEEN} from './rank.js?v=1800'
 export {cards}
 export const artURL=id=>'game/art/cg/'+String(id).padStart(3,'0')+'.webp'
 export const modes=['随剧情','仅初见','每次展示','只收藏']

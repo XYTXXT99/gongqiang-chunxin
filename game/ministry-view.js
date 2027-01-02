@@ -1,19 +1,20 @@
-import {namedChild} from './lineage.js?v=1700'
-import {family,towns} from './character.js?v=1700'
-import {clanLabel,postTitle} from './clans.js?v=1700'
-import {caseTitle,father,moveOptions} from './ministry.js?v=1700'
-import {COURT} from './lantern.js?v=1700'
-import {calendar} from './life.js?v=1700'
-import {atDesk} from './rank.js?v=1700'
-import {familyHead,relation,kinName,parentDay,ageAt} from './kin.js?v=1700'
-import {birthdayLabel} from './birthday.js?v=1700'
-import {ranks} from './selection.js?v=1700'
-import {candidates} from './weddings.js?v=1700'
+import {official} from './elders.js?v=1800'
+import {namedChild} from './lineage.js?v=1800'
+import {family,towns} from './character.js?v=1800'
+import {clanLabel,postTitle} from './clans.js?v=1800'
+import {caseTitle,father,moveOptions} from './ministry.js?v=1800'
+import {COURT} from './lantern.js?v=1800'
+import {calendar} from './life.js?v=1800'
+import {atDesk} from './rank.js?v=1800'
+import {familyHead,relation,kinName,parentDay,ageAt} from './kin.js?v=1800'
+import {birthdayLabel} from './birthday.js?v=1800'
+import {ranks} from './selection.js?v=1800'
+import {candidates} from './weddings.js?v=1800'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const btn=(action,label,i=0,cls='link',attr='')=>'<button data-do="'+action+'" data-v="'+i+'" class="'+cls+'" '+attr+'>'+label+'</button>'
 const date=t=>calendar(t).stamp
-const clanLink=(d,i)=>btn('courtClan',esc(d.court.clans[i].name)+' ›',i)
+const clanLink=(d,i)=>btn('courtClan',esc(official(d.court.clans[i]))+' ›',i)
 const daughters=(h,d,i)=>h.rows.filter(r=>familyHead(d,r.i)===familyHead(d,i))
 const lady=(h,d,i)=>daughters(h,d,i).map(r=>r.i===h.me?'自家':esc(r.rank+r.name)).join('、')
 const bio=(h,d,r)=>btn(r.i===h.me?'profile':'neighbor',esc(r.rank+r.name)+(d.people[r.i].dead?'（故）':'')+' ›',r.i===h.me?0:r.i)
@@ -53,21 +54,23 @@ function officials(h,d){
   const rows=c.clans.map((a,i)=>({a,i})).filter(x=>familyHead(d,x.i)===x.i)
     .sort((x,y)=>(x.a.rank||10)-(y.a.rank||10)||x.i-y.i)
   return '<div class="courtList">'+rows.map(({a,i})=>btn('courtClan',
-    '<b>'+esc(a.name)+'</b><span>'+esc(postTitle(a))+'</span><small>'+(lady(h,d,i)||'外臣')+'</small> ›',i,
+    '<b>'+esc(official(a))+'</b><span>'+esc(postTitle(a))+'</span><small>'+(lady(h,d,i)||'外臣')+'</small> ›',i,
     'clanRow'+(i===familyHead(d,h.me)?' own':'')+(c.docket?.i===i?' pending':''))).join('')+'</div>'
 }
 function householdPage(h,d,i){
   const a=d.court.clans[i],r=h.rows[i],head=familyHead(d,i)
   const related=d.court.news.filter(x=>x.i===head||x.peer===head)
   const person=daughters(h,d,i).map(row=>bio(h,d,row)).join('　')
-  const familyTitle=r?father(a):'姓名'
+  const familyTitle=r?father(a):a.successor?'旧任':'姓名'
   const day=parentDay(h,d,i,a.name),age=ageAt(a.age,day,d.turn,h.rows[head]?.joined)
   const [title,name]=a.mother.split(' ')
+  const heir=d.court.clans[head].successor
+  const current=heir?line('族中接任',esc(heir.name)+'　'+ageAt(heir.age,heir.day,d.turn,heir.since)+' 岁 · '+date(heir.since)+'起'):''
   const publicNote=a.echo?line('近况',esc(a.echo)):''
-  const voice=d.succession?.voices.find(v=>v.clan===head)
+  const voice=d.succession?.voices.find(v=>v.clan===head&&(!heir||heir.since<=d.succession.last))
   const signed=voice?line('荐疏',date(d.succession.last)+'，曾上疏举荐皇子'+esc(d.children[voice.i].name)+'。'):''
   return '<div class="courtColumns"><div>'+heading(esc(towns[a.town].name)+'　'+(r?'家世':'家眷'))+
-    line(familyTitle,esc(a.name)+'　'+age+' 岁')+line('生辰',birthdayLabel(day))+line('现职',esc(postTitle(a)))+
+    line(familyTitle,esc(a.name)+(heir?'　已交棒':'　'+age+' 岁'))+line('生辰',birthdayLabel(day))+current+line('现职',esc(postTitle(a)))+
     line(esc(title),esc(name))+line(r?'手足':'儿女',esc(a.siblings))+
     (r?line('宫中',person)+(family(r.p)===clanLabel(a)?line('出身',esc(clanLabel(a))):line('入宫',esc(family(r.p)))+line('如今',esc(clanLabel(a)))):'')+'</div>'+
     '<aside><p class="clanOrigin">'+esc(a.origin)+'</p>'+publicNote+signed+btn('courtPetition','斟酌干预',i,'btn main')+'</aside></div>'+
@@ -96,7 +99,9 @@ function kinBook(h,d){
     const r=h.rows[i]
     ties.push(line(kinName[kind],r?bio(h,d,r):clanLink(d,i)+'　'+esc(postTitle(a))))
   }
-  const home=heading('本家与宫亲')+line(father(d.court.clans[h.me]),clanLink(d,h.me))+
+  const clan=d.court.clans[h.me]
+  const home=heading('本家与宫亲')+line(father(clan),btn('courtClan',esc(clan.name)+' ›',h.me))+
+    (clan.successor?line('现任',clanLink(d,h.me)):'')+
     (ties.length?ties.slice(0,4).join(''):'<p class="courtHint">尚无同宗或姻亲在册。</p>')+
     (ties.length>4?fold('其余亲眷 · '+(ties.length-4)+' 人',ties.slice(4).join('')):'')
   const next=(cycle,month)=>{
@@ -135,7 +140,7 @@ export function ministryView(h,d,page=0,i=h.me,from=''){
   const tabs=[['courtOpen','朝议'],['courtRoster','名册'],['courtClan','自家'],['courtFamily','家谱']].map(([act,label],k)=>
     btn(act,label,h.me,'tab'+(k===current?' current':''),'aria-pressed="'+(k===current)+'"')).join('')
   const content=[hearing,officials,householdPage,intervention,kinBook][page](h,d,i)
-  const title=page===3?'斟酌干预':page===2?d.court.clans[i].name+' · 家门':h.era+' · 前朝'
+  const title=page===3?'斟酌干预':page===2?official(d.court.clans[i])+' · 家门':h.era+' · 前朝'
   const body='<section class="folio wideFolio minBook"><nav class="chapters">'+tabs+'</nav><div class="leaf scroll">'+content+'</div></section>'
   const back=page===3?btn('courtClan','回看家门',i,'btn sub'):page===2&&from==='neighbor'&&h.rows[i]?btn('courtLady','回看小传',i,'btn sub'):
     page===2&&from==='profile'?btn('profile','个人',0,'btn sub'):page===2&&i!==h.me?btn('courtRoster','名册',0,'btn sub'):''

@@ -1,10 +1,11 @@
-import {COURT} from './lantern.js?v=1700'
-import {courtView} from './night-view.js?v=1700'
-import {places} from './outings.js?v=1700'
-import {household,sceneDate,region,HOME,CITY,LAKE,HILL,points,calls,giftPrice,activityCost} from './life.js?v=1700'
-import {greet,tiers,tier} from './exchanges.js?v=1700'
-import {portraitOf} from './palace.js?v=1700'
-import {highlight} from './journal.js?v=1700'
+import {canPlot} from './inquest.js?v=1800'
+import {COURT} from './lantern.js?v=1800'
+import {courtView} from './night-view.js?v=1800'
+import {places} from './outings.js?v=1800'
+import {household,sceneDate,region,HOME,CITY,LAKE,HILL,points,calls,giftPrice,activityCost} from './life.js?v=1800'
+import {greet,tiers,tier} from './exchanges.js?v=1800'
+import {portraitOf} from './palace.js?v=1800'
+import {highlight} from './journal.js?v=1800'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const b=(key,label,cls='link',n=0,extra='')=>`<button data-do="${key}" data-v="${n}" class="${cls}" ${extra}>${label}</button>`
@@ -110,7 +111,7 @@ function visit(c,h,t){
     words=`<p class="narration">${hint}</p><p class="spoken">「${greeting}」</p>`
     actions=`<div class="conversation">${calls.map((label,j)=>{
       if(j===4&&rel>=0)return ''
-      if(j===6&&d.schemeMonth.minor>=d.schemeMonth.minorCap)return b('talk','风声已紧','choice reproach',j,'disabled')
+      if(j===6&&!canPlot(d,h.me,'minor'))return b('talk','风声已紧','choice reproach',j,'disabled')
       const price=j===1?giftPrice(own):j===5?8:0
       return b('talk',label+(price?' · '+price+'两':''),'choice'+(j===6?' reproach':''),j,me.silver<price?'disabled':'')
     }).join('')}</div>${b('dismiss',invite?'送客':'告辞','link')}`

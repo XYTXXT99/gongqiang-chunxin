@@ -1,9 +1,10 @@
-import {standing,prestige,grant} from './rank.js?v=1700'
-import {fineOf,pregnancyChance} from './traits.js?v=1700'
-import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered,afterhours} from './lantern-lines.js?v=1700'
-import {tierOf,moveHeart} from './heart.js?v=1700'
-import {ageAt} from './kin.js?v=1700'
-import {birthdayOf} from './birthday.js?v=1700'
+import {canPlot,usePlot} from './inquest.js?v=1800'
+import {standing,prestige,grant} from './rank.js?v=1800'
+import {fineOf,pregnancyChance} from './traits.js?v=1800'
+import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered,afterhours} from './lantern-lines.js?v=1800'
+import {tierOf,moveHeart} from './heart.js?v=1800'
+import {ageAt} from './kin.js?v=1800'
+import {birthdayOf} from './birthday.js?v=1800'
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v))
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b
@@ -125,7 +126,7 @@ function choose(h,d){
   if(first>=0&&d.schemeMonth.minor<d.schemeMonth.minorCap){
     const candidates=h.rows.map((r,i)=>{
       const p=d.people[i]
-      if(i===first||weights[i]===0||condition(d,p).pregnant||p.energy<6)return 0
+      if(i===first||weights[i]===0||condition(d,p).pregnant||p.energy<6||!canPlot(d,i,'minor'))return 0
       const bond=d.links[first][i]
       if(bond>=30)return 0
       const will=[.54,1,.87,.42,1.18][r.nature]
@@ -255,7 +256,7 @@ function proceed(h,d,record){
   if(n.rival>=0){
     const win=intercepts(h,d,n)
     if(win)n.target=n.rival
-    d.schemeMonth.minor++
+    usePlot(d,n.rival,'minor')
     d.people[n.rival].energy-=6
     d.people[n.rival].plotAt=d.turn
     const bond=d.links[n.first][n.rival]
@@ -329,7 +330,7 @@ export function restoreNight(d,n,me){
   }else if(n.stage==='intercept'){
     const p=d.people[me],other=d.people[n.first],month=d.schemeMonth
     if(!other||n.first===me||n.target!==n.first||n.rival!==me||n.bond!==-1||
-      p.energy<6||month.minor>=month.minorCap||d.links[me][n.first]>=30||
+      p.energy<6||month.minor>=month.minorCap||!canPlot(d,me,'minor')||d.links[me][n.first]>=30||
       Object.keys(condition(d,p)).length||condition(d,other).postpartum||condition(d,other).recovering)fail()
   }else if(n.first<0||n.target<0||n.rival===n.first||
     (n.target!==n.first&&n.target!==n.rival)||(n.target===me)!==(n.stage!=='away'))fail()

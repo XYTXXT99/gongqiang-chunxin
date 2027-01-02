@@ -63,3 +63,20 @@ button.rankProgress{color:var(--accent);padding:.1em 0;min-height:2.5em;min-widt
   .rankBook{gap:.56em 1.4em}
   .rankBook .rankBalance{padding:.28em .72em}
 }
+.atHome .roomNumbers button.rankProgress{position:relative;min-width:6.7em;padding:.26em .38em;border:1px solid var(--line);border-radius:5px;gap:.12em;background:linear-gradient(var(--light),var(--tint));line-height:1.22;letter-spacing:0}
+.rankEntry{font-size:.96em;color:var(--accent);font-weight:600}
+.rankEntry.warn{background:var(--accent);color:var(--paper)}
+.atHome .roomNumbers button.rankProgress small{font-size:.82em;color:var(--ink)}
+.atHome .roomNumbers button.rankProgress .rankTrack{height:.2em}
+.mandate{font-size:.9em;border-top:1px solid var(--line);padding-top:.45em;margin-top:.4em}
+.mandate b,.mandate div{color:var(--accent)}
+.rankBook .appeals{margin-top:.4em;padding:.3em 0 0;border-top:1px solid var(--line)}
+.appeals summary{margin:0;font-weight:600}
+.appeals .answer{display:flex;flex-wrap:wrap;align-items:center;gap:.2em .8em;justify-content:space-between}
+.appeals .answer small{max-width:100%;white-space:normal;text-align:left}
+.appeals .answer:disabled{opacity:.72}
+@media(min-width:720px){.appeals .rankTasks{grid-template-columns:1fr 1fr}}
+
+.rankBook .rankCue{margin:.35em 0;padding:.35em .6em;border-left:2px solid var(--gold);background:var(--tint);font-size:.88em;line-height:1.45}
+.appeals .answer{justify-content:flex-start;text-align:left}
+.appeals .answer small{margin-left:auto}

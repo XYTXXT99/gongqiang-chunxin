@@ -56,3 +56,7 @@
   .hNames .hPetition span{font-size:.87em}
   .hNames+.hRow{margin-top:.6em}
 }
+.hMandate{border-inline-start:3px solid var(--gold);margin-top:.6em}
+.hMandate .hTerms{margin-block:.5em}
+.hMandate .hSummary{flex-wrap:wrap;gap:.25em}
+.hMandate .hDispute,.hMandate>b{color:var(--accent);font-weight:600}

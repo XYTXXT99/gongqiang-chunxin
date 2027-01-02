@@ -1,30 +1,30 @@
-import {request as yearRequest} from './years.js?v=1700'
-import {namedChild} from './lineage.js?v=1700'
-import {birthdayView} from './birthday-view.js?v=1700'
-import {birthdayLabel} from './birthday.js?v=1700'
-import {candidates} from './weddings.js?v=1700'
-import {scenesFor} from './album-hooks.js?v=1700'
-import {readAlbum,mergeAlbum,backfill,collect,modes} from './album.js?v=1700'
-import {showScene,openAlbum} from './album-view.js?v=1700'
-import {ministryView} from './ministry-view.js?v=1700'
-import {clanLabel} from './clans.js?v=1700'
-import {festivalStage,office,feast,entryFor,giftName,proposal} from './festival.js?v=1700'
-import {festivalBook,registry,guestRoll} from './festival-view.js?v=1700'
-import {staffStage} from './retinue.js?v=1700'
-import {rankBook} from './rank-view.js?v=1700'
-import {awaiting} from './rank.js?v=1700'
-import './skins.js?v=1700'
-import { listSaves, readSave, writeSave, resumeManual, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=1700'
+import {request as yearRequest} from './years.js?v=1800'
+import {namedChild} from './lineage.js?v=1800'
+import {birthdayView} from './birthday-view.js?v=1800'
+import {birthdayLabel} from './birthday.js?v=1800'
+import {candidates} from './weddings.js?v=1800'
+import {scenesFor} from './album-hooks.js?v=1800'
+import {readAlbum,mergeAlbum,backfill,collect,modes} from './album.js?v=1800'
+import {showScene,openAlbum} from './album-view.js?v=1800'
+import {ministryView} from './ministry-view.js?v=1800'
+import {clanLabel} from './clans.js?v=1800'
+import {festivalStage,office,feast,entryFor,giftName,proposal} from './festival.js?v=1800'
+import {festivalBook,registry,guestRoll} from './festival-view.js?v=1800'
+import {staffStage} from './retinue.js?v=1800'
+import {rankBook} from './rank-view.js?v=1800'
+import {awaiting} from './rank.js?v=1800'
+import './skins.js?v=1800'
+import { listSaves, readSave, writeSave, resumeManual, deleteSave, getAllSaves, restoreSaves } from './storage.js?v=1800'
 import { portraits, attributes, townOf, story, drawFamily, cost, base, two, picture, family,
-  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=1700'
-import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=1700'
-import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=1700'
-import { restoreGame, begin, act, HOME, sceneDate, household } from './life.js?v=1700'
-import { drugs,plots,scenes } from './intrigue.js?v=1700'
-import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=1700'
-import { renderPalace, registerOf, visitor } from './palace.js?v=1700'
-import { parentOf } from './travel.js?v=1700'
-import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=1700'
+  nameOf, left, randomName, fresh, allocate, randomize, validName } from './character.js?v=1800'
+import { positives, effectsOf, fineOf, ordinaryCount, familyTrait, canPick, traitLimit } from './traits.js?v=1800'
+import { startSelection, advance, gateChoice, labelOf } from './selection.js?v=1800'
+import { restoreGame, begin, act, HOME, sceneDate, household } from './life.js?v=1800'
+import { drugs,plots,scenes } from './intrigue.js?v=1800'
+import { renderChamber, profileView, roster, neighborView } from './chamber.js?v=1800'
+import { renderPalace, registerOf, visitor } from './palace.js?v=1800'
+import { parentOf } from './travel.js?v=1800'
+import { VERSION, initUpdates, checkUpdates, updateStatus } from './update.js?v=1800'
 
 const $ = s => document.querySelector(s)
 const root = document.documentElement, overlay=$('#overlay'), confirmBox=$('#confirm')
@@ -67,7 +67,7 @@ function note(message,error=false){
   el.hidden=false
   el.classList.toggle('error',error)
   clearTimeout(toastTimer)
-  toastTimer=setTimeout(()=>el.hidden=true,error?5000:Math.min(5800,Math.max(2100,message.length*100)))
+  toastTimer=setTimeout(()=>{el.hidden=true;el.classList.remove('error')},error?5000:Math.min(5800,Math.max(2100,message.length*100)))
 }
 function failure(e) { note(e?.message||'操作失败，请重试。',true) }
 function ask(title,message,ok='确认'){
@@ -655,7 +655,9 @@ async function turn(action,n){
   const before=c.life
   const info=act(c,action,n)
   const notice=$('#notice')
-  if(!notice.classList.contains('error'))notice.hidden=true
+  clearTimeout(toastTimer)
+  notice.classList.remove('error')
+  notice.hidden=true
   if(overlay.open)closeModal()
   changed(false)
   if(pos&&c.life.scheme&&action!=='schemeTab'&&$('.plotBody'))$('.plotBody').scrollTop=pos
@@ -723,14 +725,14 @@ const actions={
   feastBook:openRegistry,feastGuests:showGuests,feastTea:n=>turn('feastTea',n),
   ...Object.fromEntries(['Sign','Prep','Attend','Skip','Play','Offer','Done'].map(v=>['feast'+v,n=>turn('feast'+v,n)])),
   rankBook:()=>modal('rank','位分与宫务',rankBook(household(c),c.life)),
-  rankDuty:n=>turn('rankDuty',n),rankAccept:()=>turn('rankAccept'),queenReply:n=>turn('queenReply',n),
+  rankDuty:n=>turn('rankDuty',n),rankPlea:n=>turn('rankPlea',n),rankShare:n=>turn('rankShare',n),rankAccept:()=>turn('rankAccept'),queenReply:n=>turn('queenReply',n),
   royalOpen:()=>turn('royalOpen'),royalReply:n=>turn('royalReply',n),royalClose:()=>turn('royalClose'),
   visits:()=>modal('roster','择人下帖',roster(c,true)),
   activity:n=>turn('do',n),go:n=>turn('go',n),explore:n=>turn('explore',n),story:n=>turn('story',n),
   walkTo:peer=>turn('call',{peer,invite:false}),sendTo:peer=>turn('call',{peer,invite:true}),
   knock:()=>turn('knock'),talk:n=>turn('talk',n),dismiss:()=>turn('dismiss'),
   ...Object.fromEntries(['Open','Shop','Tab','Kind','Target','Listener','Scene','Drug','Buy','Maid','Guard',
-    'Commit','Defend','Plead','Finish','Close'].map(v=>['scheme'+v,n=>turn('scheme'+v,n)])),
+    'Commit','Defend','Plead','Finish','Close','Inquire','LetGo'].map(v=>['scheme'+v,n=>turn('scheme'+v,n)])),
   backScene:()=>staffStage(c.life)==='desk'?turn('retinueBack'):c.life.nursery?turn('heirBack'):c.life.royal?turn('royalClose'):c.life.scheme?turn('schemeClose'):c.life.trip?turn('dismiss'):turn('go',parentOf(c.life.at)),
   resolve:n=>turn('resolve',n),nextTurn:()=>turn('next'),
   observe:()=>turn('observe'),intercept:n=>turn('intercept',n),welcome:n=>turn('welcome',n),talkNight:n=>turn('talkNight',n),

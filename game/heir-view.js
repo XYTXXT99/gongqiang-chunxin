@@ -1,11 +1,11 @@
-import {title} from './lineage.js?v=1700'
-import {calendar} from './life.js?v=1700'
-import {highlight} from './journal.js?v=1700'
-import {ageLabel,identity,familyOf,offerOpen,moveBlock,careBlock,costsOfCare} from './heirs.js?v=1700'
-import {statNames,natures,subjects,likeness} from './upbringing.js?v=1700'
-import {childTale} from './heir-tales.js?v=1700'
-import {heirPortrait} from './heir-art.js?v=1700'
-import {debate,consultation,marriage} from './dynasty-view.js?v=1700'
+import {title} from './lineage.js?v=1800'
+import {calendar} from './life.js?v=1800'
+import {highlight} from './journal.js?v=1800'
+import {ageLabel,identity,familyOf,offerOpen,moveBlock,careBlock,costsOfCare} from './heirs.js?v=1800'
+import {statNames,natures,subjects,likeness} from './upbringing.js?v=1800'
+import {childTale} from './heir-tales.js?v=1800'
+import {heirPortrait} from './heir-art.js?v=1800'
+import {debate,consultation,marriage} from './dynasty-view.js?v=1800'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const btn=(a,label,n=0,cls='hBtn',reason='')=>'<button class="'+cls+'" data-do="heir'+a+'" data-v="'+n+'"'+
@@ -71,7 +71,7 @@ function file(h,d,k){
     const index=d.children.indexOf(k),w=d.weddings[index]
     if(w||family)tools.push(btn('Marriage',w?'婚后家眷':'议亲'))
     if(d.succession.crown===index)html+='<p class="hLetter">'+calendar(d.succession.appointed).stamp+'，册立为皇太子。</p>'
-    else if(k.boy&&family&&d.succession.crown<0)tools.push(btn('Contest','商议储位',index))
+    if(k.boy&&family)tools.push(btn('Contest',d.succession.crown<0?'商议储位':'东宫事务',index))
   }else{
     if(own&&raising)tools.push(btn('Foster','托人抚养'))
     else if(!raising||!d.people[k.mother].dead){

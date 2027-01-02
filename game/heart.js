@@ -1,11 +1,11 @@
-import {report} from './retinue.js?v=1700'
-import {publicDeed,familyEcho} from './records.js?v=1700'
-import {prestige} from './rank.js?v=1700'
-import {newChild,restoreChild} from './heirs.js?v=1700'
-import {roll} from './character.js?v=1700'
-import {fineOf} from './traits.js?v=1700'
-import {gardenScene,gardenChoice} from './garden.js?v=1700'
-import {letterScene,vowScene,birthScene,childTitle} from './private-scenes.js?v=1700'
+import {report} from './retinue.js?v=1800'
+import {publicDeed,familyEcho} from './records.js?v=1800'
+import {prestige} from './rank.js?v=1800'
+import {newChild,restoreChild} from './heirs.js?v=1800'
+import {roll} from './character.js?v=1800'
+import {fineOf} from './traits.js?v=1800'
+import {gardenScene,gardenChoice} from './garden.js?v=1800'
+import {letterScene,vowScene,birthScene,childTitle} from './private-scenes.js?v=1800'
 
 export const stages=['厌弃','生疏','留意','亲近','眷恋','情深','倾心','真爱']
 const cutoffs=[0,100,300,500,700,900]
@@ -30,7 +30,8 @@ export function moveHeart(h,d,i,delta,source){
   // family milestones and private promises still have their full weight.
   const familiar=source==='garden'||source==='letter'
   const factor=delta<=0?1:!familiar?
-    (source==='night'&&old>=700?.68:1):old>=900?.045:old>=700?.13:old>=500?.30:
+    (source==='night'&&old>=700?.68:
+     ['tribute','birthday','festival'].includes(source)&&old>=480?(old>=820?.15:old>=650?.32:.62):1):old>=900?.045:old>=700?.13:old>=500?.30:
     old>=300?.62:source==='letter'?.8:1
   p.affection=clamp(old+Math.round(delta*factor),-100,1000)
   if(source==='garden'&&delta>=14&&p.impression<12)p.impression++

@@ -1,30 +1,30 @@
-import {request} from './years.js?v=1700'
-import {birthdayLabel,hasBirthday,birthdayHint} from './birthday.js?v=1700'
-import {ageAt,relation as kinship,kinName} from './kin.js?v=1700'
-import {ladyView} from './lady-view.js?v=1700'
-import {clanLabel} from './clans.js?v=1700'
-import {festivalStage} from './festival.js?v=1700'
-import {festivalView} from './festival-view.js?v=1700'
-import {cold,staffStage} from './retinue.js?v=1700'
-import {renderStaff} from './staff-view.js?v=1700'
-import {awaiting} from './rank.js?v=1700'
-import {progress,rankScene} from './rank-view.js?v=1700'
-import {latestImportant} from './bulletins.js?v=1700'
-import {nurseryView} from './heir-view.js?v=1700'
-import {attributes,family,picture,grades,townOf} from './character.js?v=1700'
-import {fineOf,traitsOf} from './traits.js?v=1700'
-import {results} from './selection.js?v=1700'
-import {head,portraitOf} from './palace.js?v=1700'
-import {condition} from './lantern.js?v=1700'
-import {nightView} from './night-view.js?v=1700'
-import {journal,highlight} from './journal.js?v=1700'
-import {renderTravel} from './travel.js?v=1700'
-import {household,calendar,sceneDate,acts,costs,points,HOME,CITY} from './life.js?v=1700'
-import {tiers,tier,encounters} from './exchanges.js?v=1700'
+import {request,lifeRetrospect} from './years.js?v=1800'
+import {birthdayLabel,hasBirthday,birthdayHint} from './birthday.js?v=1800'
+import {ageAt,relation as kinship,kinName} from './kin.js?v=1800'
+import {ladyView} from './lady-view.js?v=1800'
+import {clanLabel} from './clans.js?v=1800'
+import {festivalStage} from './festival.js?v=1800'
+import {festivalView} from './festival-view.js?v=1800'
+import {cold,staffStage} from './retinue.js?v=1800'
+import {renderStaff} from './staff-view.js?v=1800'
+import {awaiting} from './rank.js?v=1800'
+import {progress,rankScene} from './rank-view.js?v=1800'
+import {latestImportant} from './bulletins.js?v=1800'
+import {nurseryView} from './heir-view.js?v=1800'
+import {attributes,family,picture,grades,townOf} from './character.js?v=1800'
+import {fineOf,traitsOf} from './traits.js?v=1800'
+import {results} from './selection.js?v=1800'
+import {head,portraitOf} from './palace.js?v=1800'
+import {condition} from './lantern.js?v=1800'
+import {nightView} from './night-view.js?v=1800'
+import {journal,highlight} from './journal.js?v=1800'
+import {renderTravel} from './travel.js?v=1800'
+import {household,calendar,sceneDate,acts,costs,points,HOME,CITY} from './life.js?v=1800'
+import {tiers,tier,encounters} from './exchanges.js?v=1800'
 
-import {intrigueView} from './intrigue-view.js?v=1700'
-import {royalView,royalInfo,childrenBook} from './royal-view.js?v=1700'
-import {confined} from './intrigue.js?v=1700'
+import {intrigueView} from './intrigue-view.js?v=1800'
+import {royalView,royalInfo,childrenBook} from './royal-view.js?v=1800'
+import {confined} from './intrigue.js?v=1800'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const b=(doIt,label,cls,v=0,more='')=>`<button data-do="${doIt}" class="${cls}" data-v="${v}" ${more}>${label}</button>`
@@ -83,7 +83,7 @@ export function renderChamber(c){
       ${b('feastCalendar','节历','feastDate')+b('birthdayOpen','生辰','feastDate'+(hasBirthday(d)||d.pickBirthday?' offered':''),0,'title="'+esc(birthdayHint(h,d)||'生辰簿')+'"')+b('courtOpen','前朝','feastDate')}
       <div class="seals" aria-label="剩余行动 ${d.ap} 点"><small>行动 ${d.ap}</small>${stamps}</div>
     </div>
-    <div class="roomNumbers"><span>精力 <b>${p.energy}</b></span><span>银两 <b>${p.silver}</b></span>${progress(p,true)}<div class="roomBooks">${b('royalOpen','御前','toRoyal')}${b('heirOpen','皇嗣','toRoyal'+(d.children.some(k=>k.offer>=0)?' offered':''))}</div></div>
+    <div class="roomNumbers"><span>精力 <b>${p.energy}</b></span><span>银两 <b>${p.silver}</b></span>${progress(p,true,true,d.turn)}<div class="roomBooks">${b('royalOpen','御前','toRoyal')}${b('heirOpen','皇嗣','toRoyal'+(d.children.some(k=>k.offer>=0)?' offered':''))}</div></div>
     <div class="routines">${tools}</div>
     ${letter?b('yearRead','<span>来笺</span><em>'+esc(letter.name+' · '+letter.title+'　余 '+letter.days+' 旬')+'</em> ›','snippet urgent'):b(urgent?'journal':'profile','<span>'+(urgent?'重要':'近事')+'</span><em>'+highlight(last)+'</em> ›',urgent?'snippet urgent':'snippet',urgent?8:4)}
     <div class="roomFoot">
@@ -152,7 +152,7 @@ export function profileView(c,page=0,filter=0){
   const self=h?h.rows[h.me]:results(c).self,state=h&&c.life.people[h.me]
   const pages=['属性','人际','才艺','特质','近事']
   if(!h&&[1,4].includes(page))page=0
-  const section=[()=>stats(c,self,state),()=>rollCall(c,h),()=>talents(c,state),()=>giftsPage(c,state),()=>journal(c.life,filter)][page]()
+  const section=[()=>stats(c,self,state)+(h?lifeRetrospect(h,c.life,h.me):''),()=>rollCall(c,h),()=>talents(c,state),()=>giftsPage(c,state),()=>journal(c.life,filter)][page]()
   const full=page===4||page===1
   const navigation=pages.map((label,i)=>!h&&[1,4].includes(i)?'':b('profile',label,'tab'+(i===page?' current':''),i,'aria-pressed="'+(i===page)+'"')).join('')
   const body=`<div class="folio${full?' wideFolio':''}">

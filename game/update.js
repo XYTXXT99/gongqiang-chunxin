@@ -1,6 +1,6 @@
 // Update checks never read or rewrite character records. The game owns save/leave policy.
-export const VERSION = '0.17.0'
-const BUILD = 1700
+export const VERSION = '0.18.0'
+const BUILD = 1800
 let status = '当前版本 ' + VERSION
 let config = {}, started = false, ongoing = null, navigating = false
 let registration
@@ -14,6 +14,7 @@ function publish(message, manual) {
 }
 
 function registerWorker() {
+  if (location.protocol === 'file:') return null
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return null
   // The root here is the project folder, not the whole github.io origin.
   return navigator.serviceWorker.register('./sw.js', {scope:'./', updateViaCache:'none'})
@@ -76,6 +77,11 @@ async function check(manual) {
 }
 
 export function checkUpdates(manual = true) {
+  if(location.protocol === 'file:'){
+    status='本地试玩包 '+VERSION+' · 更新请使用新版安装包'
+    if(manual)publish(status,true)
+    return Promise.resolve(status)
+  }
   if (ongoing) {
     if (!manual) return ongoing
     return ongoing.then(() => navigating ? status : checkUpdates(true))

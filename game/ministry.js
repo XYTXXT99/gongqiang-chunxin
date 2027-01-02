@@ -1,11 +1,12 @@
-import {buildClans,postTitle} from './clans.js?v=1700'
-import {familyHead,relation,syncFamily} from './kin.js?v=1700'
-import {COURT} from './lantern.js?v=1700'
-import {prestige} from './rank.js?v=1700'
-import {moveHeart} from './heart.js?v=1700'
-import {fineOf} from './traits.js?v=1700'
-import {record,publicDeed,familyEcho} from './records.js?v=1700'
-import {report} from './retinue.js?v=1700'
+import {official,handDown,restoreOfficial} from './elders.js?v=1800'
+import {buildClans,postTitle} from './clans.js?v=1800'
+import {familyHead,relation,syncFamily} from './kin.js?v=1800'
+import {COURT} from './lantern.js?v=1800'
+import {prestige} from './rank.js?v=1800'
+import {moveHeart} from './heart.js?v=1800'
+import {fineOf} from './traits.js?v=1800'
+import {record,publicDeed,familyEcho} from './records.js?v=1800'
+import {report} from './retinue.js?v=1800'
 
 const bound=(n,lo=0,hi=100)=>Math.max(lo,Math.min(hi,n))
 const int=(x,lo,hi)=>Number.isInteger(x)&&x>=lo&&x<=hi
@@ -30,6 +31,7 @@ const cases=[
 ]
 export const caseTitle=q=>moodNames[types.indexOf(q.kind)]+' · '+cases[q.topic][0]
 export const father=a=>a.birth===2?'养父':'父亲'
+const contact=a=>a.successor?'族人':father(a)
 const roll=(h,t,i,key)=>{
   let x=h.seed^Math.imul(i+43,0x9e3779b1)^Math.imul(t+17,0x27d4eb2d)^Math.imul(key,0x85ebca6b)
   x=Math.imul(x^(x>>>16),0x7feb352d)
@@ -60,7 +62,7 @@ function publish(h,d,q,text,mood,echo,reason='',delta=0){
   if(!lady&&!related||own&&d.people[h.me].dead)return
   if(!own&&!['家门受赏','家门晋擢','家门罢黜','家门获罪','家门昭雪'].includes(reason))return
   const notice=own||related?(own?'家书 · ':'族中来信 · ')+text+(delta?'　威望 '+signed(delta):''):
-    lady.rank+lady.name+'的'+father(c.clans[daughter])+'有了消息。'+text
+    lady.rank+lady.name+'的'+contact(c.clans[daughter])+'有了消息。'+text
   record(d,notice,6)
   if(own||['家门晋擢','家门罢黜','家门获罪'].includes(reason))report(d,notice,'前朝')
 }
@@ -96,12 +98,12 @@ function opening(h,d,first){
   const q=c.docket={start:d.turn,i,peer:speaker,kind,topic,proof,help:0}
   a.last=d.turn
   const [task,good,bad]=cases[topic]
-  const who=b?b.name:'御史台'
-  const name=(a.rank||a.job>=2?postTitle(a)+' ':'已去职的')+a.name
+  const who=b?official(b):'御史台'
+  const name=(a.rank||a.job>=2?postTitle(a)+' ':'已去职的')+official(a)
   const text=kind==='commend'?who+'上疏举荐'+name+'，称其'+task+'时，'+good+'。':
     kind==='rumor'?'京中传言，'+name+'在'+task+'时'+bad+'。'+who+'请查原委，尚无定论。':
     who+'上疏弹劾'+name+'，指其'+task+'时'+bad+'。陛下命有司核查。'
-  if(i===familyHead(d,h.me))report(d,'家中来信，'+father(all[h.me])+a.name+'因'+task+'一事'+
+  if(i===familyHead(d,h.me))report(d,'家中来信，'+contact(a)+official(a)+'因'+task+'一事'+
     (kind==='commend'?'得了举荐':kind==='rumor'?'卷入风闻':'遭人弹劾')+'。下旬定议，您可在寝宫翻看「前朝」。','前朝')
   publish(h,d,q,text,kind==='commend'?1:0,kind==='commend'?'陛下留了荐书，吩咐取来旧日的考语。':'陛下将奏疏压在案头，等着有司回话。')
 }
@@ -109,8 +111,8 @@ function check(h,d,q){
   const a=d.court.clans[q.i],good=q.kind==='commend'
   const detail=q.proof>=65?(good?'几处都合得上，具名作证的已有数人。':'几处数目对不上，已请经手人到堂。'):
     q.proof<35?(good?'功劳似有旁人一份，尚难独归一人。':'两相对照，原先的指控已有了破绽。'):'还有一处关节，须等回文。'
-  publish(h,d,q,'为核'+a.name+'一事，有司调来'+cases[q.topic][3]+'。'+detail,
-    good?0:q.proof>=65?-1:0,['御案上又添了几册卷宗，陛下正在逐页翻看。','陛下叫人点了两支新烛，案头还铺着'+a.name+'的卷宗。','散朝后，陛下又召了两位老臣，细问'+cases[q.topic][0]+'的始末。'][month(d.turn)%3])
+  publish(h,d,q,'为核'+official(a)+'一事，有司调来'+cases[q.topic][3]+'。'+detail,
+    good?0:q.proof>=65?-1:0,['御案上又添了几册卷宗，陛下正在逐页翻看。','陛下叫人点了两支新烛，案头还铺着'+official(a)+'的卷宗。','散朝后，陛下又召了两位老臣，细问'+cases[q.topic][0]+'的始末。'][month(d.turn)%3])
 }
 function rule(h,d,q){
   const {i,kind,proof,help}=q,c=d.court,a=c.clans[i],family=daughters(d,i)
@@ -156,7 +158,7 @@ function rule(h,d,q){
     const effect=prestige(d,j,home?delta:Math.round(delta/5),home?why:delta>0?'同族晋擢':'同族获罪')
     if(j===h.me)change=effect
   })
-  const text=(before||a.job>=2?origin+' ':'已去职的')+a.name+'所涉'+cases[q.topic][0]+'一事，'+decision+'。'
+  const text=(before||a.job>=2?origin+' ':'已去职的')+official(a)+'所涉'+cases[q.topic][0]+'一事，'+decision+'。'
   publish(h,d,q,text,Math.sign(delta),delta<0?'陛下批过处分，独自在御书房坐了许久。':
     delta>0?'案子有了着落，陛下用膳时也松了眉头。':'折子发还，陛下没有再提这件事。',why,change)
   c.docket=null
@@ -167,12 +169,22 @@ export function ministryMorning(h,d,first=false){
   const stage=d.turn%3
   if(first||stage===0){
     for(const m of c.moves)if(m.last<d.turn-3)m.risk=Math.max(0,m.risk-1)
+    if(!first)c.clans.forEach((a,i)=>{
+      if(i===familyHead(d,i))handDown(h,d,i)
+    })
     opening(h,d,first)
   }else if(c.docket){
     if(stage===1)check(h,d,c.docket)
     else rule(h,d,c.docket)
   }
   syncFamily(d)
+  d.family?.forEach(({father},i)=>{
+    const head=d.court.clans[father]
+    if(father!==i&&head.successor){
+      const {ability,integrity,ambition,successor}=head
+      Object.assign(d.court.clans[i],{ability,integrity,ambition,successor})
+    }
+  })
 }
 export function beginCourt(h,d,legacy=false){
   const clans=buildClans(h).map(a=>({...a,merit:Math.round(22+a.ability*.32+a.integrity*.09),
@@ -219,7 +231,7 @@ export function petition(h,d,actor,i,n){
   const danger=[0,17,32,50][n]+[0,6,-4,-1,4,9][h.emperorId]+m.risk*7+
     (n===2&&a.merit<42?12:0)+(familyHead(d,actor)===i&&n===2?8:0)-wit/54-p.affection/80-(ear?9:0)
   const caught=n>0&&roll(h,d.turn,actor,51+n)*100<bound(danger,4,85)
-  const head=option.name+' · '+a.name+'　'
+  const head=option.name+' · '+official(a)+'　'
   let result
   if(caught){
     const loss=n===3?8:4
@@ -293,7 +305,9 @@ export function restoreCourt(h,d,raw){
     const a=c.clans[i]
     if(!a||a.name!==orig.name||a.office!==orig.office||!int(a.rank,0,9)||!past(a.last)||
       !int(a.merit,0,100)||!int(a.heat,0,100)||!short(a.echo))bad()
-    return {...orig,rank:a.rank,merit:a.merit,heat:a.heat,last:a.last,echo:a.echo}
+    const state={...orig,rank:a.rank,merit:a.merit,heat:a.heat,last:a.last,echo:a.echo}
+    if(familyHead(d,i)===i)restoreOfficial(h,d,i,state,a.successor)
+    return state
   })
   const moves=c.moves.map(m=>{
     if(!m||!past(m.last)||!int(m.risk,0,4))bad()
@@ -319,4 +333,11 @@ export function restoreCourt(h,d,raw){
   const day=s&&{turn:s.turn,mood:s.mood,text:s.text,echo:s.echo,hint:s.hint}
   d.court={clans,news,deeds,moves,docket,day,heard:c.heard}
   syncFamily(d)
+  d.family?.forEach(({father},i)=>{
+    const head=d.court.clans[father]
+    if(father!==i&&head.successor){
+      const {ability,integrity,ambition,successor}=head
+      Object.assign(d.court.clans[i],{ability,integrity,ambition,successor})
+    }
+  })
 }
