@@ -1,3 +1,4 @@
+import {placeStories02} from './place-stories-02.js?v=2900'
 import {placeStories01} from './place-stories-01.js?v=2900'
 // Each thread is local to a place. Record the actual decision, never just the
 // random seed. Indices are appended after the two original incidents.
@@ -211,7 +212,7 @@ export function expandPlaces(places){
       events.push({text:ending,returns:id,options:[0,1].map(k=>asChoice(ends[(offset+k)%4]))})
     }
   }))
-  for(const {at,when,gate,text,paths} of [...tales,...placeStories01]){
+  for(const {at,when,gate,text,paths} of [...tales,...placeStories01,...placeStories02]){
     const events=places[at].events,id=events.length
     const condition=when||({low:p=>p.office<=3,mid:p=>p.office>=3&&p.office<=6,high:p=>p.office>=6,early:(p,t)=>t<36,late:(p,t)=>t>=108,any:()=>true})[gate]
     if(id+2>=256)throw Error('地点剧情超过存档编号上限')
@@ -225,7 +226,8 @@ export function expandPlaces(places){
 export const newWalks=()=>({today:[],pending:[],recent:[],seen:[]})
 export function restoreWalks(raw,places,turn){
   if(raw==null)return newWalks()
-  const {today,pending,recent,seen=recent}=raw
+  const {today,pending,recent}=raw
+  const seen=raw.seen===undefined&&Array.isArray(recent)?[...new Set(recent)]:raw.seen
   const site=x=>Number.isInteger(x)&&!!places[x]
   const unique=a=>new Set(a).size===a.length
   if(!Array.isArray(today)||today.length>5||!today.every(site)||

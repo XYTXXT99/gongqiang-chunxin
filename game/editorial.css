@@ -137,3 +137,8 @@ body :is(.scriptText,.journalEntry,.giftsPage,.rankBook,.leaf){line-height:1.7}
 .lamplight .nightAfter{margin:.45em 0 .7em;padding:.35em .5em;border-top:1px solid var(--line)}
 .lamplight .nightAfter>small{display:block;color:var(--muted);font-size:.8em;text-align:left;margin-bottom:.4em}
 .lamplight .nightAfter .answer{white-space:normal;font-size:.91em;min-height:38px;padding:.48em .6em}
+
+/* Visible, non-interactive startup until the module graph and save index are ready. */
+#bootStatus{font-size:clamp(12px,1.8vh,17px);line-height:1.5;color:var(--ink,#4f3025);background:var(--paper,#fbf1df);display:inline-block;padding:.3em .65em;margin:.55em auto 0;border-radius:3px}
+#bootStatus[hidden]{display:none}
+#home [data-boot-disabled]{opacity:.58;cursor:wait}

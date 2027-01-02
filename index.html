@@ -49,14 +49,15 @@
       <div class="cover">
         <h1><img src="game/art/brand.webp" alt="宫墙春信" fetchpriority="high"></h1>
         <nav class="homeMenu" aria-label="游戏菜单">
-          <button data-do="new" class="btn main">新建游戏</button>
-          <button data-do="load" class="btn sub">读取存档</button>
-          <button data-do="continue" id="resume" class="resume" hidden></button>
+          <button data-do="new" data-boot-disabled disabled class="btn main">新建游戏</button>
+          <button data-do="load" data-boot-disabled disabled class="btn sub">读取存档</button>
+          <button data-do="continue" data-boot-disabled disabled id="resume" class="resume" hidden></button>
         </nav>
+        <p id="bootStatus" role="status" aria-live="polite">正在准备游戏…</p>
       </div>
-      <button class="btn sub cgAccess" data-do="album">画卷</button>
-      <button class="circle gear" data-do="settings" aria-label="设置" title="设置"></button>
-      <button id="direction" class="turnScreen" data-do="direction" hidden></button>
+      <button class="btn sub cgAccess" data-do="album" data-boot-disabled disabled>画卷</button>
+      <button class="circle gear" data-do="settings" data-boot-disabled disabled aria-label="设置" title="设置"></button>
+      <button id="direction" class="turnScreen" data-do="direction" data-boot-disabled disabled hidden></button>
     </section>
     <section id="editor" hidden aria-label="自定义主控">
       <div class="scene"></div>
@@ -128,7 +129,11 @@
       screen.src=gameURL.href
       document.body.replaceChildren(screen)
     } else {
-      import('./game/app.js?v=2900')
+      import('./game/app.js?v=2900').catch(()=>{
+        const status=document.getElementById('bootStatus')
+        status.textContent='游戏加载失败，请检查网络。'
+        const retry=document.createElement('button');retry.textContent='重新加载';retry.className='btn sub';retry.addEventListener('click',()=>location.reload());status.after(retry)
+      })
     }
   </script>
 </body>

@@ -88,8 +88,12 @@ function salt(h,d,key){
  x=Math.imul(x^(x>>>16),0x846ca68b)>>>0
  return (x^(x>>>16))>>>0
 }
+function effectiveTier(h,d){
+ const n=d.night,p=d.people[h.me],old=d.beloved===h.me?7:[0,100,300,500,700,900].filter(c=>p.affection>=c).length
+ return Math.max(0,Math.min(7,n.bond>=0?n.bond:old))
+}
 export function romanticMoment(h,d){
- const n=d.night,p=d.people[h.me],old=d.beloved===h.me?7:[0,100,300,500,700,900].filter(c=>p.affection>=c).length,level=Math.max(0,Math.min(7,n.bond>=0?n.bond:old)),kind=h.emperorId
+ const n=d.night,level=effectiveTier(h,d),kind=h.emperorId
  if(n.companion)return {text:expecting[kind][0],speech:expecting[kind][1],title:'孕中相伴'}
  if(n.tone===0&&level>=2)return {text:quiet[salt(h,d,3)%quiet.length],speech:royalLines[kind][Math.min(level,1)],title:'今夜的心事'}
  return {text:moments[level][salt(h,d,4)%moments[level].length],speech:royalLines[kind][level],title:level<2?'夜深相伴':level<4?'靠近彼此':level<7?'灯下亲昵':'此刻只愿陪你'}
@@ -130,7 +134,7 @@ const leaveTone=[
  ['这样就好，不必再行许多礼。','今日的话朕会认真记着。','你安心下来，朕也安心。']
 ]
 export function afterOptions(h,d){
- const n=d.night,level=Math.max(0,n.bond)
+ const n=d.night,level=effectiveTier(h,d)
  const idx=n.tone===0?0:level<2?0:level<3?1:level<5?2:3
  const list=n.companion?careFarewell:farewell[idx]
  return list.map(([label,after,speech],i)=>({label,after,speech:salt(h,d,9+i)%2===0?speech:leaveTone[h.emperorId][i]}))

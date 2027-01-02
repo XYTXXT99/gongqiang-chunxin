@@ -998,8 +998,10 @@ document.addEventListener('change',e=>{
   e.target.value=''
   run(()=>e.target.id==='backup'?importFile(file):importPicture(file))
 })
-refreshHome()
-
+refreshHome().finally(()=>{
+  for(const el of document.querySelectorAll('[data-boot-disabled]')){el.disabled=false;el.removeAttribute('data-boot-disabled')}
+  $('#bootStatus').hidden=true
+})
 
 initUpdates({
   beforeReload:async manual=>!confirmBox.open && !document.querySelector('.cgScene[open],.cgLibrary[open]') && (c ? manual && await flush() : !overlay.open || manual),

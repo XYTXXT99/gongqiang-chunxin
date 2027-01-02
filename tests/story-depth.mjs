@@ -25,6 +25,8 @@ const change=(d,a,b,n)=>{
  const old=d.links[a][b];d.links[a][b]=d.links[b][a]=Math.min(100,Math.max(-100,old+n));return d.links[a][b]-old
 }
 const {visitStories01}=await mod('visit-stories-01')
+const {visitStories02}=await mod('visit-stories-02')
+const extended=[...visitStories01,...visitStories02]
 let tested=0
 for(let id=legacyTaleCount;id<taleCount;id++){
  let selected
@@ -34,7 +36,7 @@ for(let id=legacyTaleCount;id<taleCount;id++){
  for(const gap of [-1,0,1]){
   d.people[i].office=2+gap
   for(let hseed=0;hseed<1000;hseed++){
-   const h={...original,seed:hseed,rows:original.rows.map((r,k)=>k===j&&id>=originalTaleCount?{...r,nature:visitStories01[id-originalTaleCount].nature}:r)}
+   const h={...original,seed:hseed,rows:original.rows.map((r,k)=>k===j&&id>=originalTaleCount?{...r,nature:extended[id-originalTaleCount].nature}:r)}
    if(question(h,d,j)?.id===id){selected={h,state:copy(d)};break}
   }
   if(selected)break

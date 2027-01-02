@@ -13,7 +13,7 @@ def count(p):
  s='\n'.join(x for x in p.read_text().splitlines() if not x.lstrip().startswith('//'))
  return len(re.findall(r'[\u3400-\u9fff]',s))
 stats={p.name:count(p) for p in sorted(mods)}
-print('Narrative source CJK:',sum(stats.values()),'target:',200000,'remaining:',max(0,200000-sum(stats.values())))
+print('Narrative source CJK:',sum(stats.values()),'target:',150000,'remaining:',max(0,150000-sum(stats.values())))
 for name,val in stats.items():print(f'{val:6} {name}')
 allfiles=[p for p in (root/'game').glob('*.js') if p.stem!='prose']+[root/'index.html',root/'game'/'screen.html']
 print('All game CJK:',sum(count(p) for p in allfiles))

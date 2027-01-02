@@ -1,3 +1,4 @@
+import {visitStories02} from './visit-stories-02.js?v=2900'
 import {visitStories01} from './visit-stories-01.js?v=2900'
 // Append-only. A conversation is optional. Both a first choice and its
 // return are an alternative to the ordinary, already-paid interaction.
@@ -172,7 +173,7 @@ tales.push(
 
 export const legacyTaleCount=9
 export const originalTaleCount=tales.length
-tales.push(...visitStories01)
+tales.push(...visitStories01,...visitStories02)
 export const taleCount=tales.length
 const int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b
 const delay=id=>3*(id%3+1)
@@ -181,7 +182,8 @@ const finaleDelay=id=>tales[id].wait??18
 export function restoreTale(p,turn,bad){
   const seen=p.callTaleSeen??[]
   if(!Array.isArray(seen)||seen.length>tales.length||new Set(seen).size!==seen.length||seen.some(v=>!int(v,0,tales.length-1)))bad()
-  if(p.callTale===undefined)return {callTaleSeen:[...seen]}
+  const history=p.callTaleSeen===undefined?{}:{callTaleSeen:[...seen]}
+  if(p.callTale===undefined)return history
   const a=p.callTale
   if(!a||!int(a.id,0,tales.length-1)||!int(a.at,0,turn)||!int(a.pick,0,1)||!int(a.end,-1,turn)||
     (a.end>=0&&a.end<a.at+delay(a.id)))bad()
@@ -192,7 +194,7 @@ export function restoreTale(p,turn,bad){
     Object.assign(out,{second:a.second,closed:a.closed})
     if(a.closed>=0)out.third=a.third
   }else if(a.second!==undefined||a.closed!==undefined||a.third!==undefined)bad()
-  return {callTale:out,callTaleSeen:[...seen]}
+  return {callTale:out,...history}
 }
 export const revisit=(p,t)=>p.callTale?.end===-1&&t>=p.callTale.at+delay(p.callTale.id)||
   p.callTale?.closed===-1&&t>=p.callTale.end+finaleDelay(p.callTale.id)
