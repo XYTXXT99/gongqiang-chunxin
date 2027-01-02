@@ -24,7 +24,7 @@ export const positives = [
   gift('tact','善解人意','交际','探望他人所得好感 +20%',{visitRate:.2}),
   gift('thrift','精打细算','处世','日常采买开销 −15%',{purchaseRate:-.15}),
   gift('reserve','谨言慎行','处世','流言、进谗与离间造成的损失 −20%',{rumorLossRate:-.2}),
-  gift('dowry','妆奁丰厚','处世','随身银两 +50 两',{silver:50}),
+  gift('dowry','嫁妆丰厚','处世','随身银两 +50 两',{silver:50}),
   gift('resilience','随遇而安','处世','休息时恢复的精力 +20%',{restRate:.2}),
   gift('voice','声如莺啭','天资','献艺表现 +1',{performance:1}),
   gift('presence','神采照人','天资','入宫时受关注度 +4',{attentionBonus:4}),
@@ -42,13 +42,13 @@ export const positives = [
 
 // These ids, not the localized names, are saved. They cannot be picked in the editor.
 export const hiddenTraits = [
-  gift('subfertility','珠胎难结','隐性','每旬受孕概率低于 5%',{fertilityCap:.045}),
-  gift('fertility','宜子之相','隐性','每次受孕机会提高 20%',{fertilityRate:.2}),
+  gift('subfertility','不易怀孕','隐性','每旬受孕概率低于 5%',{fertilityCap:.045}),
+  gift('fertility','容易怀孕','隐性','每次受孕机会提高 20%',{fertilityRate:.2}),
   gift('lightSleep','夜不安枕','隐性','夜间额外耗费 2 点精力',{nightEnergy:-2}),
   gift('earlyBird','晨起神清','隐性','晨起额外恢复 2 点精力',{nightEnergy:2}),
   gift('homesick','思乡情切','隐性','读家书时心绪额外恢复 5 点',{letterMood:5}),
   gift('sensitive','多愁善感','隐性','受冷落时心绪损失增加 20%',{neglectLossRate:.2}),
-  gift('fright','怯于人前','隐性','献艺表现 −1',{performance:-1}),
+  gift('fright','当众易紧张','隐性','献艺表现 −1',{performance:-1}),
   gift('restless','心浮气躁','隐性','殿前礼仪 −1',{etiquette:-1}),
   gift('hesitant','踌躇不决','隐性','临场应变 −1',{response:-1}),
   gift('silverTongue','口齿伶俐','隐性','临场应变 +1',{response:1}),
@@ -62,16 +62,16 @@ export const hiddenTraits = [
   gift('lazy','三日打鱼','隐性','练习才艺获得的提升 −15%',{practiceRate:-.15}),
   gift('frail','体弱多病','隐性','体质 −60',{offset:[0,-60]}),
   gift('awkward','举止拘谨','隐性','气质 −50',{offset:[2,-50]}),
-  gift('offkey','不谙音律','隐性','音律 −40',{offset:[6,-40]})
+  gift('offkey','不擅音律','隐性','音律 −40',{offset:[6,-40]})
 ]
 const origins={
   humble:gift('humble','家世低微','出身','入宫时受关注度 −8',{attentionBonus:-8}),
-  noble:gift('noble','簪缨世家','出身','入宫时受关注度 +4',{attentionBonus:4}),
-  wealthy:gift('wealthy','家资殷实','出身','随身银两 +40 两',{silver:40}),
+  noble:gift('noble','官宦世家','出身','入宫时受关注度 +4',{attentionBonus:4}),
+  wealthy:gift('wealthy','家境富裕','出身','随身银两 +40 两',{silver:40}),
   traveler:gift('traveler','行远见广','出身','临场应变 +1',{response:1})
 }
 const pregnancy={...gift('pregnant','身怀有孕','状态','怀孕期间不会再次怀孕',{fertilityCap:0}),special:true}
-const recovery={...gift('postpartum','产后调养','状态','产后休养期间不会再次怀孕',{fertilityCap:0}),special:true}
+const recovery={...gift('postpartum','产后休养','状态','产后休养期间不会再次怀孕',{fertilityCap:0}),special:true}
 export const lowBirth = c => c.job===2 || ((c.job===0 || c.job===1) && (c.rank===8 || c.rank===9))
 export function familyTrait(c){
   if(lowBirth(c)) return origins.humble

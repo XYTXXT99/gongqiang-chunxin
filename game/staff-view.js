@@ -1,12 +1,12 @@
-import {ageAt,maidDay} from './kin.js?v=2700'
-import {birthdayLabel} from './birthday.js?v=2700'
-import {feast} from './festival.js?v=2700'
-import {staffStage,nextTale,abilities,duties,natures,skills,specialty,coldStory,cold} from './retinue.js?v=2700'
-import {tasksFor} from './maid.js?v=2700'
-import {storyFor} from './maid-tales.js?v=2700'
-import {serviceList} from './service.js?v=2700'
-import {calendar} from './life.js?v=2700'
-import {highlight} from './journal.js?v=2700'
+import {ageAt,maidDay} from './kin.js?v=2800'
+import {birthdayLabel} from './birthday.js?v=2800'
+import {feast} from './festival.js?v=2800'
+import {staffStage,nextTale,abilities,duties,natures,skills,specialty,coldStory,cold} from './retinue.js?v=2800'
+import {tasksFor} from './maid.js?v=2800'
+import {storyFor} from './maid-tales.js?v=2800'
+import {serviceList} from './service.js?v=2800'
+import {calendar} from './life.js?v=2800'
+import {highlight} from './journal.js?v=2800'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const art=(dir,n)=>'assets/portraits/'+dir+'/'+String(n).padStart(3,'0')+'.png'
@@ -81,7 +81,7 @@ export function renderStaff(h,d,t){
   const residence=scene(cold(d,h.me)?49:h.rows[h.me].scene===11?9:h.rows[h.me].scene,t)
   const who='贴身宫女 · '+m.name
   if(mode==='pick'){
-    const body=heading('择一人贴身服侍',t.stamp)+portraits(crew,k,d.turn,true)+
+    const body=heading('选一位贴身宫女',t.stamp)+portraits(crew,k,d.turn,true)+
       bio(h,d,m)+line(introductions[m.temper])+
       '<p class="attendantNote">日后可调任。</p>'+
       buttonBar(btn('Pick',k,'选定'+esc(m.name),'btn main'))

@@ -1,6 +1,6 @@
-import {faceCounts,faceIds} from './face-catalog.js?v=2700'
-import {extraTale,readThread} from './maid-tales.js?v=2700'
-import {record} from './records.js?v=2700'
+import {faceCounts,faceIds} from './face-catalog.js?v=2800'
+import {extraTale,readThread} from './maid-tales.js?v=2800'
+import {record} from './records.js?v=2800'
 
 export const duties=['贴身宫女','大宫女','小宫女','杂役宫女']
 export const natures=['稳重','伶俐','爽直','温厚','谨慎','要强']
@@ -143,7 +143,7 @@ export function staffSceneAction(h,d,stage,action,n){
       m.unshift(m.splice(n,1)[0])
       s.chosen=true
       for(const item of s.reports)if(!item.name)item.name=m[0].name
-      record(d,'你挑了'+m[0].name+'贴身服侍，'+m[1].name+'掌事，'+m[2].name+'传话，'+m[3].name+'洒扫。',1)
+      record(d,m[0].name+'成了你的贴身宫女，'+m[1].name+'负责管理宫务，'+m[2].name+'负责传话，'+m[3].name+'负责清扫。',1)
       return m[0].name+'屈膝行礼。「往后奴婢就跟着您了。」'
     }
   }

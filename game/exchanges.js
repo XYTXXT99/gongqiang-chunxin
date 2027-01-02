@@ -1,5 +1,5 @@
-import {faithOf} from './promises.js?v=2700'
-import {relation} from './kin.js?v=2700'
+import {faithOf} from './promises.js?v=2800'
+import {relation} from './kin.js?v=2800'
 
 // 说话人是受访者。行按情谊由低到高排列，列依次为见面、清谈、赠礼、切磋、讥讽、赔礼。
 export const natures=['娴静','伶俐','直爽','温柔','明艳']

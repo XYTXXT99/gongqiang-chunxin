@@ -95,3 +95,21 @@ dialog::backdrop{backdrop-filter:none;-webkit-backdrop-filter:none;background:#1
 .musicVolume input{min-width:90px;max-width:52%;flex:1;margin-inline-start:auto;accent-color:var(--ink,#934c3e);touch-action:pan-y}
 .musicVolume output{min-width:48px;text-align:end;font-variant-numeric:tabular-nums}
 .musicHint{font-size:.86em;opacity:.85;line-height:1.45}
+
+/* 0.28 typography: keep one real Song font weight throughout the reading
+   surface; hierarchy comes from sizes, color and spacing, not faux bold. */
+html,body,#stage,dialog{font-synthesis:none;font-weight:400}
+body :is(button,input,select,textarea,summary,b,strong,h1,h2,h3,h4,h5,small,em,i,label,output){font-weight:400;font-synthesis:none}
+body :is(p,li,dd,.journalEntry,.scriptText,.giftRow,.lineDetail,.storyText){font-weight:400;font-synthesis:none}
+body :is(.journalChange,.stat strong,.traitValue em,.roomNumbers b){font-variant-numeric:tabular-nums}
+body :is(.scriptText,.journalEntry,.giftsPage,.rankBook,.leaf){line-height:1.7}
+.traitNames{display:flex;flex-wrap:wrap;gap:.36em .58em}
+.traitNames .traitTag{display:inline-block;padding:.13em .42em;border:1px solid var(--line);border-radius:3px;white-space:nowrap;color:var(--ink);font-size:.95em;line-height:1.45}
+.giftsPage .giftRow{display:grid;grid-template-columns:minmax(9em,1fr) minmax(9em,1.4fr);gap:.65em;align-items:baseline}
+.giftsPage .giftRow>small{text-align:right;white-space:normal;line-height:1.5}
+.portraitPages{display:flex;align-items:center;justify-content:space-between;gap:.55em;padding:.5em 0 .1em;color:var(--muted);font-size:.9em}
+.portraitPages .link{min-height:36px;padding:.35em .6em;color:var(--accent)}
+.portraitPages .link:disabled{opacity:.38}
+.gallery .tile img{object-fit:cover;object-position:center 0}
+.gallery .tile span{font-variant-numeric:tabular-nums}
+@media(orientation:portrait){.giftsPage .giftRow{grid-template-columns:1fr 1.2fr;gap:.4em}.giftsPage .giftRow>small{font-size:.84em}.traitNames .traitTag{padding:.12em .32em}.portraitPages .link{min-height:44px}}

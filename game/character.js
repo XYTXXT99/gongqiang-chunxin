@@ -1,5 +1,6 @@
-import { positives, hiddenTraits, rollHidden, assignConsortTraits, fitChoices, ordinaryCount, traitLimit, familyTrait } from './traits.js?v=2700'
-export const portraits = '海棠照水 金铃逐风 春山初见 霁月流光 紫藤晚照 丹阙惊鸿 杏雨初晴 沧海明珠 墨竹疏影 绛雪凝香'.split(' ')
+import { positives, hiddenTraits, rollHidden, assignConsortTraits, fitChoices, ordinaryCount, traitLimit, familyTrait } from './traits.js?v=2800'
+export const portraits = '海棠照水 金铃逐风 春山初见 霁月流光 紫藤晚照 丹阙惊鸿 杏雨初晴 沧海明珠 墨竹疏影 绛雪凝香 锦绣春庭 紫云流霞 晴岚映雪 玉兰含露 青荷清影 绯袖花间 春桃拂面 碧水凝眸 兰芷书香 桂月金枝 夜雨听琴 朱华映日 青玉如烟 杏花微雨 绛纱流光 月华清梦 素梅映雪 紫薇照影 桃夭映水 翠微含芳 丹霞凝雪 碧荷清韵 红梅照夜 霓裳浅笑 莲华如梦 松烟疏影 金桂含香 云水流光 琥珀晚晴 紫陌清歌 冰月凝霜 芙蓉照影 绛珠清艳 青竹书梦 蜜桃春晓 藕香月影 锦霞绮梦 暮蓝凝芳 兰风清夜 海棠晚晴'.split(' ')
+export const playerFaceCount=portraits.length
 export const attributes = '体质 容貌 气质 魅力 心计 福缘 音律 舞艺 才学 刺绣'.split(' ')
 export const grades = [
   '孱弱 柔弱 无恙 康健 健朗 强健 充沛 非凡',
@@ -124,7 +125,7 @@ export function fresh(){
 export function randomize(c){
   Object.assign(c,rollPerson(drawFamily({job:c.job,rank:c.rank,birth:c.birth})))
   c.birthday=roll(36)
-  if(!c.locked){c.face=1+roll(10);c.custom=null}
+  if(!c.locked){c.face=1+roll(playerFaceCount);c.custom=null}
 }
 export const validName = text => typeof text==='string' && /^[\p{L}\p{M}· ]{1,8}$/u.test(text) && /\p{L}/u.test(text)
 const within=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b
@@ -188,7 +189,7 @@ export function validate(raw){
   if(typeof raw?.name!=='string')invalid()
   const c=migrate(raw)
   if(!c || c.version!==4 || !['edit','done'].includes(c.stage) || !within(c.tab,0,3) ||
-    (c.stage==='done' && !validName(c.name)) || !within(c.face,1,10) || typeof c.locked!=='boolean' ||
+    (c.stage==='done' && !validName(c.name)) || !within(c.face,1,playerFaceCount) || typeof c.locked!=='boolean' ||
     !Array.isArray(c.court) || c.court.length!==100 ||
     (c.custom!==null && !(typeof c.custom==='string' && c.custom.length<=1600000 &&
       /^data:image\/(webp|png|jpeg);base64,[a-zA-Z0-9+/]+=*$/u.test(c.custom))))invalid()

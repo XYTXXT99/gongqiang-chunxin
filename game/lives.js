@@ -1,9 +1,9 @@
-import {familyHead} from './kin.js?v=2700'
-import {ranks} from './selection.js?v=2700'
-import {namedChild} from './lineage.js?v=2700'
-import {promiseLine,threads} from './late-letters.js?v=2700'
-import {record,publicDeed} from './records.js?v=2700'
-import {faithOf} from './promises.js?v=2700'
+import {familyHead} from './kin.js?v=2800'
+import {ranks} from './selection.js?v=2800'
+import {namedChild} from './lineage.js?v=2800'
+import {promiseLine,threads} from './late-letters.js?v=2800'
+import {record,publicDeed} from './records.js?v=2800'
+import {faithOf} from './promises.js?v=2800'
 
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b
 const year=t=>Math.floor((t+6)/36)+1
@@ -371,7 +371,7 @@ export function lifeRetrospect(h,d,i=h.me){
   lines.push(time+'，初封'+ranks[r.initialLevel]+seat+'。'+
     (p.office===9?(fallen?'失而复得的凤印又回到你案头。':'六宫的急信，都送到了你的案前。'):
     fallen?'交还凤印以后，人们又改口唤你'+ranks[p.office]+'。':
-    high>r.initialLevel?'从前站在你前面的人，也记得你领旨的模样。':'初来那天的名签，还夹在册子里。'))
+    high>r.initialLevel?'从前站在你前面的人，也记得你领旨的模样。':'刚入宫时的名签，还珍藏在你的册子里。'))
   if(voice.decree>0){
     lines[0]+='掌印时亲裁了'+voice.decree+'件宫务。'+(p.office!==9?'':voice.trust<=-3?'判词归了档，底下的人却还心有不平。':
       voice.trust>=3?'再有难处，她们也肯到你这里说了。':'')

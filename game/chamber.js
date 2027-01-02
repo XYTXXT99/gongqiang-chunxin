@@ -1,35 +1,35 @@
-import {usedCall} from './visits.js?v=2700'
-import {caseSignal} from './inquest.js?v=2700'
-import {due,canFinish} from './chronicle.js?v=2700'
-import {closedView} from './chronicle-view.js?v=2700'
-import {sealCase,taskBlock} from './rank.js?v=2700'
-import {request,lifeRetrospect} from './years.js?v=2700'
-import {birthdayLabel,hasBirthday,birthdayHint} from './birthday.js?v=2700'
-import {ageAt,relation as kinship,kinName} from './kin.js?v=2700'
-import {ladyView} from './lady-view.js?v=2700'
-import {clanLabel} from './clans.js?v=2700'
-import {festivalStage} from './festival.js?v=2700'
-import {festivalView} from './festival-view.js?v=2700'
-import {cold,staffStage} from './retinue.js?v=2700'
-import {renderStaff} from './staff-view.js?v=2700'
-import {awaiting} from './rank.js?v=2700'
-import {progress,rankScene} from './rank-view.js?v=2700'
-import {latestImportant} from './bulletins.js?v=2700'
-import {nurseryView} from './heir-view.js?v=2700'
-import {attributes,family,picture,grades,townOf} from './character.js?v=2700'
-import {fineOf,traitsOf} from './traits.js?v=2700'
-import {results} from './selection.js?v=2700'
-import {head,portraitOf} from './palace.js?v=2700'
-import {condition} from './lantern.js?v=2700'
-import {nightView} from './night-view.js?v=2700'
-import {journal,highlight} from './journal.js?v=2700'
-import {renderTravel} from './travel.js?v=2700'
-import {household,calendar,sceneDate,points,HOME,CITY} from './life.js?v=2700'
-import {tiers,tier,encounters} from './exchanges.js?v=2700'
+import {usedCall} from './visits.js?v=2800'
+import {caseSignal} from './inquest.js?v=2800'
+import {due,canFinish} from './chronicle.js?v=2800'
+import {closedView} from './chronicle-view.js?v=2800'
+import {sealCase,taskBlock} from './rank.js?v=2800'
+import {request,lifeRetrospect} from './years.js?v=2800'
+import {birthdayLabel,hasBirthday,birthdayHint} from './birthday.js?v=2800'
+import {ageAt,relation as kinship,kinName} from './kin.js?v=2800'
+import {ladyView} from './lady-view.js?v=2800'
+import {clanLabel} from './clans.js?v=2800'
+import {festivalStage} from './festival.js?v=2800'
+import {festivalView} from './festival-view.js?v=2800'
+import {cold,staffStage} from './retinue.js?v=2800'
+import {renderStaff} from './staff-view.js?v=2800'
+import {awaiting} from './rank.js?v=2800'
+import {progress,rankScene} from './rank-view.js?v=2800'
+import {latestImportant} from './bulletins.js?v=2800'
+import {nurseryView} from './heir-view.js?v=2800'
+import {attributes,family,picture,grades,townOf} from './character.js?v=2800'
+import {fineOf,traitsOf} from './traits.js?v=2800'
+import {results} from './selection.js?v=2800'
+import {head,portraitOf} from './palace.js?v=2800'
+import {condition} from './lantern.js?v=2800'
+import {nightView} from './night-view.js?v=2800'
+import {journal,highlight} from './journal.js?v=2800'
+import {renderTravel} from './travel.js?v=2800'
+import {household,calendar,sceneDate,points,HOME,CITY} from './life.js?v=2800'
+import {tiers,tier,encounters} from './exchanges.js?v=2800'
 
-import {intrigueView} from './intrigue-view.js?v=2700'
-import {royalView,royalInfo,childrenBook} from './royal-view.js?v=2700'
-import {confined} from './intrigue.js?v=2700'
+import {intrigueView} from './intrigue-view.js?v=2800'
+import {royalView,royalInfo,childrenBook} from './royal-view.js?v=2800'
+import {confined} from './intrigue.js?v=2800'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const b=(doIt,label,cls,v=0,more='')=>`<button data-do="${doIt}" class="${cls}" data-v="${v}" ${more}>${label}</button>`
@@ -123,7 +123,7 @@ function stats(c,self,state){
     ${state?`<div class="lineDetail eveningCount"><span><small>侍寝</small> 本月 ${state.visitsMonth} 次 · 共 ${state.visits} 次</span><span><small>太后好感</small> ${self.regard}</span></div>`:''}
     ${state?'<div class="royalStats">'+royalInfo(c.life,self.i)+'</div>'+childrenBook(c.life,self.i):''}
     <div class="measure">${[0,1,2,3,4,5].map(stat).join('')}</div>
-    <div class="lineDetail"><small>特质</small><span>${gifts.map(g=>g.name).join('　')||'无'}</span></div>
+    <div class="lineDetail"><small>特质</small><span class="traitNames" data-no-polish>${gifts.map(g=>'<span class="traitTag" data-trait-id="'+g.id+'">'+esc(g.name)+'</span>').join('')||'无'}</span></div>
   </div>`
 }
 function talents(c,state){
@@ -138,7 +138,7 @@ function talents(c,state){
 function giftsPage(c,state){
   const gifts=traitsOf(state?{...c,...condition(c.life,state)}:c)
   return `<div class="giftsPage"><small>常规特质　${gifts.filter(g=>!g.special).length} / 6</small>
-    ${gifts.map(t=>`<div class="giftRow"><span><b>${t.name}</b> <small>${t.group}</small></span><small>${t.detail}</small></div>`).join('')||'<p>尚无特质</p>'}</div>`
+    ${gifts.map(t=>`<div class="giftRow"><span><b data-no-polish data-trait-id="${t.id}">${esc(t.name)}</b> <small>${t.group}</small></span><small>${t.detail}</small></div>`).join('')||'<p>尚无特质</p>'}</div>`
 }
 function rollCall(c,h,listOnly=false,invite=false){
   const {rows,me}=h,d=c.life

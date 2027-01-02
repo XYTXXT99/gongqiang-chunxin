@@ -1,5 +1,5 @@
-import {polishRendered} from './prose.js?v=2700'
-import {baseFaces,isNewFace} from './face-catalog.js?v=2700'
+import {polishRendered} from './prose.js?v=2800'
+import {baseFaces,isNewFace} from './face-catalog.js?v=2800'
 // One small contact sheet per role. The large portrait is upgraded only if its
 // original element is still on screen, even when the player taps several names.
 const folder='game/art/faces/'
@@ -90,7 +90,7 @@ export function mount(root,html){
   // Keep raw HTML renderers usable in headless tests and old exports.
   root.innerHTML=html.replace(/\bsrc="assets\/portraits\/(maids|consorts|emperors|dowagers|eunuchs|guards|physicians)\/(\d{3})\.png"/g,'data-face="$1/$2"')
   polishRendered(root)
-  for(const img of root.querySelectorAll('.onstage img[src^="game/art/P"]')){
+  for(const img of root.querySelectorAll('.onstage img[src^="game/art/P"],.silhouette img[src^="game/art/P"]')){
     const id=img.getAttribute('src').match(/^game\/art\/P(\d{2})\.webp$/)?.[1]
     if(id){img.removeAttribute('src');img.dataset.face='player/'+id}
   }

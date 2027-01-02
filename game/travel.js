@@ -1,13 +1,13 @@
-import {callCost,usedCall,callUsed,salutation,decline,titles,rebukeCost} from './visits.js?v=2700'
-import {question,visitCost} from './visit-tales.js?v=2700'
-import {canPlot} from './inquest.js?v=2700'
-import {COURT} from './lantern.js?v=2700'
-import {courtView} from './night-view.js?v=2700'
-import {places} from './outings.js?v=2700'
-import {household,sceneDate,region,HOME,CITY,LAKE,HILL,points,calls,giftPrice,teaPrice,activityCost} from './life.js?v=2700'
-import {greet,tiers,tier} from './exchanges.js?v=2700'
-import {portraitOf} from './palace.js?v=2700'
-import {highlight} from './journal.js?v=2700'
+import {callCost,usedCall,callUsed,salutation,decline,titles,rebukeCost} from './visits.js?v=2800'
+import {question,visitCost} from './visit-tales.js?v=2800'
+import {canPlot} from './inquest.js?v=2800'
+import {COURT} from './lantern.js?v=2800'
+import {courtView} from './night-view.js?v=2800'
+import {places} from './outings.js?v=2800'
+import {household,sceneDate,region,HOME,CITY,LAKE,HILL,points,calls,giftPrice,teaPrice,activityCost} from './life.js?v=2800'
+import {greet,tiers,tier} from './exchanges.js?v=2800'
+import {portraitOf} from './palace.js?v=2800'
+import {highlight} from './journal.js?v=2800'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const b=(key,label,cls='link',n=0,extra='')=>`<button data-do="${key}" data-v="${n}" class="${cls}" ${extra}>${label}</button>`
