@@ -4,6 +4,7 @@ import {attributes,grades,townOf} from './character.js?v=3100'
 import {clanLabel,postTitle} from './clans.js?v=3100'
 import {natures,tier,tiers} from './exchanges.js?v=3100'
 import {confined} from './intrigue.js?v=3100'
+import {maternalLabel} from './maternal.js?v=3103'
 import {condition,pregnancyInfo} from './lantern.js?v=3100'
 import {calendar} from './life.js?v=3100'
 import {portraitOf} from './palace.js?v=3100'
@@ -50,6 +51,7 @@ function portrait(d,h,r,clan){
     ${line('家乡',join(home.name,home.region,p.town===self.p.town&&'同乡'))}
     ${line(other.dead?'旧居':'住所',join(r.place,r.palace===self.palace&&'同宫',!other.dead&&status))}
     ${line('风仪',face)}
+    ${!other.dead?line('身子',join('体质'+look(0),other.acquainted&&String(values[0]),maternalLabel(d,other)&&(other.maternal.kind==='birth'?'产后调养':'小产调养'))):''}
     ${childrenBook(d,i)}
     ${visits(d,me,i)}
     ${confidences(h,d,r).length?button('ladyPage',other.dead?'再读故人往事 ›':'听她说近况 ›','link ladyHear',3):''}

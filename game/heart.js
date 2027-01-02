@@ -5,6 +5,7 @@ import {prestige} from './rank.js?v=3100'
 import {newChild,restoreChild} from './heirs.js?v=3100'
 import {roll} from './character.js?v=3100'
 import {fineOf} from './traits.js?v=3100'
+import {beginMaternal} from './maternal.js?v=3103'
 import {gardenScene,gardenChoice} from './garden.js?v=3100'
 import {letterScene,vowScene,birthScene,childTitle} from './private-scenes.js?v=3100'
 
@@ -258,7 +259,9 @@ export function royalMorning(h,d,record){
     // additional siblings never grant extra pregnancy / birth rewards.
     const delta=prestige(d,i,22,'皇嗣降生')
     const birth=r.rank+r.name+'平安诞下'+childrenText+'。'
+    const loss=beginMaternal(h,d,r,'birth',count)
     publicDeed(d,i,birth)
+    if(i===h.me&&loss)record(d,'生产后身子虚弱，体质 −'+loss+'。接下来六旬可通过休息、问诊逐渐恢复。',6)
     familyEcho(d,i,4,1,'诞育皇嗣')
     record(d,'报喜 · '+birth+(i===h.me&&delta?'威望 +'+delta:''),6,true)
     if(i!==h.me)report(d,birth+'报喜的红笺已经送到了。','诞育')

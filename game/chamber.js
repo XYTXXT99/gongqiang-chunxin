@@ -21,6 +21,7 @@ import {attributes,family,picture,grades,townOf} from './character.js?v=3100'
 import {fineOf,traitsOf} from './traits.js?v=3100'
 import {results} from './selection.js?v=3100'
 import {head,portraitOf} from './palace.js?v=3100'
+import {maternalLabel} from './maternal.js?v=3103'
 import {condition,pregnancyInfo} from './lantern.js?v=3100'
 import {nightView} from './night-view.js?v=3100'
 import {journal,highlight} from './journal.js?v=3100'
@@ -125,6 +126,7 @@ function stats(c,self,state){
     <div class="lineDetail"><small>住所</small>${known}</div>
     ${state?`<div class="lineDetail eveningCount"><span><small>侍寝</small> 本月 ${state.visitsMonth} 次 · 共 ${state.visits} 次</span><span><small>太后好感</small> ${self.regard}</span></div>`:''}
     ${state?'<div class="royalStats">'+royalInfo(c.life,self.i)+'</div>'+heartHistory(c.life,self.i)+childrenBook(c.life,self.i):''}
+    ${state&&maternalLabel(c.life,state)?'<div class="lineDetail"><small>调养</small><span>'+esc(maternalLabel(c.life,state))+'</span></div>':''}
     <div class="measure">${[0,1,2,3,4,5].map(stat).join('')}</div>
     <div class="lineDetail"><small>特质</small><span class="traitNames" data-no-polish>${gifts.map(g=>'<span class="traitTag" data-trait-id="'+g.id+'">'+esc(g.name)+'</span>').join('')||'无'}</span></div>
   </div>`

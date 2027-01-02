@@ -129,7 +129,7 @@
       screen.src=gameURL.href
       document.body.replaceChildren(screen)
     } else {
-      import('./game/app.js?v=3102').catch(()=>{
+      import('./game/app.js?v=3103').catch(()=>{
         const status=document.getElementById('bootStatus')
         status.textContent='游戏加载失败，请检查网络。'
         const retry=document.createElement('button');retry.textContent='重新加载';retry.className='btn sub';retry.addEventListener('click',()=>location.reload());status.after(retry)

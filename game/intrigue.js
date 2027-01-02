@@ -9,8 +9,9 @@ import {condition} from './lantern.js?v=3100'
 import {defenses,judge,recentOffenses} from './judgment.js?v=3100'
 import {householdStaff,report,cold} from './retinue.js?v=3100'
 import {serviceList} from './service.js?v=3100'
-import {publicDeed,familyEcho,publicInjury} from './records.js?v=3102'
+import {publicDeed,familyEcho,publicInjury} from './records.js?v=3103'
 import {relation} from './kin.js?v=3100'
+import {beginMaternal} from './maternal.js?v=3103'
 
 // IDs and inventory slots are persistent. Only append new entries.
 export const plots=[
@@ -332,10 +333,11 @@ function consequence(h,d,s,i){
       name+'的脸落了疤，现在出来总戴着面纱。'
   }
   if(s.drug===2){
+    const loss=beginMaternal(h,d,v,'loss')
     b.confirmed=-1
     b.recoverUntil=d.turn+3
     publicInjury(h,d,j,2)
-    return (mine?'你':name)+'没能保住这一胎，需要休养三旬。'
+    return (mine?'你':name)+'没能保住这一胎，需要休养三旬。'+(mine&&loss?'体质 −'+loss+'，接下来六旬可调养。':'')
   }
   b.dead=true;b.confirmed=-1;b.recoverUntil=0;b.at=-1
   publicDeed(d,j,v.rank+name+'离世。')

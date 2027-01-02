@@ -16,7 +16,8 @@ import {buildStaff,restoreStaff,staffStage,staffSceneAction,staffMorning,cold} f
 import {buildService,restoreService,npcService} from './service.js?v=3100'
 import {workAtHome,npcMaid} from './maid.js?v=3100'
 import {startRank,restoreRank,restoreWrits,residence,payScale,prestige,reviewRanks,atDesk,awaiting,accept,initiative,npcTask,task} from './rank.js?v=3100'
-import {record,restorePublicInjuries} from './records.js?v=3102'
+import {record,restorePublicInjuries,publicDeed} from './records.js?v=3103'
+import {maternalMorning,restoreMaternal} from './maternal.js?v=3103'
 import {pregnancyNews} from './bulletins.js?v=3100'
 import {nurseryAct,promptChild,nurseryMorning,npcParent,restoreBook,mendHousehold,offerOpen} from './heirs.js?v=3100'
 import {roll,attributes} from './character.js?v=3100'
@@ -30,7 +31,7 @@ import {newWalks,restoreWalks,drawStory,rememberStory} from './echoes.js?v=3100'
 import {places} from './outings.js?v=3100'
 
 import {initialHeart,restoreHeart,restoreRoyal,royalMorning,npcMail,tryGarden,royalAct,moveHeart} from './heart.js?v=3100'
-import {initialMonth,restoreMonth,initialPlots,confined,schemeAction,duskActor,duskPlot,restorePlots,restoreScheme,dangerActive,clearExpiredPeril,npcRespondToPeril} from './intrigue.js?v=3102'
+import {initialMonth,restoreMonth,initialPlots,confined,schemeAction,duskActor,duskPlot,restorePlots,restoreScheme,dangerActive,clearExpiredPeril,npcRespondToPeril} from './intrigue.js?v=3103'
 
 const pick=a=>a[roll(a.length)]
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi))
@@ -205,7 +206,7 @@ function pastime(d,r,action){
     state.energy=Math.min(100,old+10)
     const v=fineOf(r.p,state.gains)[0]
     const desc=v<400?'脉象略虚，要按时用膳。':old<40?'近来劳神，早些歇下吧。':'身体没什么大碍，照常生活就好。'
-    return '太医收了脉枕。「'+desc+'」　体质 '+v+'，精力 +'+(state.energy-old)
+    return '太医收了脉枕。「'+desc+'」　体质 '+v+'，精力 +'+(state.energy-old)+(state.maternal?'；本旬已安排调养，下旬额外恢复体质。':'')
   }
   const plus=improve(r,state,0,roll(6)===0?1:0)
   return pick(strolls)+(plus?'　体质 +1':'')
@@ -298,6 +299,8 @@ const rumorLines=[
 function npcAction(h,d,r,busy){
   const {rows,me}=h,i=r.i,s=d.people[i],nature=r.nature
   if(npcRespondToPeril(h,d,i))return
+  if(s.maternal?.remaining>0&&!s.doctor&&roll(3)!==0){pastime(d,r,5);return}
+  if(s.maternal?.remaining>0&&s.energy<75){pastime(d,r,4);return}
   if(s.energy<16 || s.energy<45&&roll(4)===0){pastime(d,r,4);return}
   if(s.serviceBook?.voice?.retired>=0){
     if(!npcInquiry(h,d,r,record)&&!npcParent(h,d,r,record)&&!npcService(h,d,i))pastime(d,r,s.energy<32?4:roll(4))
@@ -404,8 +407,16 @@ function nextTurn(h,d){
   d.at=HOME;d.news=''
   for(const r of h.rows){
     const s=d.people[r.i]
-    if(s.dead){s.visitsMonth=0;continue}
+    if(s.dead){s.visitsMonth=0;delete s.maternal;continue}
     if(s.banUntil===d.turn&&d.staff.homes[r.i].cold!==d.turn)record(d,r.name+'解了禁足，已可照常走动。',3)
+    const recovering=s.maternal?.remaining||0
+    const kind=s.maternal?.kind
+    const recovered=maternalMorning(d,r)
+    if(r.i!==h.me&&recovering&&!s.maternal)publicDeed(d,r.i,r.name+(kind==='birth'?'产后':'小产后')+'调养期结束，'+(recovering>recovered?'身子仍需慢慢将养。':'身子已经恢复。'))
+    if(r.i===h.me&&recovering){
+      if(recovered)record(d,'将养了一旬，体质 +'+recovered+'。',1)
+      if(!s.maternal)record(d,'调养期结束。'+(recovering>recovered?'仍有 '+(recovering-recovered)+' 点体质尚未恢复，往后可以继续锻炼、调养。':'体质已经恢复到生产或小产前的水平。'),1)
+    }
     s.energy=Math.min(100,s.energy+22+r.e.nightEnergy)
     s.walksBook.today=[];s.doctor=false;s.seen=[];s.callKinds=[];s.practice=[0,0,0,0]
     if(first)s.visitsMonth=0
@@ -808,11 +819,11 @@ export function restoreGame(raw){
   const old=d.v===1,legacy=d.v<3
   const people=d.people.map((p,i)=>{
     if(!p||!int(p.energy,0,100)||!int(p.silver,0,20000000)||!vector(p.gains,10)||
-      !p.gains.every((g,k)=>int(g,k===1&&d.v>=4?-999:0,999))||!int(p.last,-1,7)||typeof p.doctor!=='boolean'||
+      !p.gains.every((g,k)=>int(g,(k===0||k===1&&d.v>=4)?-999:0,999))||!int(p.last,-1,7)||typeof p.doctor!=='boolean'||
       !Array.isArray(p.seen)||p.seen.length>points||!p.seen.every(x=>int(x,0,n-1)&&x!==i))invalid()
     if(!old&&(!int(p.at,HOME,VISITING)||!vector(p.practice,4)||!p.practice.every(x=>int(x,0,15))||!int(p.elder??0,-100,100)))invalid()
     const favor=legacy?initialFavor(rows[i]):restoreFavor(p,d.turn,d.v)
-    const state={...favor,...restoreHeart(p,favor,d),past:restorePast(p.past,i,n,d.turn,d.children?.length??0),walksBook:restoreWalks(p.walksBook,places,d.turn),...restorePlots(p,d.turn,rows[i].level,d.v<4),energy:p.energy,silver:p.silver,gains:p.gains.slice(),last:p.last,doctor:p.doctor,seen:p.seen.slice(),
+    const state={...favor,...restoreHeart(p,favor,d),past:restorePast(p.past,i,n,d.turn,d.children?.length??0),walksBook:restoreWalks(p.walksBook,places,d.turn),...restorePlots(p,d.turn,rows[i].level,d.v<4),energy:p.energy,silver:p.silver,gains:p.gains.slice(),...restoreMaternal(p,d.turn),last:p.last,doctor:p.doctor,seen:p.seen.slice(),
       callKinds:readCallKinds(d,h,i,p,invalid),...restoreTale(p,d.turn,invalid),
       at:old?HOME:i!==me&&p.at===COURT?VISITING:p.at,practice:old?[0,0,0,0]:p.practice.slice(),elder:old?0:p.elder||0}
     return {...state,...restoreRank(rows[i],p,d,state)}
