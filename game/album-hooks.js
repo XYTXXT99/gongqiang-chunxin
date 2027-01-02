@@ -1,11 +1,11 @@
-import {QUEEN,awaiting} from './rank.js?v=1600'
-import {condition} from './lantern.js?v=1600'
-import {tierOf} from './heart.js?v=1600'
-import {childTale} from './heir-tales.js?v=1600'
-import {feast} from './festival.js?v=1600'
-import {gradeOf} from './tribute.js?v=1600'
-import {staffStage} from './retinue.js?v=1600'
-import {familyHead} from './kin.js?v=1600'
+import {QUEEN,awaiting} from './rank.js?v=1700'
+import {condition} from './lantern.js?v=1700'
+import {tierOf} from './heart.js?v=1700'
+import {childTale} from './heir-tales.js?v=1700'
+import {feast} from './festival.js?v=1700'
+import {gradeOf} from './tribute.js?v=1700'
+import {staffStage} from './retinue.js?v=1700'
+import {familyHead} from './kin.js?v=1700'
 
 const gardens={1:26,3:27,7:28}
 const outings={2:97,6:98,9:99}
@@ -37,7 +37,7 @@ function imperial(d,before,action,me,add){
   }
 
   if(!night)return
-  if(!before.night){
+  if(!before.night||before.night.stage==='intercept'&&action==='intercept'){
     if(night.stage==='alone')add(96)
     if(night.stage==='away'&&night.first===me&&night.rival===night.target)add(95)
     if(night.stage==='welcome'&&night.target===me){
@@ -129,7 +129,7 @@ export function scenesFor(c,action,n,before){
   family(d,before,me,add)
   if(action==='heirCounsel'&&before.nursery?.page==='contest'&&d.nursery?.page==='result')add(102)
 
-  if(action==='feastAttend'&&d.festival.stage==='play')add(celebrations[feast(d.turn)?.month])
+  if(action==='feastAttend'&&d.festival.stage==='play')add(celebrations[feast(d)?.id])
   if(action==='feastOffer'&&d.festival.stage==='result'){
     const r=d.festival.review
     if(r.art>=0&&gradeOf(r.score)>=2)add(67+r.art)

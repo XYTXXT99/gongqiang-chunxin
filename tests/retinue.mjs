@@ -11,6 +11,7 @@ const reload=c=>restoreGame(JSON.parse(JSON.stringify(c)))
 let seed=9376
 Math.random=()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
 const base=fresh()
+base.royalBirthday=9 // April feast so the newly chosen maid has an announcement.
 allocate(base)
 base.stage='done'
 base.selection=startSelection(base)

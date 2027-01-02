@@ -1,10 +1,11 @@
-import {personDay} from './kin.js?v=1600'
-import {duties} from './retinue.js?v=1600'
-import {serviceList} from './service.js?v=1600'
-import {candidates} from './weddings.js?v=1600'
-import {birthdayCards,birthdayList,birthdayLabel} from './birthday.js?v=1600'
-import {calendar} from './life.js?v=1600'
-import {highlight} from './journal.js?v=1600'
+import {title} from './lineage.js?v=1700'
+import {maidDay,parentDay} from './kin.js?v=1700'
+import {duties} from './retinue.js?v=1700'
+import {serviceList} from './service.js?v=1700'
+import {candidates} from './weddings.js?v=1700'
+import {birthdayCards,birthdayList,birthdayLabel} from './birthday.js?v=1700'
+import {calendar} from './life.js?v=1700'
+import {highlight} from './journal.js?v=1700'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const button=(action,n,body,attrs='')=>'<button data-do="birthday'+action+'" data-v="'+esc(n)+'" '+attrs+'>'+body+'</button>'
@@ -34,7 +35,7 @@ function celebration(h,card){
 function dates(h,d){
   const children=d.children.map(k=>{
     const wait=(k.born%36-d.turn%36+36)%36
-    return {name:(k.boy?'皇子':'公主')+' '+(k.name||'待赐名'),date:birthdayLabel((k.born+6)%36),wait}
+    return {name:title(d,k)+' '+(k.name||'待赐名'),date:birthdayLabel((k.born+6)%36),wait}
   })
   return birthdayList(h,d).concat(children).sort((a,b)=>a.wait-b.wait)
 }
@@ -60,20 +61,21 @@ function householdDates(h,d){
   const family=d.court?.clans[h.me],home=d.staff?.homes[h.me]
   if(!family||!home)return ''
   const list=[]
-  function add(who,name,day=personDay(h,name)){
+  function add(who,name,day){
     list.push({name:who+' '+name,date:birthdayLabel(day),wait:(day+66-d.turn%36)%36})
   }
-  add(family.birth===2?'养父':'父亲',family.name)
-  add(...family.mother.split(' '))
+  add(family.birth===2?'养父':'父亲',family.name,parentDay(h,d,h.me,family.name))
+  const [title,mother]=family.mother.split(' ')
+  add(title,mother,parentDay(h,d,h.me,mother,'mother'))
   for(const [n,w] of Object.entries(d.weddings)){
     const k=d.children[n]
     if(k.mother!==h.me&&k.guardian!==h.me)continue
     const mate=candidates(h,d,k)[w.choice]
-    add(k.boy?'儿媳':'女婿',mate.name)
+    add(k.boy?'儿媳':'女婿',mate.name,mate.day)
     for(const b of w.children)add((k.boy?'孙':'外孙')+(b.boy?'儿':'女'),b.name,(b.born+6)%36)
   }
-  home.crew.forEach((m,i)=>add(duties[i],m.name))
-  for(const p of serviceList(h,d,h.me))add(p.role,p.name)
+  home.crew.forEach((m,i)=>add(duties[i],m.name,maidDay(h,m)))
+  for(const p of serviceList(h,d,h.me))add(p.role,p.name,p.day)
   return '<details class="birthKin"><summary>家人与宫人 · 生辰帖</summary>'+roster(list.sort((a,b)=>a.wait-b.wait))+'</details>'
 }
 function year(h,d){

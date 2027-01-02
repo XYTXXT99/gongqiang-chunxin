@@ -1,8 +1,8 @@
-import {moveHeart} from './heart.js?v=1600'
-import {fineOf} from './traits.js?v=1600'
-import {prestige,standing,lower} from './rank.js?v=1600'
-import {householdStaff,exile} from './retinue.js?v=1600'
-import {relation} from './kin.js?v=1600'
+import {moveHeart} from './heart.js?v=1700'
+import {fineOf} from './traits.js?v=1700'
+import {prestige,standing,lower} from './rank.js?v=1700'
+import {householdStaff,exile} from './retinue.js?v=1700'
+import {relation} from './kin.js?v=1700'
 
 // 按 audience.js 中的皇帝次序。看不看得出、看出来后肯不肯护短、
 // 真要问罪时罚得多重，分开判断。口谕分别对应存疑、偏护、问罪。
@@ -63,6 +63,12 @@ const insist=[
 ]
 const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n))
 const chance=p=>Math.random()*100<p
+// A quiet year should make a new hearing different from a second charge
+// tomorrow. An old save has no date, so keep its existing record intact.
+export function recentOffenses(d,p){
+  const elapsed=p.caseAt>=0?d.turn-p.caseAt:0
+  return Math.max(0,(p.offenses||0)-Math.floor(elapsed/18))
+}
 const pleas={
   sister:'妾与她同出一门，明知要避嫌，还是想求陛下容她把话说完。',
   clan:'妾与她同族，不敢隐瞒。只求陛下再听她一句。',
@@ -79,8 +85,9 @@ function voices(h,d,{actor,target}){
   for(const r of h.rows){
     const i=r.i,s=d.people[i]
     if(i===actor||i===target||i===h.me||s.dead||s.banUntil>d.turn)continue
-    const a=d.links[i][actor]+sympathy(d,i,actor,d.links[i][actor])
-    const b=d.links[i][target]+sympathy(d,i,target,d.links[i][target])
+    const debt=j=>d.people[i].past?.friend===j?d.people[i].past.faith:0
+    const a=d.links[i][actor]+debt(actor)+sympathy(d,i,actor,d.links[i][actor])
+    const b=d.links[i][target]+debt(target)+sympathy(d,i,target,d.links[i][target])
     if(a===b||Math.max(a,b)<10)continue
     const will=Math.max(a,b)+Math.abs(a-b)/2+[0,4,12,9,6][r.nature]
     list.push({r,ally:a>b,will})
@@ -188,7 +195,8 @@ export function judge(h,d,k,choice){
   const favor=.72*(standing(a)-standing(b))+.55*(a.impression-b.impression)+
     .065*(a.affection-b.affection)+love*22
   const elder=(r.initialRegard+a.elder)-(t.initialRegard+b.elder)
-  const repeat=Math.min(a.offenses||0,4)
+  const previous=recentOffenses(d,a),repeat=Math.min(previous,4)
+  if(repeat&&a.caseAt>=0)lines.push(d.turn-a.caseAt<3?'旧案的朱批还没干，新供词又送了进来。':'掌事把先前那宗案子的案卷也呈了上来。')
   const skill=(stats[4]-500)/40+r.e.response*4
   const charm=(stats[3]-500)/60+standing(a)/6
   const style=h.world.king.style[[1,0,3,2][defense]]
@@ -203,16 +211,20 @@ export function judge(h,d,k,choice){
     return finish('clear',king.doubt,'证据不足，暂不追究。')
 
   // 偏袒不会抹去前过。两方的感情和威望都按裁决前的值计算。
-  a.offenses=Math.min(999,(a.offenses||0)+1)
+  a.offenses=Math.min(999,previous+1)
+  a.caseAt=d.turn
   const gravity=severity*11+(k.success?5:0)
   const mitigation=[evidence>=70?-9:0,0,charm*.6,10][defense]
   const mercy=.33*standing(a)+.025*a.affection+.54*favor+.09*elder+king.mercy+help*.7+
     mitigation-petition*10-gravity*.68-repeat*13-12
-  if(chance(clamp(mercy,0,98)))
+  // Knowing pardons can still happen, but a string of fresh convictions
+  // (especially serious ones) eventually exhausts even a favourite's credit.
+  const ceiling=clamp(96-repeat*15-Math.max(0,severity-2)*9,8,96)
+  if(chance(clamp(mercy,0,ceiling)))
     return finish('pardon',king.spare,'罪已坐实，皇帝免了'+r.name+'的处罚。')
   const clan=d.court?.clans[actor]??r.p
   const family=clan.rank?5-clan.rank:clan.job<=2?-3:0
-  const weight=gravity+evidence*.1+king.strict+petition*8+repeat*7-
+  const weight=gravity+evidence*.1+king.strict+petition*8+repeat*(severity<3?4:6)-
     favor*.16-elder*.08-family-r.level-help*.65-mitigation
   const {result,notice}=punish(h,d,r,weight)
   return {...finish('punish',king.blame,result),notice}

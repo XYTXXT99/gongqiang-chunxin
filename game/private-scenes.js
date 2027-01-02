@@ -105,13 +105,18 @@ const parentLines=[
   '朕手上没个轻重。你教教朕，该怎么抱？','礼都行过了。今日在这里，不必再讲规矩。'
 ]
 const nursery=['阿宁','团团','小满','阿禾','岁安','绵绵','阿棠','圆圆','阿梨','阿初','元宝','小鹿','阿昭','小九','阿陶','舟舟','长乐','安安','阿竹','蓁蓁','知春','阿暖','双双','清晏']
+const petNames=[...new Set([...nursery,...Array.from('荷莲玉梅桂砚霁川泉桃岚枫桐锦杏芙桂菱宁霜望竹笙梨团棠桔灵兰云辰燕初瑛月清雪乔蓉菊茶昭元玥福筝瑞禾柳萤棉宛萱',c=>[c+c,'阿'+c,'小'+c,c+'儿']).flat()])]
 export const childTitle=k=>k.boy?'皇子':'公主'
 export function birthScene(h,d,i,child,tier){
   const k=h.emperorId
-  const used=new Set(d.children.filter(b=>b!==child&&b.mother===i).map(b=>b.name))
-  const start=(h.seed+child.born+i*5)%nursery.length
-  const names=Array.from({length:nursery.length},(_,n)=>nursery[(n+start)%nursery.length]).filter(n=>!used.has(n))
-  while(names.length<3)names.push('小'+(used.size+names.length+1))
+  const used=new Set(d.children.filter(b=>b!==child).map(b=>b.name))
+  const start=(h.seed+child.born+i*5)>>>0
+  const names=[]
+  for(let j=0;j<petNames.length&&names.length<3;j++){
+    const candidate=petNames[(start+j)%petNames.length]
+    if(!used.has(candidate))names.push(candidate)
+  }
+  for(let j=1;names.length<3;j++)if(!used.has('阿'+j))names.push('阿'+j)
   const greeting=tier>=3?'\n「'+parentLines[k]+'」':tier===2?'\n随礼还捎了句话。「'+['朕挑的，可还喜欢？','夜间不必来谢恩。','叫她安心歇着。','听着像檐下的风铃。','等大些，朕教孩子骑马。','这几日的请安一并免了。'][k]+'」':''
   const favored=names[2]
   const title=childTitle(child)

@@ -1,8 +1,9 @@
-import {progress} from './rank-view.js?v=1600'
-import {stages,tierOf,royalScene,mailBlock} from './heart.js?v=1600'
-import {childTitle} from './private-scenes.js?v=1600'
-import {places} from './outings.js?v=1600'
-import {highlight} from './journal.js?v=1600'
+import {namedChild} from './lineage.js?v=1700'
+import {progress} from './rank-view.js?v=1700'
+import {stages,tierOf,royalScene,mailBlock} from './heart.js?v=1700'
+import {childTitle} from './private-scenes.js?v=1700'
+import {places} from './outings.js?v=1700'
+import {highlight} from './journal.js?v=1700'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const button=(action,label,cls,n=0)=>'<button class="'+cls+'" data-do="'+action+'" data-v="'+n+'">'+esc(label)+'</button>'
@@ -20,7 +21,7 @@ export function childrenBook(d,me){
   return '<details class="childrenBook"><summary>膝下皇嗣 · '+list.length+' 人</summary>'+
     list.map(k=>{
       const age=Math.floor((d.turn-k.born)/3)
-      return '<div>'+(k.mother===me?'':'寄养 · ')+childTitle(k)+'　'+esc(k.name)+'　'+(age>=12?Math.floor(age/12)+' 岁':age?age+' 个月':'未满月')+'</div>'
+      return '<div>'+(k.mother===me?'':'寄养 · ')+childTitle(k)+'　'+esc(namedChild(d,k))+'　'+(age>=12?Math.floor(age/12)+' 岁':age?age+' 个月':'未满月')+'</div>'
     }).join('')+'</details>'
 }
 function letters(d,i,scene){

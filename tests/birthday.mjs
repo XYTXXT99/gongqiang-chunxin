@@ -39,7 +39,7 @@ const load=c=>restoreGame(JSON.parse(JSON.stringify(c)))
 assert.equal(birthdayLabel(0),'正月上旬')
 assert.equal(birthdayLabel(35),'十二月下旬')
 assert.equal(birthdayOf(h,c.life,me),6)
-assert.equal(when(-2),4)
+assert.equal(when(-2),(c.royalBirthday+30)%36)
 assert.equal(birthdayList(h,c.life).length,h.rows.length+2)
 assert.equal(birthdayList(h,c.life)[0].wait,0)
 assert(!birthdayList(h,c.life).some(x=>x.wait<0||x.wait>=36))
@@ -138,7 +138,7 @@ answer(queen,me,0)
 assert.match(today(queen).result,/寿桃/)
 
 // Two concurrent celebrations must remain independently addressable.
-const shared={...h,rows:h.rows.map(r=>r.i===me?{...r,p:{...r.p,birthday:10}}:r)}
+const shared={...h,rows:h.rows.map(r=>r.i===me?{...r,p:{...r.p,birthday:c.royalBirthday}}:r)}
 const same=day(-2)
 startBirthdays(shared,same)
 for(const i of [me,-2])birthdayAct(shared,same,'birthdayRespond',(i+2)*10)
@@ -156,3 +156,34 @@ assert.equal(back.life.ap,ap)
 assert.deepEqual(load(back).life.birthdays,back.life.birthdays)
 assert.throws(()=>act(back,'birthdayRespond',(me+2)*10))
 console.log('PASS birthday desk actions, migration, duplicate rejection and reload')
+
+const automatic=day(-2)
+automatic.people[me].silver=0
+for(const p of automatic.people)p.affection=0
+birthdayEnd(h,automatic)
+assert.equal(automatic.people[me].affection,0)
+assert(automatic.people[a].affection>0)
+const afterRites=structuredClone(automatic.people)
+birthdayEnd(h,automatic)
+assert.deepEqual(automatic.people,afterRites)
+const legacyDay=day()
+legacyDay.pickBirthday=true
+birthdayEnd(h,legacyDay)
+assert(!legacyDay.pickBirthday)
+const gathering=day(a)
+gathering.people[a].silver=100
+gathering.links[a][b]=gathering.links[b][a]=90
+startBirthdays(h,gathering)
+birthdayEnd(h,gathering)
+assert(gathering.links[b][a]>90)
+assert.equal(gathering.links[b][a],gathering.links[a][b])
+assert(gathering.people[a].silver<100)
+assert.equal(gathering.people[me].silver,50)
+const family=day()
+family.children.push({mother:me,guardian:me,born:family.turn-18*36,name:'云安'})
+assert.match(today(family).scene,/云安早早递来贺帖/)
+family.weddings[0]={turn:family.turn,children:[{name:'兰兰',born:family.turn}]}
+assert.match(today(family).scene,/兰兰踩上去的/)
+family.weddings[0].children[0].born-=8*36
+assert.match(today(family).scene,/兰兰也随云安递了贺帖/)
+console.log('PASS NPC family gifts, independent birthday budgets, anniversaries and children’s greetings')

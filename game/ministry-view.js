@@ -1,13 +1,14 @@
-import {family,towns} from './character.js?v=1600'
-import {clanLabel,postTitle} from './clans.js?v=1600'
-import {caseTitle,father,moveOptions} from './ministry.js?v=1600'
-import {COURT} from './lantern.js?v=1600'
-import {calendar} from './life.js?v=1600'
-import {atDesk} from './rank.js?v=1600'
-import {familyHead,relation,kinName,personDay,ageAt} from './kin.js?v=1600'
-import {birthdayLabel} from './birthday.js?v=1600'
-import {ranks} from './selection.js?v=1600'
-import {candidates} from './weddings.js?v=1600'
+import {namedChild} from './lineage.js?v=1700'
+import {family,towns} from './character.js?v=1700'
+import {clanLabel,postTitle} from './clans.js?v=1700'
+import {caseTitle,father,moveOptions} from './ministry.js?v=1700'
+import {COURT} from './lantern.js?v=1700'
+import {calendar} from './life.js?v=1700'
+import {atDesk} from './rank.js?v=1700'
+import {familyHead,relation,kinName,parentDay,ageAt} from './kin.js?v=1700'
+import {birthdayLabel} from './birthday.js?v=1700'
+import {ranks} from './selection.js?v=1700'
+import {candidates} from './weddings.js?v=1700'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const btn=(action,label,i=0,cls='link',attr='')=>'<button data-do="'+action+'" data-v="'+i+'" class="'+cls+'" '+attr+'>'+label+'</button>'
@@ -60,7 +61,7 @@ function householdPage(h,d,i){
   const related=d.court.news.filter(x=>x.i===head||x.peer===head)
   const person=daughters(h,d,i).map(row=>bio(h,d,row)).join('　')
   const familyTitle=r?father(a):'姓名'
-  const day=personDay(h,a.name),age=ageAt(a.age,day,d.turn,h.rows[head]?.joined)
+  const day=parentDay(h,d,i,a.name),age=ageAt(a.age,day,d.turn,h.rows[head]?.joined)
   const [title,name]=a.mother.split(' ')
   const publicNote=a.echo?line('近况',esc(a.echo)):''
   const voice=d.succession?.voices.find(v=>v.clan===head)
@@ -102,14 +103,15 @@ function kinBook(h,d){
     const first=(cycle-1)*36+(month-3)*3
     return date(first+(Math.floor((d.turn-first)/(cycle*36))+1)*cycle*36)
   }
-  const schedule=heading('下次选秀')+line('三年小选',next(3,3))+line('五年大选',next(5,8))
+  const schedule=heading('下次选秀')+line('在宫',d.people.filter(p=>!p.dead).length+' 人 · 三十席满则停选')+
+    line('三年小选',next(3,3)+' · 至多五人')+line('五年大选',next(5,8)+' · 一至十人，依空缺留牌')
   const close=[],others=[]
   d.children.forEach((k,i)=>{
     const w=d.weddings[i]
     if(!w)return
     const spouse=candidates(h,d,k)[w.choice]
     const house=spouse.clan<0?esc(spouse.house):clanLink(d,spouse.clan)+' 一族'
-    const text=line(k.boy?'皇子':'公主',esc(k.name)+' 与 '+esc(spouse.name)+'　'+house)
+    const text=line(k.boy?'皇子':'公主',esc(namedChild(d,k))+' 与 '+esc(spouse.name)+'　'+house)
     if(k.mother===h.me||k.guardian===h.me)close.push(text)
     else others.push(text)
   })

@@ -1,27 +1,29 @@
-import {hasBirthday,birthdayAct,birthdayEnd,birthdayMorning,startBirthdays,restoreBirthdays} from './birthday.js?v=1600'
-import {kinBond,openingFamily,syncFamily} from './kin.js?v=1600'
-import {readAdmissions,appendAdmissions,intake} from './intake.js?v=1600'
-import {newSuccession,successionMorning,npcCounsel,restoreSuccession} from './succession.js?v=1600'
-import {weddingMorning,restoreWeddings,weddingBranches} from './weddings.js?v=1600'
-import {beginCourt,ministryMorning,npcPetition,petition,restoreCourt} from './ministry.js?v=1600'
-import {startFestival,festivalMorning,festivalStage,attendFeast,deskAction,npcFestival,closePending,restoreFestival} from './festival.js?v=1600'
-import {buildStaff,restoreStaff,staffStage,staffSceneAction,staffMorning,cold} from './retinue.js?v=1600'
-import {buildService,restoreService,npcService} from './service.js?v=1600'
-import {workAtHome,npcMaid} from './maid.js?v=1600'
-import {startRank,restoreRank,restoreWrits,residence,payScale,prestige,reviewRanks,atDesk,awaiting,accept,npcTask,task} from './rank.js?v=1600'
-import {record} from './records.js?v=1600'
-import {pregnancyNews} from './bulletins.js?v=1600'
-import {nurseryAct,promptChild,nurseryMorning,npcParent,restoreBook,mendHousehold,offerOpen} from './heirs.js?v=1600'
-import {roll,attributes} from './character.js?v=1600'
-import {fineOf,effectsOf} from './traits.js?v=1600'
-import {results,courtOf,restoreCharacter,ranks} from './selection.js?v=1600'
-import {encounters,response} from './exchanges.js?v=1600'
+import {hasBirthday,birthdayAct,birthdayEnd,birthdayMorning,startBirthdays,restoreBirthdays} from './birthday.js?v=1700'
+import {kinBond,openingFamily,syncFamily} from './kin.js?v=1700'
+import {readAdmissions,appendAdmissions,intake} from './intake.js?v=1700'
+import {newSuccession,successionMorning,npcCounsel,restoreSuccession} from './succession.js?v=1700'
+import {weddingMorning,restoreWeddings,weddingBranches} from './weddings.js?v=1700'
+import {beginCourt,ministryMorning,npcPetition,petition,restoreCourt} from './ministry.js?v=1700'
+import {startFestival,festivalMorning,festivalStage,attendFeast,deskAction,npcFestival,closePending,restoreFestival} from './festival.js?v=1700'
+import {buildStaff,restoreStaff,staffStage,staffSceneAction,staffMorning,cold} from './retinue.js?v=1700'
+import {buildService,restoreService,npcService} from './service.js?v=1700'
+import {workAtHome,npcMaid} from './maid.js?v=1700'
+import {startRank,restoreRank,restoreWrits,residence,payScale,prestige,reviewRanks,atDesk,awaiting,accept,initiative,npcTask,task} from './rank.js?v=1700'
+import {record} from './records.js?v=1700'
+import {pregnancyNews} from './bulletins.js?v=1700'
+import {nurseryAct,promptChild,nurseryMorning,npcParent,restoreBook,mendHousehold,offerOpen} from './heirs.js?v=1700'
+import {roll,attributes} from './character.js?v=1700'
+import {fineOf,effectsOf} from './traits.js?v=1700'
+import {results,courtOf,restoreCharacter,ranks} from './selection.js?v=1700'
+import {encounters,response} from './exchanges.js?v=1700'
 
-import {initialFavor,beginNight,continueNight,canRise,restoreNight,restoreFavor,COURT,audience} from './lantern.js?v=1600'
-import {places} from './outings.js?v=1600'
+import {initialFavor,beginNight,continueNight,canRise,restoreNight,restoreFavor,COURT,audience} from './lantern.js?v=1700'
+import {blankPast,restorePast,yearMorning,intention,answer as writeBack} from './years.js?v=1700'
+import {newWalks,restoreWalks,drawStory,rememberStory} from './echoes.js?v=1700'
+import {places} from './outings.js?v=1700'
 
-import {initialHeart,restoreHeart,restoreRoyal,royalMorning,npcMail,tryGarden,royalAct} from './heart.js?v=1600'
-import {initialMonth,restoreMonth,initialPlots,confined,schemeAction,duskActor,duskPlot,restorePlots,restoreScheme} from './intrigue.js?v=1600'
+import {initialHeart,restoreHeart,restoreRoyal,royalMorning,npcMail,tryGarden,royalAct} from './heart.js?v=1700'
+import {initialMonth,restoreMonth,initialPlots,confined,schemeAction,duskActor,duskPlot,restorePlots,restoreScheme} from './intrigue.js?v=1700'
 
 const pick=a=>a[roll(a.length)]
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi))
@@ -49,7 +51,17 @@ const strolls=[
   '从回廊数着柱子走到尽头，正巧撞见一只打盹的花猫。',
   '园丁剪下几枝花，问你要不要带回去插瓶。'
 ]
-const eventFor=when=>pick(encounters.map((e,i)=>e.when===when?i:-1).filter(i=>i>=0))
+function eventFor(when,h,d,peer){
+  const common=[],personal=[]
+  encounters.forEach((e,id)=>{
+    if(e.when!==when)return
+    if(d?.encounterLog?.some(a=>a[0]===id&&d.turn-a[1]<36))return
+    if(!e.available)common.push(id)
+    else if(h&&e.available(h,d,peer))personal.push(id)
+  })
+  if(personal.length&&(!common.length||roll(5)<3))return pick(personal)
+  return common.length?pick(common):-1
+}
 const stipend=r=>payScale[r.level]
 export function calendar(turn,ap=points){
   const t=turn+6,month=Math.floor(t/3)%12+1,years=Math.floor(t/36)
@@ -99,12 +111,12 @@ function seedFriend(a,b){
 function newResident(r){
   const favor=initialFavor(r),rank=startRank(r,favor)
   return {...favor,...initialHeart(favor),...initialPlots(),...rank,rankTurn:r.joined,hold:r.joined,ready:rank.ready===0?r.joined:-1,
-    energy:90,silver:stipend(r)+r.e.silver,gains:Array(10).fill(0),last:-1,elder:0,doctor:false,seen:[],at:HOME,practice:[0,0,0,0]}
+    past:blankPast(),walksBook:newWalks(),energy:90,silver:stipend(r)+r.e.silver,gains:Array(10).fill(0),last:-1,elder:0,doctor:false,seen:[],at:HOME,practice:[0,0,0,0]}
 }
 export function begin(c){
   const h=household(c),{rows,me}=h
   if(me===-1)throw Error('尚未留牌。')
-  const d={v:12,important:[],writs:[],nursery:null,royal:null,beloved:-1,children:[],scheme:null,affair:null,planner:[],schemeMonth:initialMonth(h,0),night:null,at:HOME,trip:null,story:null,news:'',years:[],ids:rows.map(r=>r.index),turn:0,ap:points,
+  const d={v:12,encounterLog:[],important:[],writs:[],nursery:null,royal:null,beloved:-1,children:[],scheme:null,affair:null,planner:[],schemeMonth:initialMonth(h,0),night:null,at:HOME,trip:null,story:null,news:'',years:[],ids:rows.map(r=>r.index),turn:0,ap:points,
     people:rows.map(newResident),family:h.family.map(x=>({...x})),admissions:[],
     links:rows.map(()=>rows.map(()=>0)),log:[],event:null,met:false,rumor:false}
   d.staff=buildStaff(h,d,buildService)
@@ -231,6 +243,8 @@ function socialize(d,from,to,n){
   if(n===4)delta=Math.min(-old,1+roll(3))
   if(n===5)delta=old<0?1+roll(3):5+roll(5)
   if(n===6){
+    if(d.schemeMonth.minor>=d.schemeMonth.minorCap)throw Error('本月风声已紧，不宜再当众责难。')
+    d.schemeMonth.minor++
     delta=-14-roll(10)-(type===2?2:0)
     const drop=prestige(d,i,-3,'当众失仪')
     if(drop)side+='　威望 '+bruise(drop)
@@ -246,7 +260,7 @@ function partner(h,d,i,busy){
   for(const r of others(h.rows,i)){
     if(busy.has(r.i)||p.seen.includes(r.i)||d.people[r.i].dead||confined(d,r.i))continue
     const val=d.links[i][r.i]
-    let weight=2+(h.rows[i].palace===r.palace?2:0)+(h.rows[i].p.town===r.p.town?1:0)+Math.floor(Math.abs(val)/25)
+    let weight=2+(p.past.friend===r.i?Math.ceil(p.past.faith/3):0)+(h.rows[i].palace===r.palace?2:0)+(h.rows[i].p.town===r.p.town?1:0)+Math.floor(Math.abs(val)/25)
     while(weight-->0)pool.push(r)
   }
   return pick(pool)
@@ -263,8 +277,16 @@ const rumorLines=[
 function npcAction(h,d,r,busy){
   const {rows,me}=h,i=r.i,s=d.people[i],nature=r.nature
   if(s.energy<16 || s.energy<45&&roll(4)===0){pastime(d,r,4);return}
-  if(npcPetition(h,d,r)||npcFestival(h,d,r)||npcCounsel(h,d,r)||npcParent(h,d,r,record)||npcMail(h,d,r,record)||npcTask(h,d,r)||npcService(h,d,i)||npcMaid(h,d,i))return
-  if(roll(100)<[17,26,24,30,25][nature]){
+  const aim=intention(h,d,r)
+  if(aim==='guard'&&npcService(h,d,i))return
+  if(aim==='office'&&npcTask(h,d,r,true))return
+  if(aim==='family'&&npcPetition(h,d,r))return
+  if(aim==='child'&&npcParent(h,d,r,record))return
+  if(npcFestival(h,d,r)||npcCounsel(h,d,r)||aim!=='family'&&npcPetition(h,d,r)||
+    aim!=='child'&&npcParent(h,d,r,record)||aim!=='office'&&npcTask(h,d,r)||
+    (aim==='favor'||roll(4)===0)&&npcMail(h,d,r,record)||
+    aim!=='guard'&&npcService(h,d,i)||npcMaid(h,d,i))return
+  if(roll(100)<[17,26,24,30,25][nature]+(aim==='friend'?15:0)){
     const peer=partner(h,d,i,busy)
     if(peer){
       const j=peer.i,invite=j!==me&&roll(3)===0
@@ -274,13 +296,20 @@ function npcAction(h,d,r,busy){
       const val=d.links[i][j]
       if(j===me){
         d.met=true;s.acquainted=true
-        d.event={id:eventFor('door'),peer:i}
+        const id=eventFor('door',h,d,i)
+        if(id>=0)d.event={id,peer:i}
+        else{
+          // An ordinary call can pass without another forced choice. It
+          // still costs the visitor her journey and occupies this hour.
+          s.at=HOME
+          if(val>=30)record(d,r.name+'过来坐了片刻，见你正忙，替你续了一盏茶才走。',1)
+        }
         return
       }
       const tension=val<0?21:val>=30?2:[7,11,16,4,14][nature]
       const n=roll(100)<tension?(val<-10&&roll(8)===0&&d.schemeMonth.minor<d.schemeMonth.minorCap?6:3):val<0&&roll(2)===0?4:
         s.silver>=8&&val>=10&&roll(12)===0?5:s.silver>=giftPrice(r)&&roll(6)===0?1:roll(2)?0:2
-      if(n===6)d.schemeMonth.minor++
+
       socialize(d,r,peer,n)
       if(!d.rumor&&(n>=5||n===3||roll(3)===0)){
         d.rumor=true
@@ -290,16 +319,27 @@ function npcAction(h,d,r,busy){
     }
   }
   const choice=roll(10)
-  if(choice<2){
-    const place=roll(places.length),opt=pick(places[place].actions)
+  if(choice<2||aim==='favor'&&choice<=4){
+    const place=aim==='favor'?pick([0,1,3,7]):roll(places.length),opt=pick(places[place].actions)
     if(s.silver+(opt.effect.silver||0)>=0){
       pay(s,6);s.at=place
-      applyEffect(h,d,r,opt.effect)
-      if(!tryGarden(h,d,i,place,record)&&roll(100)<35)applyEffect(h,d,r,pick(pick(places[place].events).options).effect)
+      const repeat=s.walksBook.today.includes(place)
+      s.walksBook.today.push(place)
+      applyEffect(h,d,r,walkEffect(opt.effect,repeat))
+      if(!repeat&&!tryGarden(h,d,i,place,record)&&roll(100)<35){
+        const id=drawStory(places,s,place,d.turn),choices=places[place].events[id].options
+        const utility=o=>(o.elder||0)*(r.regard<50?8:2)+(o.prestige||0)*3+
+          (o.energy||0)*(s.energy<40?1:.1)+(o.stat===r.entry.moves[1]+6?2:0)+Math.random()*4
+        const n=choices.map((o,n)=>({n,value:utility(o.effect)})).sort((a,b)=>b.value-a.value)[0].n
+        rememberStory(places,s,place,id,n,d.turn)
+        applyEffect(h,d,r,choices[n].effect)
+      }
       return
     }
   }
-  const activity=choice===2&&!s.doctor?5:choice<6?r.entry.moves[1]:roll(4)
+  const train=initiative(h,r)>.81&&choice>=4
+  const arts=train?fineOf(r.p,s.gains).slice(6):null
+  const activity=choice===2&&!s.doctor?5:train?arts.indexOf(Math.min(...arts)):choice<6?r.entry.moves[1]:roll(4)
   pastime(d,r,activity)
 }
 function step(h,d,allowDoor=true,companion=-1){
@@ -335,10 +375,18 @@ function nextTurn(h,d){
     if(s.dead){s.visitsMonth=0;continue}
     if(s.banUntil===d.turn&&d.staff.homes[r.i].cold!==d.turn)record(d,r.name+'解了禁足，已可照常走动。',3)
     s.energy=Math.min(100,s.energy+22+r.e.nightEnergy)
-    s.doctor=false;s.seen=[];s.practice=[0,0,0,0]
+    s.walksBook.today=[];s.doctor=false;s.seen=[];s.practice=[0,0,0,0]
     if(first)s.visitsMonth=0
     s.at=confined(d,r.i)||r.i===h.me||roll(6)!==0?HOME:roll(places.length)
-    if(first)s.silver+=stipend(r)
+    if(first){
+      s.silver=Math.min(20000000,s.silver+stipend(r))
+      if(s.affection>180&&s.lastVisit<d.turn-6&&d.beloved!==r.i){
+        const last=s.affection
+        s.affection-=Math.floor(s.affection/135)
+        if(r.i===h.me&&Math.floor(last/100)!==Math.floor(s.affection/100))
+          record(d,'许久不曾相见，御前的问候淡了些。皇帝好感 −'+(last-s.affection)+'。',4)
+      }
+    }
   }
   const grant=first?'本月例银已送到，得 '+stipend(h.rows[h.me])+' 两。':''
   const t=calendar(d.turn)
@@ -362,6 +410,7 @@ function nextTurn(h,d){
   weddingMorning(h,d)
   successionMorning(h,d)
   reviewRanks(h,d)
+  yearMorning(h,d)
   festivalMorning(h,d)
   birthdayMorning(h,d)
   return t.stamp+'　'+(grant||'辰时')
@@ -383,10 +432,11 @@ function applyEffect(h,d,r,fx={}){
     if(add)notes.push(attributes[a]+' +'+add)
   }
   if(fx.elder){
-    const next=clamp((s.elder||0)+fx.elder,-r.initialRegard,100-r.initialRegard)
+    const prior=s.elder||0
+    const next=clamp(prior+fx.elder,-r.initialRegard,100-r.initialRegard)
     if(next!==(s.elder||0))notes.push('太后好感 '+bruise(next-(s.elder||0)))
     s.elder=next
-    const delta=prestige(d,r.i,fx.elder*2,fx.elder>0?'侍奉太后':'失欢于太后')
+    const delta=prestige(d,r.i,2*(next-prior),fx.elder>0?'侍奉太后':'失欢于太后')
     if(delta)notes.push('威望 '+bruise(delta))
   }
   if(fx.prestige){
@@ -395,26 +445,36 @@ function applyEffect(h,d,r,fx={}){
   }
   return notes.length?'　'+notes.join('，'):''
 }
+function walkEffect(fx,repeat){
+  if(!repeat)return fx
+  // A second tour costs the usual energy but generates no more free resources.
+  return {energy:Math.min(0,fx.energy||0),silver:Math.min(0,fx.silver||0)}
+}
 function excursion(h,d,r,n){
   const place=places[d.at],opt=place?.actions[n],s=d.people[h.me]
   if(!opt)throw Error('这里没有这项活动。')
   if(s.energy<activityCost)throw Error('精力不足，回去歇一歇吧。')
   s.energy-=activityCost;s.last=6;s.at=d.at
   const initial=s.energy+activityCost
-  const extras=applyEffect(h,d,r,{...opt.effect,energy:0})
-  s.energy=clamp(s.energy+(opt.effect.energy||0),0,100)
-  d.news=opt.line+extras+(initial!==s.energy?'　精力 '+bruise(s.energy-initial):'')
+  const repeat=s.walksBook.today.includes(d.at),fx=walkEffect(opt.effect,repeat)
+  s.walksBook.today.push(d.at)
+  const extras=applyEffect(h,d,r,{...fx,energy:0})
+  s.energy=clamp(s.energy+(fx.energy||0),0,100)
+  d.news=(repeat?'此地本旬已来过了，略坐便回。':opt.line)+extras+(initial!==s.energy?'　精力 '+bruise(s.energy-initial):'')
   record(d,place.name+' · '+opt.label+'　'+d.news)
+  if(repeat){step(h,d,false);return}
   if(tryGarden(h,d,h.me,d.at,record)){step(h,d,false);return}
   const company=others(h.rows,h.me).filter(a=>!d.people[a.i].dead&&!confined(d,a.i)&&d.people[a.i].at===d.at)
   let peer=-1
   if(company.length&&d.at===0&&roll(2)===0){
     peer=pick(company).i
     d.people[peer].acquainted=true
-    d.event={peer,id:eventFor('garden')}
+    const id=eventFor('garden',h,d,peer)
+    if(id>=0)d.event={peer,id}
+    else if(roll(100)<35)d.story={id:drawStory(places,s,d.at,d.turn)}
     d.met=true
   }else if(roll(100)<35){
-    d.story={id:roll(place.events.length)}
+    d.story={id:drawStory(places,s,d.at,d.turn)}
   }
   step(h,d,false,peer)
 }
@@ -473,6 +533,8 @@ export function act(c,action,n){
   }else if(action==='birthdayInvite'||action==='birthdayRespond'||action==='birthdaySet'){
     if(!atDesk(d)||d.people[me].dead)throw Error('请先回寝宫。')
     Object.assign(info,birthdayAct(h,d,action,n))
+  }else if(action==='yearAnswer'&&atDesk(d)){
+    info.message=writeBack(h,d,me,n)
   }else if(action==='courtMove'){
     if(!atDesk(d)&&!(d.at===COURT&&d.ap&&!d.night&&!d.story&&!d.trip&&!d.event&&!d.royal&&!d.nursery&&!d.affair&&!d.scheme))
       throw Error('请先回寝宫，或到宣政殿廊下。')
@@ -502,6 +564,8 @@ export function act(c,action,n){
     const {id,peer}=d.event,choice=encounters[id].options[n]
     if(!choice)throw Error('请重新选择。')
     if(encounters[id].when==='door')d.people[peer].at=HOME
+    d.encounterLog=(d.encounterLog||[]).filter(([key,t])=>key!==id&&d.turn-t<36)
+    d.encounterLog.push([id,d.turn])
     const delta=change(d,me,peer,ordinaryImpact(choice.delta))
     info.message=choice.after+'　与'+rows[peer].name+'情谊 '+bruise(delta)
     record(d,info.message,1);d.event=null;report(d,info.message)
@@ -509,6 +573,7 @@ export function act(c,action,n){
     if(action!=='story')throw Error('先把眼前的事办完吧。')
     const place=places[d.at],choice=place.events[d.story.id].options[n]
     if(!choice)throw Error('请重新选择。')
+    rememberStory(places,d.people[me],d.at,d.story.id,n,d.turn)
     const line=choice.line+applyEffect(h,d,r,choice.effect)
     report(d,line)
     record(d,place.name+' · '+choice.label+'　'+line)
@@ -580,16 +645,21 @@ export function act(c,action,n){
 function quietSeason(c){
   if(c.life.nursery?.page!=='list'||!c.life.ap)throw Error('请先回到皇嗣名册。')
   const game={...c,life:{...c.life,nursery:null}}
+  const letterDue=d=>d.people[d.staff.owner].past?.letter?.choice===-1
+  if(hasBirthday(c.life)||letterDue(c.life)){
+    c.life=game.life
+    return {message:hasBirthday(c.life)?'本旬有生辰尚未回话，请先翻阅生辰簿。':'寝宫里还有一封来笺未答。'}
+  }
   const start=game.life.turn
   while(game.life.turn-start<9){
     act(game,'next')
     const d=game.life
     if(!['alone','away'].includes(d.night?.stage)||d.news.includes('暗市'))break
     act(game,'rise')
-    if(hasBirthday(game.life)||festivalStage(game.life)||staffStage(game.life)||game.life.royal||game.life.nursery||game.life.writs.length||game.life.important[0]?.turn>=d.turn||game.life.children.some(k=>offerOpen(game.life,k)))break
+    if(hasBirthday(game.life)||letterDue(game.life)||festivalStage(game.life)||staffStage(game.life)||game.life.royal||game.life.nursery||game.life.writs.length||game.life.important[0]?.turn>=d.turn||game.life.children.some(k=>offerOpen(game.life,k)))break
   }
   c.life=game.life
-  if(!hasBirthday(c.life)&&!festivalStage(c.life)&&!staffStage(c.life)&&!c.life.night&&!c.life.affair&&!c.life.nursery&&!c.life.royal&&!c.life.writs.length&&c.life.ap)act(c,'heirOpen')
+  if(!hasBirthday(c.life)&&!letterDue(c.life)&&!festivalStage(c.life)&&!staffStage(c.life)&&!c.life.night&&!c.life.affair&&!c.life.nursery&&!c.life.royal&&!c.life.writs.length&&c.life.ap)act(c,'heirOpen')
   return {message:'过了 '+(c.life.turn-start)+' 旬。'}
 }
 
@@ -620,7 +690,7 @@ export function restoreGame(raw){
       !Array.isArray(p.seen)||p.seen.length>points||!p.seen.every(x=>int(x,0,n-1)&&x!==i))invalid()
     if(!old&&(!int(p.at,HOME,VISITING)||!vector(p.practice,4)||!p.practice.every(x=>int(x,0,15))||!int(p.elder??0,-100,100)))invalid()
     const favor=legacy?initialFavor(rows[i]):restoreFavor(p,d.turn,d.v)
-    const state={...favor,...restoreHeart(p,favor,d),...restorePlots(p,d.turn,rows[i].level,d.v<4),energy:p.energy,silver:p.silver,gains:p.gains.slice(),last:p.last,doctor:p.doctor,seen:p.seen.slice(),
+    const state={...favor,...restoreHeart(p,favor,d),past:restorePast(p.past,i,n,d.turn),walksBook:restoreWalks(p.walksBook,places,d.turn),...restorePlots(p,d.turn,rows[i].level,d.v<4),energy:p.energy,silver:p.silver,gains:p.gains.slice(),last:p.last,doctor:p.doctor,seen:p.seen.slice(),
       at:old?HOME:i!==me&&p.at===COURT?VISITING:p.at,practice:old?[0,0,0,0]:p.practice.slice(),elder:old?0:p.elder||0}
     return {...state,...restoreRank(rows[i],p,d,state)}
   })
@@ -647,6 +717,12 @@ export function restoreGame(raw){
     if(!Array.isArray(d.important)||d.important.length>100||d.important.some(x=>x?.kind!==6))invalid()
     c.life.important=d.important.map(clean)
   }
+  const history=d.encounterLog??[]
+  if(!Array.isArray(history)||history.length>encounters.length||
+    history.some(a=>!vector(a,2)||!int(a[0],0,encounters.length-1)||encounters[a[0]].when==='gate'||!int(a[1],0,d.turn))||
+    new Set(history.map(a=>a[0])).size!==history.length)invalid()
+  c.life.encounterLog=history.map(a=>a.slice())
+  if(d.echo&&int(d.echo.turn,d.turn-1,d.turn)&&short(d.echo.text))c.life.echo={turn:d.echo.turn,text:d.echo.text}
   restoreWrits(h,c.life,d)
   if(d.v>=4){
     restoreScheme(c.life,d,me)

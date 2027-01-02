@@ -1,4 +1,4 @@
-import { positives, hiddenTraits, rollHidden, assignConsortTraits, fitChoices, ordinaryCount, traitLimit, familyTrait } from './traits.js?v=1600'
+import { positives, hiddenTraits, rollHidden, assignConsortTraits, fitChoices, ordinaryCount, traitLimit, familyTrait } from './traits.js?v=1700'
 export const portraits = '海棠照水 金铃逐风 春山初见 霁月流光 紫藤晚照 丹阙惊鸿 杏雨初晴 沧海明珠 墨竹疏影 绛雪凝香'.split(' ')
 export const attributes = '体质 容貌 气质 魅力 心计 福缘 音律 舞艺 才学 刺绣'.split(' ')
 export const grades = [
@@ -18,7 +18,8 @@ const pick = list => list[roll(list.length)]
 export const two = n => String(n).padStart(2,'0')
 export const picture = (c,small=false) => c.custom || 'game/art/'+(small?'t':'P')+two(c.face)+'.webp'
 export const nameOf = c => c.name.trim() || '未署名'
-export const randomName = () => pick('谢沈顾宋裴叶柳崔程周陆林萧阮姜苏秦孟许晏温云薛洛徐楚江南虞傅') +
+const surnames='谢沈顾宋裴叶柳崔程周陆林萧阮姜苏秦孟许晏温云薛洛徐楚江南虞傅'
+export const randomName = (surname=pick(surnames)) => surname +
   pick('听澜 云舒 惜月 昭华 念卿 令仪 芷兰 如初 晚棠 清辞 怀瑾 亦柔 凝霜 明珠 疏影 青芜 予安 书音 玉笙 绾宁 婉清 锦书 知微 宜春 千雪 汀兰 舒窈 星晚 栖迟 清禾 玉容 清歌 寄秋 初晴 月白 照影 瑶光 灵犀 幼薇 昭宁 云岫 嘉言 采薇 芙蕖 芸 嫣 楹 照 绾 芷'.split(' '))
 
 const jobs = ['文官','武职','民女','富商之女','异国贡女']
@@ -110,13 +111,16 @@ export function makeCandidate(c,index){
   return p
 }
 export function fresh(){
-  const name=randomName()
-  return {version:4,name,age:18,birthday:name.codePointAt(0)%36,...drawFamily(),tails:drawTails(),face:1,custom:null,
+  // Draw the full product space at once. Every surname has all 36 × 36
+  // birthday pairs, without shifting the random stream for the audition.
+  const pairCount=36*36,draw=roll(surnames.length*pairCount)
+  const name=randomName(surnames[Math.floor(draw/pairCount)])
+  return {version:4,name,age:18,birthday:draw%36,royalBirthday:Math.floor(draw/36)%36,...drawFamily(),tails:drawTails(),face:1,custom:null,
     locked:false,stats:[...base],traits:[],hidden:rollHidden(),court:drawCourt(name),stage:'edit',tab:0}
 }
 export function randomize(c){
   Object.assign(c,rollPerson(drawFamily({job:c.job,rank:c.rank,birth:c.birth})))
-  c.birthday=c.tails[0]%36
+  c.birthday=roll(36)
   if(!c.locked){c.face=1+roll(10);c.custom=null}
 }
 export const validName = text => typeof text==='string' && /^[\p{L}\p{M}· ]{1,8}$/u.test(text) && /\p{L}/u.test(text)
@@ -187,6 +191,8 @@ export function validate(raw){
       /^data:image\/(webp|png|jpeg);base64,[a-zA-Z0-9+/]+=*$/u.test(c.custom))))invalid()
   const {version,face,custom,locked,stage,tab}=c
   const birthday=c.birthday===undefined?(c.tails?.[0]??0)%36:c.birthday
-  if(!within(birthday,0,35))invalid()
-  return {version,birthday,...profile(c,false),face,custom,locked,stage,tab,court:c.court.map(validateCandidate)}
+  if(!within(birthday,0,35)||c.royalBirthday!==undefined&&!within(c.royalBirthday,0,35))invalid()
+  // Absence identifies the old court calendar, including any pending tickets.
+  const royal=c.royalBirthday===undefined?{}:{royalBirthday:c.royalBirthday}
+  return {version,birthday,...royal,...profile(c,false),face,custom,locked,stage,tab,court:c.court.map(validateCandidate)}
 }

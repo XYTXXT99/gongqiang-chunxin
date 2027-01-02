@@ -185,7 +185,10 @@ export function pregnancyChance(c,emperor,visits){
   const a=effectsOf(c)
   const health=fineOf(c,c.gains)[0]/100
   const royalHealth=fineOf(emperor,emperor.gains)[0]/100
-  const perVisit=Math.min(.35, (.015+.012*health+.009*royalHealth)*a.fertilityRate)
+  // One shared game curve, applied before compounding multiple visits.
+  const years=Math.max(0,(c.age??18)-29)
+  const ageFactor=Math.max(0,1-years*.027-Math.max(0,years-7)*.041)
+  const perVisit=Math.min(.35, (.015+.012*health+.009*royalHealth)*a.fertilityRate*ageFactor)
   const total=1-(1-perVisit)**Math.floor(visits)
   return a.fertilityCap*total
 }

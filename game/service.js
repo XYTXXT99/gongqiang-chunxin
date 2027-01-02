@@ -1,8 +1,8 @@
-import {ageAt,personDay} from './kin.js?v=1600'
-import {fineOf} from './traits.js?v=1600'
-import {prestige} from './rank.js?v=1600'
-import {record} from './records.js?v=1600'
-import {condition} from './lantern.js?v=1600'
+import {ageAt,personDay} from './kin.js?v=1700'
+import {fineOf} from './traits.js?v=1700'
+import {prestige} from './rank.js?v=1700'
+import {record} from './records.js?v=1700'
+import {condition} from './lantern.js?v=1700'
 
 // One regular contact at each office. Names, temperaments and faces are
 // drawn at appointment. Opening the roster and reading a save never reroll.
@@ -121,7 +121,8 @@ export function serviceList(h,d,i){
     const x=home.officers[k],list=options(d,i,k),prompt=list.length>2,remaining=home[post.key]-d.turn
     const line=prompt?post.ask:x.answer<0?post.hello[x.temper]:
       x.bond>=80?post.close:post.answers[x.answer][3]
-    return {name:post.names[x.id],role:post.role,face:x.face,age:ageAt(x.age,personDay(h,post.names[x.id]),d.turn,Math.max(h.rows[i].joined||0,d.staff.joined??0)),
+    const day=personDay(h,post.names[x.id],'service/'+h.rows[i].index+'/'+k)
+    return {name:post.names[x.id],role:post.role,face:x.face,day,age:ageAt(x.age,day,d.turn,Math.max(h.rows[i].joined||0,d.staff.joined??0)),
       nature:post.nature[x.temper],bond:x.bond,line,prompt,
       status:remaining>0?post.defense+'余 '+remaining+' 旬':'',
       actions:list.map(({name,desc,block})=>({name,desc,block}))}

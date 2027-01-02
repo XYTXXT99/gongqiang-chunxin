@@ -1,13 +1,13 @@
-import {prestige,standing} from './rank.js?v=1600'
-import {moveHeart} from './heart.js?v=1600'
-import {roll} from './character.js?v=1600'
-import {fineOf} from './traits.js?v=1600'
-import {condition} from './lantern.js?v=1600'
-import {defenses,judge} from './judgment.js?v=1600'
-import {householdStaff,report,cold} from './retinue.js?v=1600'
-import {serviceList} from './service.js?v=1600'
-import {publicDeed,familyEcho} from './records.js?v=1600'
-import {relation} from './kin.js?v=1600'
+import {prestige,standing} from './rank.js?v=1700'
+import {moveHeart} from './heart.js?v=1700'
+import {roll} from './character.js?v=1700'
+import {fineOf} from './traits.js?v=1700'
+import {condition} from './lantern.js?v=1700'
+import {defenses,judge,recentOffenses} from './judgment.js?v=1700'
+import {householdStaff,report,cold} from './retinue.js?v=1700'
+import {serviceList} from './service.js?v=1700'
+import {publicDeed,familyEcho} from './records.js?v=1700'
+import {relation} from './kin.js?v=1700'
 
 // IDs and inventory slots are persistent. Only append new entries.
 export const plots=[
@@ -49,8 +49,14 @@ function bond(d,i,j,delta){
   return n
 }
 export const initialPlots=()=>({
-  stock:drugs.map(()=>0),maid:-1,dead:false,demotions:0,offenses:0,wardUntil:0,banUntil:0,recoverUntil:0
+  stock:drugs.map(()=>0),maid:-1,dead:false,demotions:0,offenses:0,wardUntil:0,banUntil:0,recoverUntil:0,
+  plotAt:-1,alertAt:-1,caseAt:-1
 })
+// The court has one monthly budget. Planning, shopping and answering the
+// charge are free of it. A failed attempt still consumes its slot.
+const scale=(kind,drug)=>kind==='frame'||kind==='poison'&&drug!==0?'major':'minor'
+const exhausted=(m,key)=>m[key]>=m[key+'Cap']
+const fresh=(turn,at,span)=>at>=0&&turn-at<span
 export function errand(h,d,i,drug){
   if(cold(d,i))return '冷宫门禁森严，不能代买。'
   if(d.people[i].maid===d.turn)return '本旬已差过宫女。'
@@ -118,9 +124,11 @@ function protection(h,d,j,kind){
   const physical=kind==='poison'||kind==='frame'
   const watch=physical&&lane?.watch>d.turn,whisper=!physical&&lane?.whisper>d.turn
   const check=kind==='poison'&&lane?.check>d.turn
+  // Being struck puts the household on notice, even if no culprit was named.
+  const alert=fresh(d.turn,d.people[j].alertAt,3)
   return {
-    block:Math.min(52,care+(guarded?27:0)+(watch?14:0)+(whisper?15:0)+(check?19:0)),
-    expose:Math.min(39,spot+(guarded?21:0)+(watch?10:0)+(whisper?8:0)+(check?9:0)),
+    block:Math.min(52,care+(alert?9:0)+(guarded?27:0)+(watch?14:0)+(whisper?15:0)+(check?19:0)),
+    expose:Math.min(39,spot+(alert?6:0)+(guarded?21:0)+(watch?10:0)+(whisper?8:0)+(check?9:0)),
     contact:check?2:watch?0:whisper?1:-1
   }
 }
@@ -150,7 +158,10 @@ export function preview(h,d,s,i=h.me,estimate=false){
     return empty('须再有一位在世的妃嫔。')
   const a=d.people[i],b=d.people[j],r=h.rows[i],v=h.rows[j]
   const poison=kind==='poison'
+  const key=scale(kind,drug)
+  const repeated=fresh(d.turn,a.plotAt,3),prior=recentOffenses(d,a)
   const reason=confined(d,i)?'禁足期间不能设局。':a.energy<6?'精力不足，先歇息片刻。':
+    exhausted(d.schemeMonth,key)?(key==='major'?'大案接连，宫门严查至月末。':'闲话传得太盛，下月再寻时机。'):
     poison&&!a.stock[drug]?'药匣中没有此药，请先采买。':
     poison&&drug===2&&!condition(d,b).pregnant?'对方没有身孕。':
     poison&&drug===1&&!fineOf(v.p,b.gains)[1]?'她容貌已重伤，无法再用此药。':''
@@ -169,9 +180,9 @@ export function preview(h,d,s,i=h.me,estimate=false){
   const resilience=poison&&!estimate?(fineOf(v.p,b.gains)[0]-500)/35:0
   const chance=pct(spec.base+venue.bonus[idx]+wit/19+rank*2+clamp(trust,-30,30)+
     (familiar?6:0)+(poison?med.adjust-resilience:0)+aid.plan-shield.block+(!estimate&&b.energy<20?4:0))
-  const exposure=pct(spec.risk+venue.risk-wit/27-rank*1.5+Math.min(15,a.offenses*4)+
+  const exposure=pct(spec.risk+venue.risk-wit/27-rank*1.5+Math.min(16,prior*4)+(repeated?14:0)+
     (poison?(med.weight-3)*6:0)+shield.expose-aid.cover)
-  const hint=[familiar?'同宫便利':'',a.offenses?'有旧案在身':'',aid.tip].filter(Boolean)
+  const hint=[familiar?'同宫便利':'',prior?'有旧案在身':'',repeated?'连番出手，易露痕迹':'',aid.tip].filter(Boolean)
   return {chance,exposure,reason,hint:hint.join(' · ')}
 }
 
@@ -206,7 +217,9 @@ function consequence(h,d,s,i){
   if(s.kind==='rumor'){
     const listeners=liveOthers(d,j).filter(k=>k!==i)
     const heard=[]
-    while(listeners.length&&heard.length<3){
+    // A third party's private opinion still counts, even if it is never
+    // reported to the player. Information filtering cannot change damage.
+    for(let count=0;count<3&&listeners.length;count++){
       const k=listeners.splice(roll(listeners.length),1)[0]
       const delta=bond(d,j,k,loss(5))
       if(mine||k===h.me)heard.push(h.rows[mine?k:j].name+' '+delta)
@@ -237,7 +250,8 @@ function consequence(h,d,s,i){
   }
   if(s.kind==='frame'){
     const cost=alter(b,'silver',-10,0,20000000),honor=signed(prestige(d,j,-7,'礼册失仪'))
-    return mine?'你被责失仪。银两 '+cost+'，威望 '+honor+'。':name+'被责失仪，罚了例银。'
+    const love=signed(moveHeart(h,d,j,-10,'intrigue'))
+    return mine?'你被责失仪。银两 '+cost+'，威望 '+honor+'，皇帝好感 '+love+'。':name+'被责失仪，罚了例银。'
   }
   if(s.drug===0){
     const delta=alter(b,'energy',-38)
@@ -314,9 +328,12 @@ function execute(h,d,i,s,record){
   if(reason)throw Error(reason)
   const {target:j,kind,drug}=s,actor=d.people[i]
   const self=i===h.me,victim=j===h.me
+  d.schemeMonth[scale(kind,drug)]++
+  actor.plotAt=d.turn
   actor.energy-=6
   if(kind==='poison')actor.stock[drug]--
   const success=roll(100)<chance,seen=roll(100)<exposure
+  if(success||seen)d.people[j].alertAt=d.turn
   const severity=kind==='poison'?drugs[drug].weight:method(kind).weight
   const label=kind==='poison'?drugs[drug].label:method(kind).label
   const location=scenes[s.scene]
@@ -422,7 +439,11 @@ export function disposition(r){
   const t=tempers[r.nature],ambition=Math.floor((r.entry.dice[5]+r.entry.dice[6])%1*5)-2
   const urge=Math.max(1,t.urge+ambition)
   const restraint=(1-r.e.rumorLossRate)*26+r.e.etiquette*2-r.e.response*2
-  return {...t,urge,caution:clamp(t.caution-ambition*2+restraint,2,70),limit:t.limit-ambition*2}
+  // Different long-term loyalties within the same temperament. These are
+  // priorities only; they grant no private bonuses to the shared roll.
+  const focus=Math.floor(r.entry.dice[3]*3)
+  const foresight=r.entry.dice[2]
+  return {...t,urge,focus,foresight,caution:clamp(t.caution-ambition*2+restraint,2,70),limit:t.limit-ambition*2}
 }
 function weighted(weights){
   let ticket=roll(weights.reduce((a,b)=>a+b,0))
@@ -459,16 +480,24 @@ const full=m=>m.minor>=m.minorCap&&m.major>=m.majorCap
 function prospects(h,d,r,t,minds){
   const i=r.i,a=d.people[i],wit=minds[i]
   const nerve=(wit-500)/70+r.e.response*3+(r.e.rumorLossRate-1)*16
+  // Some watch the next seat, others guard their circle, others follow
+  // the emperor's favour. Only close companions' quarrels are relevant.
+  const allies=t.focus===1?liveOthers(d,i).filter(k=>d.links[i][k]>=42||
+    d.links[i][k]>=15&&relation(d,i,k)):[]
   const result=[]
   for(const j of liveOthers(d,i)){
     const b=d.people[j],grudge=-d.links[i][j]
     if(grudge<=-20)continue
+    const seat=a.office>=4&&(b.office===a.office+1||b.office===a.office&&b.ready>=0)
+    const defend=allies.some(k=>d.links[k][j]<=-25)
+    const favorite=b.lastVisit>=0&&b.lastVisit>=d.turn-2&&a.lastVisit<b.lastVisit
+    const motive=(seat?(t.focus===0?14:4):0)+(defend?16:0)+(favorite&&t.focus===2?13:0)
     const envy=clamp((standing(b)-standing(a))*.42+(b.affection-a.affection)*.028,-8,20)+
-      (b.lastVisit===d.turn-1?8:0)+(condition(d,b).pregnant?4:0)
-    const danger=clamp((minds[j]-wit)/55,-9,9)+(b.wardUntil>d.turn?12:0)+
-      2*(h.rows[j].level-r.level)+Math.min(12,a.offenses*3)
+      (favorite?6:0)+(condition(d,b).pregnant?4:0)
+    const danger=clamp((minds[j]-wit)/55,-9,9)+(fresh(d.turn,b.alertAt,3)?10:0)+
+      2*(h.rows[j].level-r.level)+Math.min(12,recentOffenses(d,a)*3)
     const restraint=({sister:19,clan:12,marriage:9})[relation(d,i,j)]||0
-    const score=grudge+envy*(r.nature===4?1.45:.85)+t.urge+nerve-danger*(.6+t.caution/40)-
+    const score=grudge+motive+envy*(r.nature===4?1.45:.85)+t.urge+nerve-danger*(.6+t.caution/40)-
       restraint*clamp(1-grudge/45,0,1)
     if(score<0||grudge<=0&&[0,3].includes(r.nature)&&score<24)continue
     result.push({j,score})
@@ -479,7 +508,7 @@ function prospects(h,d,r,t,minds){
 // Reserve up to two separate residents' last actions. Neither receives an
 // extra turn, and a pending reply always takes precedence over the next case.
 export function duskActor(h,d,busy){
-  if(d.turn<1||d.people[h.me].dead||full(d.schemeMonth))return []
+  if(d.people[h.me].dead||full(d.schemeMonth))return []
   const candidates=[],minds=h.rows.map(r=>mind(h,d,r.i))
   for(const r of h.rows){
     const i=r.i,p=d.people[i]
@@ -488,13 +517,13 @@ export function duskActor(h,d,busy){
     const options=prospects(h,d,r,t,minds)
     if(!options.length)continue
     const pressure=Math.max(...options.map(o=>o.score))
-    const chance=clamp(5+t.urge*1.5+pressure*.28+(p.stock.some(Boolean)?24:0)-
-      t.caution*.16-(p.energy<20?7:0),2,76)
-    if(roll(100)<chance)candidates.push(i)
+    const chance=clamp(4+t.urge*1.45+pressure*.28+(p.stock.some(Boolean)?24:0)-
+      t.caution*.16-(p.energy<20?7:0)-(fresh(d.turn,p.plotAt,3)?10:0),2,76)
+    if(roll(100)<chance)candidates.push({i,priority:1+Math.floor(minds[i]/280+t.foresight*2+Math.min(2,pressure/45))})
   }
-  if(candidates.length<2)return candidates
-  const first=candidates.splice(roll(candidates.length),1)[0]
-  return roll(100)<24?[first,pick(candidates)]:[first]
+  if(candidates.length<2)return candidates.map(o=>o.i)
+  const first=candidates.splice(weighted(candidates.map(o=>o.priority)),1)[0].i
+  return roll(100)<24?[first,pick(candidates).i]:[first]
 }
 export function duskPlot(h,d,record){
   const i=d.planner.shift(),m=d.schemeMonth
@@ -520,8 +549,7 @@ export function duskPlot(h,d,record){
   else if(grudge>=45)moves[4]*=2
   const kind=loaded.some(Boolean)?'poison':plots[weighted(moves)].id
   const drug=kind==='poison'?weighted(loaded.some(Boolean)?loaded:weights):0
-  const major=kind==='frame'||kind==='poison'&&drug!==0
-  if(major?m.major>=m.majorCap:m.minor>=m.minorCap)return
+  if(exhausted(m,scale(kind,drug)))return
   if(kind==='poison'&&!a.stock[drug]){
     const maid=roll(2)===0&&!quote(h,d,i,drug,true).reason
     if(!quote(h,d,i,drug,maid).reason){
@@ -539,7 +567,16 @@ export function duskPlot(h,d,record){
     return
   }
   const s={kind,target:j,drug,listener:kind==='divide'?pick(listener):pick([-2,-1,...listener]),scene:roll(scenes.length)}
-  if(mind(h,d,i)>roll(1000)){
+  const craft=mind(h,d,i)*.8+t.foresight*180
+  if(craft>roll(1000)){
+    // A practiced courtier favours a listener she can reach, and picks a
+    // venue that suits the plan. The real defences remain unknown to her.
+    if(craft>=620&&(kind==='slander'||kind==='divide')){
+      const ears=kind==='slander'?[-2,-1,...listener]:listener
+      const influence=l=>l===-2?a.affection/12+a.impression:l===-1?r.regard:
+        d.links[i][l]+(h.rows[l].level>=5?8:0)+(relation(d,i,l)?8:0)
+      s.listener=ears.reduce((best,l)=>influence(l)>influence(best)?l:best)
+    }
     const merit=scene=>{
       const o=preview(h,d,{...s,scene},i,true)
       return o.chance-o.exposure*(.32+t.caution/36)
@@ -552,10 +589,6 @@ export function duskPlot(h,d,record){
     if(!guardReason(d,i))guard(h,d,i)
     return
   }
-  // Count an attempt once, whether or not it succeeds, is discovered or
-  // takes several player choices to resolve. Buying a drug is not an attack.
-  if(major)m.major++
-  else m.minor++
   d.affair=execute(h,d,i,s,record)
   if(d.people[h.me].dead)d.planner=[]
 }
@@ -563,11 +596,13 @@ export function duskPlot(h,d,record){
 export function restorePlots(p,turn,level,legacy){
   if(legacy)return initialPlots()
   const {stock,dead,demotions,offenses,wardUntil,banUntil,recoverUntil,maid}=p
+  const {plotAt=-1,alertAt=-1,caseAt=-1}=p
   if(!Array.isArray(stock)||stock.length!==drugs.length||!stock.every(n=>int(n,0,9))||
     typeof dead!=='boolean'||!int(demotions,0,level)||!int(offenses,0,999)||!int(maid,-1,turn)||
+    ![plotAt,alertAt,caseAt].every(x=>int(x,-1,turn))||
     !int(wardUntil,0,turn+3)||!int(banUntil,0,turn+6)||!int(recoverUntil,0,turn+3)||
     ((dead||recoverUntil>turn)&&p.confirmed!==-1))throw Error('宫中名册不完整。')
-  return {stock:stock.slice(),dead,demotions,offenses,wardUntil,banUntil,recoverUntil,maid}
+  return {stock:stock.slice(),dead,demotions,offenses,wardUntil,banUntil,recoverUntil,maid,plotAt,alertAt,caseAt}
 }
 export function restoreScheme(d,raw,me){
   const invalid=()=>{throw Error('宫斗记录不完整，无法读取。')}

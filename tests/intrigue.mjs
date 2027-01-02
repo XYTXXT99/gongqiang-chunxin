@@ -353,3 +353,126 @@ assert.doesNotMatch(news(true,false,0),/虞昭华|下毒/)
 assert.doesNotMatch(news(true,true,0,listener,true),/虞昭华|下毒/)
 assert.equal(news(false,false,0),undefined)
 console.log('PASS public charges link the right people in one dated entry without exposing unseen plots')
+
+// A public charge is optional. The number of listeners is not a function
+// of how many names the player can see on screen.
+{
+  const c=court(12),h=household(c),me=h.me
+  const [actor,victim]=h.rows.filter(r=>r.i!==me).map(r=>r.i)
+  const {schemeAction}=await mod('intrigue')
+  for(const [i,j] of [[me,actor],[actor,victim],[actor,me]]){
+    const d=structuredClone(c.life)
+    d.turn=1
+    for(const r of h.rows)if(i!==r.i)d.links[i][r.i]=d.links[r.i][i]=r.i===j?-70:80
+    const before=d.links[j].slice()
+    const rolls=i===me?[0,.999]:[0,.999,0,.9,.99,.999,0,.999]
+    try{
+      Math.random=()=>rolls.shift()??.71
+      if(i===me){
+        schemeAction(h,d,'schemeOpen',j,()=>{})
+        schemeAction(h,d,'schemeCommit',null,()=>{})
+      }else{
+        d.planner=[i]
+        duskPlot(h,d,()=>{})
+      }
+    }finally{Math.random=rng}
+    assert.equal(d.links[j].filter((v,k)=>v!==before[k]).length,3)
+    assert.equal(d.schemeMonth.minor,1)
+    assert.equal(d.people[j].alertAt,1)
+    assert.equal(d.people[i].plotAt,1)
+  }
+  for(const [kind,key] of [[0,'minor'],[3,'major']]){
+    const run=reload(c),m=run.life.schemeMonth
+    m[key]=m[key+'Cap']-1
+    act(run,'schemeOpen',actor)
+    act(run,'schemeKind',kind)
+    try{
+      Math.random=()=>.999 // missed and unseen
+      act(run,'schemeCommit')
+    }finally{Math.random=rng}
+    const saved=reload(run)
+    assert.equal(saved.life.schemeMonth[key],m[key+'Cap'])
+    act(saved,'schemeFinish')
+    act(saved,'schemeOpen',actor)
+    act(saved,'schemeKind',kind)
+    assert.match(preview(h,saved.life,saved.life.scheme).reason,/月/)
+    rejected(saved,'schemeCommit')
+    assert.equal(saved.life.ap,4)
+  }
+}
+console.log('PASS equal rumour reach, charges consume shared slots once, capped attempts cost nothing')
+
+// New night choices are offered, never auto-played, for the active resident.
+// Search deterministic seeds for both outcomes, then accept and decline from
+// the same restored prompt. Neither viewing nor reloading spends the slot.
+{
+  const {beginNight,continueNight,restoreNight,questionOf}=await mod('lantern')
+  const {nightView}=await mod('night-view')
+  const {record}=await mod('records')
+  const c=reload(base),outcomes=new Set()
+  c.life.ap=0
+  for(const r of h.rows)if(r.i!==me){
+    c.life.links[me][r.i]=c.life.links[r.i][me]=-75
+    if(r.i!==target)c.life.people[r.i].banUntil=1
+  }
+  for(let n=1;n<=3000&&outcomes.size<2;n++){
+    const hh={...h,seed:n},d=structuredClone(c.life)
+    d.schemeMonth=initialMonth(hh,0)
+    beginNight(hh,d,record)
+    if(d.night.stage!=='intercept')continue
+    assert.equal(d.night.first,target)
+    assert.equal(d.schemeMonth.minor,0)
+    assert.match(nightView({...c,life:d},hh,{stamp:'元年三月',season:'spring'}).html,/data-do="intercept"/)
+    assert.throws(()=>restoreNight(d,{...d.night,target:me},me))
+    const passed=structuredClone(d)
+    passed.night=restoreNight(passed,passed.night,me)
+    continueNight(hh,passed,'intercept',0,record)
+    assert.equal(passed.night.stage,'away')
+    assert.equal(passed.night.rival,-1)
+    assert.equal(passed.schemeMonth.minor,0)
+    assert.equal(passed.people[me].energy,c.life.people[me].energy)
+    const before=structuredClone(d)
+    d.night=restoreNight(d,d.night,me)
+    continueNight(hh,d,'intercept',1,record)
+    assert.equal(d.schemeMonth.minor,1)
+    assert.equal(d.people[me].energy,c.life.people[me].energy-6)
+    assert.equal(d.night.rival,me)
+    assert(['welcome','away'].includes(d.night.stage))
+    assert.deepEqual(restoreNight(d,d.night,me),d.night)
+    outcomes.add(d.night.stage)
+    continueNight(hh,before,'intercept',1,record)
+    assert.deepEqual(before.night,d.night)
+    assert.throws(()=>continueNight(hh,d,'intercept',1,record))
+  }
+  assert.equal(outcomes.size,2)
+  const d=structuredClone(c.life)
+  // A ten-year choice really persists on the person, including across saves.
+  const p=d.people[me]
+  p.affection=550
+  const hh={...h,seed:1}
+  const n={first:me,target:me,rival:-1,welcome:-1,answer:-1,art:-1,
+    stage:'welcome',topic:'parcel',delta:0,show:1,tone:1,bond:4,heartDelta:0,companion:false}
+  d.night=n
+  continueNight(hh,d,'welcome',0,record)
+  assert.equal(reload({...c,life:d}).life.night.topic,'parcel')
+  continueNight(hh,d,'talkNight',1,record)
+  continueNight(hh,d,'showArt',0,record)
+  const after=reload({...c,life:d}).life
+  assert.equal(after.people[me].parcel,1)
+  after.turn=360
+  for(const [i,q] of after.people.entries())if(i!==me)q.banUntil=361
+  after.people[me].confirmed=-1
+  for(let k=0;k<200;k++){
+    after.night=null
+    hh.seed=k
+    beginNight(hh,after,record)
+    if(after.night.target===me)break
+  }
+  assert.equal(after.night.topic,'cups')
+  assert.match(questionOf(hh,after).ask,/茶盏/)
+  continueNight(hh,after,'welcome',0,record)
+  continueNight(hh,after,'talkNight',0,record)
+  continueNight(hh,after,'showArt',0,record)
+  assert.equal(after.people[me].parcel,-1)
+}
+console.log('PASS interception offer, refusal, both outcomes and ten-year night callback')

@@ -1,7 +1,7 @@
-import {fineOf} from './traits.js?v=1600'
-import {favoredArt} from './lantern.js?v=1600'
-import {moveHeart} from './heart.js?v=1600'
-import {prestige} from './rank.js?v=1600'
+import {fineOf} from './traits.js?v=1700'
+import {favoredArt} from './lantern.js?v=1700'
+import {moveHeart} from './heart.js?v=1700'
+import {prestige} from './rank.js?v=1700'
 
 export const styles=[
   {name:'稳妥',hint:'循旧例，少有差池'},
@@ -54,9 +54,11 @@ function reply(h,d,i,event,tier,variation){
 
 // The festival date and the original audition number fix one draw per guest.
 // Reloading or changing the order of guests does not change the draw.
-function draw(h,d,i){
+function draw(h,d,i,event){
   const guest=h.rows[i].index??i
   let x=h.seed^Math.imul(d.turn+1,0x9e3779b1)^Math.imul(guest+17,0x6d2b79f5)
+  // A movable birthday can fall on another holiday. Keep one draw per feast.
+  if(event.royal&&event.month!==event.id)x^=0x66110
   x=Math.imul(x^(x>>>16),0x21f0aaad)
   x=Math.imul(x^(x>>>15),0x735a2d97)
   return (x^(x>>>15))>>>0
@@ -74,7 +76,7 @@ export function tributeResult(h,d,i,event,entry,style){
     throw Error('请核对献礼名册。')
   const {art,prep}=entry,id=h.emperorId
   const skill=fineOf(r.p,p.gains)[6+art]
-  const roll=draw(h,d,i),luck=(roll&65535)/32768-1
+  const roll=draw(h,d,i,event),luck=(roll&65535)/32768-1
   const route=[4+luck*5+r.e.etiquette,2+luck*18+r.e.response,prep*5-3+luck*10][style]
   const favor=tastes[id].fit[style]+(art===favoredArt[id]?5:0)
   const merit=18+skill*.062+prep*6+(p.energy-60)/10+3*r.e.performance
@@ -87,7 +89,10 @@ export function tributeResult(h,d,i,event,entry,style){
   const old=p.impression
   p.impression=clamp(old+[-3,0,2,3][tier],-25,25)
   const heart=moveHeart(h,d,i,[-7,2,8,14][tier],'tribute')
-  const honor=prestige(d,i,[-3,1,4,7][tier],event.name+'献礼')
+  // Once the court already expects a brilliant performance, applause
+  // still wins affection, but carries less weight on the next appointment.
+  const acclaim=p.office>=6&&old>=16?[-3,0,2,4]:[-3,1,4,7]
+  const honor=prestige(d,i,acclaim[tier],event.name+'献礼')
   const changes='御前印象 '+signed(p.impression-old)+'　皇帝好感 '+signed(heart)+'　威望 '+signed(honor)
   return {score,tier,title:titles[tier],line,changes}
 }

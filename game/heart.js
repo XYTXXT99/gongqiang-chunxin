@@ -1,11 +1,11 @@
-import {report} from './retinue.js?v=1600'
-import {publicDeed,familyEcho} from './records.js?v=1600'
-import {prestige} from './rank.js?v=1600'
-import {newChild,restoreChild} from './heirs.js?v=1600'
-import {roll} from './character.js?v=1600'
-import {fineOf} from './traits.js?v=1600'
-import {gardenScene,gardenChoice} from './garden.js?v=1600'
-import {letterScene,vowScene,birthScene,childTitle} from './private-scenes.js?v=1600'
+import {report} from './retinue.js?v=1700'
+import {publicDeed,familyEcho} from './records.js?v=1700'
+import {prestige} from './rank.js?v=1700'
+import {newChild,restoreChild} from './heirs.js?v=1700'
+import {roll} from './character.js?v=1700'
+import {fineOf} from './traits.js?v=1700'
+import {gardenScene,gardenChoice} from './garden.js?v=1700'
+import {letterScene,vowScene,birthScene,childTitle} from './private-scenes.js?v=1700'
 
 export const stages=['厌弃','生疏','留意','亲近','眷恋','情深','倾心','真爱']
 const cutoffs=[0,100,300,500,700,900]
@@ -26,8 +26,12 @@ export function initialHeart(p){
 }
 export function moveHeart(h,d,i,delta,source){
   const p=d.people[i],old=p.affection
-  // A familiar note means less once they are close. Real meetings still matter.
-  const factor=source==='letter'&&old>=500&&delta>0?.5:1
+  // A stream of calls alone cannot substitute for sharing a life. Visits,
+  // family milestones and private promises still have their full weight.
+  const familiar=source==='garden'||source==='letter'
+  const factor=delta<=0?1:!familiar?
+    (source==='night'&&old>=700?.68:1):old>=900?.045:old>=700?.13:old>=500?.30:
+    old>=300?.62:source==='letter'?.8:1
   p.affection=clamp(old+Math.round(delta*factor),-100,1000)
   if(source==='garden'&&delta>=14&&p.impression<12)p.impression++
   if(source==='night')p.nights++
@@ -83,7 +87,7 @@ function resolve(h,d,i,e,answer,record){
   }
   e.delta=moveHeart(h,d,i,o.delta,e.kind)
   e.answer=answer
-  const reward=e.kind==='birth'?0:e.kind==='garden'?e.delta>=12?3:e.delta<0?-3:1:
+  const reward=e.kind==='birth'?0:e.kind==='garden'?e.delta>=12?3:e.delta<0?-3:e.delta>=5?1:0:
     e.kind==='letter'?e.delta>=8?2:e.delta<0?-2:0:e.delta>0?4:-2
   const prestigeDelta=prestige(d,i,reward,({letter:'御前递笺',vow:'御前私语',garden:'园中应答'})[e.kind])
   if(i!==h.me)return
@@ -121,12 +125,14 @@ export function npcMail(h,d,r,record){
 }
 export function tryGarden(h,d,i,at,record){
   const idx=gardens.indexOf(at),p=d.people[i]
-  if(idx<0||p.lastGarden===d.turn||p.banUntil>d.turn||p.dead)return false
+  if(idx<0||p.lastGarden>=0&&month(p.lastGarden)===month(d.turn)||p.banUntil>d.turn||p.dead)return false
   const tier=tierOf(d,i),fortune=fineOf(h.rows[i].p,p.gains)[5]
-  const rate=[30,24,21,18][idx]+(fortune-500)/60+[-7,0,2,4,7,9,12,15][tier]+
+  // The emperor has a changing itinerary, not a permanent camping spot.
+  const stop=((h.seed>>>5)+Math.floor(d.turn/3)*3+h.emperorId)%4
+  const rate=[14,13,12,10][idx]+(fortune-500)/90+[-5,0,1,2,3,4,5,8][tier]+(stop===idx?10:0)+
     ([0,3,7,1,0,3][h.emperorId]===at?6:0)
   if(roll(100)>=rate)return false
-  const variant=(p.walks+(h.seed%3)+i)%3
+  const variant=(p.walks+(h.seed%3)+i+Math.floor(d.turn/36))%3
   const e=event(d,i,'garden',{at,variant})
   if(i===h.me)d.royal=e
   else resolve(h,d,i,e,gardenChoice(h,d,i,at,variant,tier),record)

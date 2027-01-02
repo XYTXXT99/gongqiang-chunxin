@@ -71,9 +71,17 @@ function run(king, length) {
       assert.equal(d.turn, prev + 1)
       assert.equal(d.ap, 5)
       assert.equal(d.at, HOME)
+      const prior=old.people[me],post=prior.office+1
+      // A quarterly acting allowance survives promotion in that same review.
+      const earned=(d.turn+6)%9===0&&post>=6&&post<=8&&prior.ready>=0&&
+        d.turn-prior.ready>=3&&prior.hold<=d.turn&&prior.banUntil<=d.turn&&
+        (p().serviceBook.acting>prior.serviceBook.acting||
+          p().office===prior.office&&p().serviceBook.acting===99||
+          post===8&&p().office===post&&old.people.some(q=>q.office===post&&!q.dead)||
+          p().office===post&&d.writs.some(w=>w.i===me&&w.text.includes('久任协理')))
       assert.equal(
         p().silver - silver,
-        d.turn % 3 === 0 ? payScale[old.people[me].office] : 0,
+        (d.turn % 3 === 0 ? payScale[prior.office] : 0)+(earned?post:0),
       )
       assert.equal(d.years.length, Math.min(100, Math.floor((d.turn + 6) / 36)))
       if (d.turn % 3 === 0) assert(d.people.every((v) => v.visitsMonth === 0))
@@ -167,6 +175,7 @@ function run(king, length) {
           if (
             (k === 4 && d.links[me][peer] >= 0) ||
             (k === 5 && s.silver < 8) ||
+            (k === 6 && d.schemeMonth.minor >= d.schemeMonth.minorCap) ||
             (k === 1 && s.silver < giftPrice(h.rows[me]))
           )
             k = 2
@@ -192,6 +201,10 @@ function run(king, length) {
         go('go', at)
         go('explore', choose(pos))
       } else go('do', s.energy >= 16 ? roll(4) : s.doctor ? 4 : choose([4, 5]))
+    }
+    if(c.life.night.stage==='intercept'){
+      bump(night,'intercept')
+      go('intercept',roll(2))
     }
     const d = c.life
     for (let i = 0; i < d.people.length; i++) {

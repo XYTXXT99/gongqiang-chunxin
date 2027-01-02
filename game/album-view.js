@@ -1,5 +1,5 @@
-import {cards,artURL} from './album.js?v=1600'
-import {calendar} from './life.js?v=1600'
+import {cards,artURL} from './album.js?v=1700'
+import {calendar} from './life.js?v=1700'
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const number=id=>String(id).padStart(3,'0')

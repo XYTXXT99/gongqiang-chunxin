@@ -1,8 +1,9 @@
-import {counsel} from './succession.js?v=1600'
-import {wed,chooseMatch,familyVisit} from './weddings.js?v=1600'
-import {roll} from './character.js?v=1600'
-import {inherited,restoreGrowth,growMonth,interact,subjects,siblingVisit} from './upbringing.js?v=1600'
-import {milestones,childTale,taleChoice,applyTale,grownDestiny} from './heir-tales.js?v=1600'
+import {title,namedChild} from './lineage.js?v=1700'
+import {counsel} from './succession.js?v=1700'
+import {wed,chooseMatch,familyVisit} from './weddings.js?v=1700'
+import {roll} from './character.js?v=1700'
+import {inherited,restoreGrowth,growMonth,interact,subjects,siblingVisit} from './upbringing.js?v=1700'
+import {milestones,childTale,taleChoice,applyTale,grownDestiny} from './heir-tales.js?v=1700'
 
 const valid=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b
 const invalid=()=>{throw Error('皇嗣名册不完整，无法读取。')}
@@ -29,7 +30,7 @@ function note(d,k,text,record,kept=false){
   k.notes.unshift({turn:d.turn,text:text.slice(0,410),kept})
   let daily=0
   k.notes=k.notes.filter(e=>e.kept||++daily<=16)
-  if(record)record(d,(k.name+' · '+text).slice(0,600),5)
+  if(record)record(d,(namedChild(d,k)+' · '+text).slice(0,600),5)
 }
 function friendship(d,i,j,inc){
   if(i===j||!alive(d,i)||!alive(d,j))return
@@ -50,7 +51,7 @@ function place(h,d,k,to,record){
   const text=to===k.mother?'随生母'+identity(h,to)+'回宫。':
     to<0?'暂由尚宫局照料。':'迁往'+identity(h,to)+'宫中，由她抚养。'
   if(from===h.me||familyOf(k,h.me))note(d,k,text+(parted?'离开前，孩子紧紧攥着旧衣角。':''),record)
-  else record(d,'内廷传话，'+k.name+text,2)
+  else record(d,'内廷传话，'+namedChild(d,k)+text,2)
   return text
 }
 
@@ -137,7 +138,7 @@ function decide(h,d,k,n,record){
   const line=scene.title+' · '+scene.choices[n].label+'\n'+outcome.text
   if(k.guardian===h.me)note(d,k,line,record,true)
   else if(k.mother===h.me)note(d,k,'传来家书，'+scene.title+'。'+(k.destiny?'孩子已成年，'+k.destiny+'。':'养母已代为安排。'),record,true)
-  else if(k.destiny)record(d,identity(h,k.mother)+'所出的'+(k.boy?'皇子':'公主')+k.name+'成年，'+k.destiny+'。',2)
+  else if(k.destiny)record(d,identity(h,k.mother)+'所出的'+title(d,k)+k.name+'成年，'+k.destiny+'。',2)
   return line
 }
 
@@ -206,7 +207,7 @@ export function npcParent(h,d,r,record){
       charge(d,i,4)
       if(other.i===h.me){
         k.offer=d.turn;k.visits[i]=d.turn
-        record(d,r.name+'捎信来，想托你照料'+k.name+'。三旬内可在「皇嗣」回话。',5)
+        record(d,r.name+'捎信来，想托你照料'+namedChild(d,k)+'。三旬内可在「皇嗣」回话。',5)
       }else place(h,d,k,other.i,record)
       return true
     }

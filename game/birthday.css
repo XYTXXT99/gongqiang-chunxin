@@ -92,3 +92,46 @@
 .birthConfirm small{flex-basis:100%}
 .birthKin{margin:.35em 0;background:var(--tint);padding:.4em .5em}
 .birthKin summary{color:var(--accent);cursor:pointer}
+
+/* Correspondence shares the birthday frame. Fit the page to the letter
+   and keep the history link in view when a reply needs more space. */
+#overlay[data-kind=birthday]:has(#windowContent>.birthEvent) .window{height:auto;padding-inline:4.5%}
+#overlay[data-kind=birthday] #windowContent:has(>.birthEvent){overflow-y:auto;flex:0 1 auto;padding:.8em .14em}
+#overlay[data-kind=birthday] #windowFoot:not(:empty){display:flex;justify-content:center;border-top:1px solid var(--line)}
+#overlay[data-kind=birthday] #windowFoot .link{min-height:42px;padding-inline:1.2em}
+#windowContent>.birthEvent h3{margin-bottom:.4em}
+#windowContent>.birthEvent p{line-height:1.72}
+#windowContent>.birthEvent .birthNote{margin-top:.6em}
+.birthOptions button.answer{display:flex;gap:.85em;min-height:44px;padding:.54em .82em;line-height:1.42}
+.birthOptions button.answer:before{margin-left:.2em}
+.birthInvite button,.birthBook :is(.link,.tab,.birthKin summary){min-height:40px}
+.birthKin summary{padding-block:.5em}
+#overlay[data-kind=birthday] .windowHead .circle{width:max(40px,var(--round));height:max(40px,var(--round))}
+#overlay[data-kind=birthday] .windowHead{min-height:42px;flex-shrink:0}
+@media (orientation:portrait) and (max-width:505px){
+  #overlay[data-kind=birthday] .window{height:min(calc(var(--h) - var(--safeT) - var(--safeB) - 26px),44em);padding:10px 4%}
+  .birthBook .leaf{padding-top:.14em}
+  .birthPlan{gap:.55em}
+  .birthInvite{margin-top:.5em;padding-top:.38em}
+  .birthNote{margin-top:.48em}
+}
+@media (orientation:portrait) and (max-height:680px),(orientation:landscape) and (max-height:430px){
+  #overlay[data-kind=birthday] #windowContent{padding-top:.28em}
+  .birthBook{font-size:clamp(14px,2.6vh,16px);line-height:1.46}
+  .birthBook .chapters{margin-bottom:.25em}
+  .birthBook .tab{max-height:42px}
+  .birthBook .birthDateLine{margin-bottom:.28em}
+  .birthEvent .birthRibbon{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .62em;margin-bottom:.3em;padding:.44em 15% .44em .6em}
+  .birthEvent .birthRibbon h3{font-size:1.06em}
+  .birthInvite{margin-top:.38em;padding-top:.3em}
+  .birthInvite div{margin:.25em 0 .16em}
+  .birthOptions{gap:.32em}
+  .birthBook .birthOptions button{min-height:46px;padding:.3em .62em;gap:.06em .44em;line-height:1.33}
+  .birthBook .birthNote{margin-top:.4em}
+}
+@media (orientation:landscape) and (max-height:360px){
+  .birthBook .birthInvite{display:flex;flex-wrap:wrap;gap:.2em .5em;align-items:center}
+  .birthBook .birthInvite b,.birthBook .birthInvite div{margin:0}
+  .birthBook .birthRibbon{padding-block:.24em}
+  .birthBook .birthNote{margin-top:.12em}
+}

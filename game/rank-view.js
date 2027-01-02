@@ -1,10 +1,10 @@
-import {attributes} from './character.js?v=1600'
-import {ranks} from './selection.js?v=1600'
-import {fineOf} from './traits.js?v=1600'
-import {need,seats,payScale,QUEEN,constraint,taskBlock,tasks,coronation,atDesk,awaiting} from './rank.js?v=1600'
-import {calendar} from './life.js?v=1600'
-import {highlight} from './journal.js?v=1600'
-import {portraitOf} from './palace.js?v=1600'
+import {attributes} from './character.js?v=1700'
+import {ranks} from './selection.js?v=1700'
+import {fineOf} from './traits.js?v=1700'
+import {need,seats,payScale,QUEEN,constraint,taskBlock,tasks,coronation,atDesk,awaiting,serviceHint,sealCase,commission} from './rank.js?v=1700'
+import {calendar} from './life.js?v=1700'
+import {highlight} from './journal.js?v=1700'
+import {portraitOf} from './palace.js?v=1700'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const tag=(s,n)=>'<span>'+s+' <b>'+n+'</b></span>'
@@ -20,12 +20,17 @@ export function rankBook(h,d){
   const r=h.rows[h.me],p=d.people[h.me],level=p.office,top=level===QUEEN,cap=need[level]
   const v=fineOf(r.p,p.gains),block=taskBlock(d,h.me)||(!atDesk(d)||awaiting(d)?'请回寝宫承办宫务。':'')
   const notice=constraint(h,d,h.me)
+  const focus=commission(h,d),order=sealCase(h,d,r)
   const next=top?'中宫之主':ranks[level]+'　→　'+ranks[level+1]
   const yet=p.honor<cap&&!top?'距晋封还差 '+(cap-p.honor)+' 点威望':''
   const headline='<div class="rankRow"><strong>'+next+'</strong>'+tag('月例',payScale[level]+' 两')+'</div>'+
     progress(p)+'<p class="rankNote">'+esc([yet,notice].filter(Boolean).join(' · '))+'</p>'
   const duties=tasks.map((t,i)=>'<button class="answer" data-do="rankDuty" data-v="'+i+'"'+(block?' disabled':'')+'>'+
-    t.name+'<small>'+attributes[t.skill]+' '+v[t.skill]+'</small></button>').join('')
+    t.name+'<small>'+(i===focus?'本季 · ':'')+attributes[t.skill]+' '+v[t.skill]+'</small></button>').join('')
+  const casebook=order?'<p class="rankLine"><b>'+(order.trial>=0?'试理':'亲裁')+' · '+order.title+'</b></p><p>'+order.text+'</p>'+
+    '<p class="rankHint">占本月宫务，三旬后回禀。</p><div class="rankTasks">'+order.choices.map(([choice,hint],n)=>
+      '<button class="answer" data-do="rankDuty" data-v="'+(n+4)+'"'+(n===0&&p.silver<36?' disabled':'')+'>'+
+      choice+'<small>'+esc(hint)+'</small></button>').join('')+'</div>':''
   const high=seats.map((n,l)=>{
     if(!n)return ''
     const names=h.rows.filter(x=>!d.people[x.i].dead&&d.people[x.i].office===l).map(x=>esc(x.name))
@@ -36,13 +41,16 @@ export function rankBook(h,d){
   const chart=ranks.map((name,i)=>'<div class="rankLine">'+tag(name,payScale[i]+' 两')+
     '<span>'+(i===QUEEN?'掌凤印':need[i]+' 威望晋'+ranks[i+1])+'</span></div>').join('')
   return '<div class="rankBook"><div class="rankBalance">'+headline+'</div>'+
-    '<section><div class="rankRow"><b>本月宫务</b><small>'+(block||'四选一 · 行动 1 · 精力 8')+'</small></div>'+
-    (block?'':'<div class="rankTasks">'+duties+'</div><p class="rankHint">才艺、心计和气质影响差事。办得妥帖可获赏，失察会损威望。</p>')+'</section>'+
+    '<section><div class="rankRow"><b>本月宫务</b><small>'+(block||'择一 · 行动 1 · 精力 8')+'</small></div>'+
+    '<p class="rankHint">'+esc(serviceHint(h,d,r))+'</p>'+
+    (block?'':casebook+'<div class="rankTasks">'+duties+'</div><p class="rankHint">才艺、心计和气质影响差事。办得妥帖可获赏，失察会损威望。</p>')+'</section>'+
     '<section><h3>六宫名位</h3>'+high+'</section>'+
     '<details open><summary>威望收支</summary>'+(notes||'<p class="rankHint">初封时的威望取决于家世与殿选。往后的进退都记在这里。</p>')+'</details>'+
-    '<details><summary>晋降与月例</summary><p>每旬清晨议封。威望满后晋一级，重新积累。高位满额先候缺，同旬满额再看两宫心意、家世与资历。禁足时缓议。</p>'+
+    '<details><summary>晋降与月例</summary><p>每旬清晨议封。有缺先看满望早晚，再看两宫心意、家世与资历。禁足时缓议。满望候妃至皇贵妃三旬后，每季可协理，领取津贴。晋封时，近半年办妥的不同差事每类可抵十五点威望，总计不超过协理季数的六倍。</p>'+
+    '<p>候妃者众时，兼顾协理年资与当季实绩。每季校考近半年宫务、人缘、养育、家门与旧过。在位者若接连两季落后，可能与协理者易位。接到复审消息后，办好当季要务和另一类差事，有望保住位次。</p>'+
     '<p>宫务、伴驾、御赐、家世、宫龄、太后嘉许、怀孕与生育均可增益。失仪、谗言、失宠和获罪可能损威望。跌到 −12，次晨议降。重罪可直接降位，若下一级已满，顺降到有空缺的位分。降位后六旬内不议晋封。</p>'+
-    '<p>皇贵妃入宫满一年，威望满、皇帝好感至少 180、太后好感至少 30，中宫空缺时需面见两宫。若暂缓，三个月后可再议。</p>'+chart+'</details></div>'
+    '<p>皇贵妃入宫满一年，威望满、皇帝好感至少 180、太后好感至少 30，中宫空缺时面见两宫。兼办宫务、结交知己、养育皇嗣、外家声誉、御前真情，须至少得两项支持。四差俱佳可代人望。还要看同侪声望与两宫对答。议后有时另有疑虑，循提示化解，或在皇贵妃任上自初议起历满一年消解旧议。部分朝局还须试理宫务，三旬后有回音。可依两宫所请行事，也可自初议起留任一年半免试。若暂缓，三个月后再议。</p>'+
+    '<p>掌印满一年，若连番失察、禁足、失信或半年不理事，又有贤名在外的高位妃嫔，两宫可能问责。限一季自陈补救，复审仍有失才会收印。</p>'+chart+'</details></div>'
 }
 
 export function rankScene(c,h,t){

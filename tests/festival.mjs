@@ -13,6 +13,8 @@ const reload=c=>restoreGame(JSON.parse(JSON.stringify(c)))
 let seed=9376
 Math.random=()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
 const base=fresh()
+// The original campaign has a fixed pending spring celebration.
+delete base.royalBirthday
 allocate(base)
 base.stage='done'
 base.selection=startSelection(base)
@@ -29,7 +31,7 @@ function until(c,t){
   for(let step=0;step<500;step++){
     const d=c.life
     if(d.affair)act(c,({plead:'schemePlead',defend:'schemeDefend'})[d.affair.stage]||'schemeFinish',0)
-    else if(d.night)act(c,canRise(h,d)?'rise':({welcome:'welcome',talk:'talkNight',art:'showArt',result:'pulse'})[d.night.stage],0)
+    else if(d.night)act(c,canRise(h,d)?'rise':({intercept:'intercept',welcome:'welcome',talk:'talkNight',art:'showArt',result:'pulse'})[d.night.stage],0)
     else if(d.royal)act(c,d.royal.answer<0?'royalReply':'royalClose',0)
     else if(d.nursery)act(c,d.nursery.page==='story'?'heirAnswer':'heirBack',0)
     else if(awaiting(d))act(c,d.writs[0].kind==='ask'?'queenReply':'rankAccept',0)

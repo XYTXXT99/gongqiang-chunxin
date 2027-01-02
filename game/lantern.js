@@ -1,7 +1,9 @@
-import {standing,prestige,grant} from './rank.js?v=1600'
-import {fineOf,pregnancyChance} from './traits.js?v=1600'
-import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered} from './lantern-lines.js?v=1600'
-import {tierOf,moveHeart} from './heart.js?v=1600'
+import {standing,prestige,grant} from './rank.js?v=1700'
+import {fineOf,pregnancyChance} from './traits.js?v=1700'
+import {council,evenings,confidences,keepsakes,gladTidings,expecting,remembered,afterhours} from './lantern-lines.js?v=1700'
+import {tierOf,moveHeart} from './heart.js?v=1700'
+import {ageAt} from './kin.js?v=1700'
+import {birthdayOf} from './birthday.js?v=1700'
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v))
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b
@@ -18,7 +20,36 @@ function draw(h,d,key){
   return ((x^(x>>>15))>>>0)/4294967296
 }
 export const audience=(h,d)=>d.court?.day?.turn===d.turn?d.court.day:council[Math.floor(draw(h,d,1)*council.length)]
+const parcelContents=['note','cups','blank']
+function subject(h,d,n){
+  const i=n.target,p=d.people[i],tenure=d.turn-h.rows[i].joined
+  // Resolve the ten-year keepsake once, at the next meeting. Do not reveal
+  // the emperor's conversation with anyone else in the player's journal.
+  if(p.parcelAt>=0&&p.parcel>=0&&d.turn-p.parcelAt>=360)return parcelContents[p.parcel]
+  if(p.caseAt>=0&&d.turn-p.caseAt<8&&draw(h,d,44)<.72)return 'trial'
+  if(p.alertAt>=0&&d.turn-p.alertAt<4&&draw(h,d,45)<.68)return 'gossip'
+  if(n.bond<2||condition(d,p).pregnant||draw(h,d,46)>.52)return ''
+  if(p.parcelAt===-1&&n.bond>=3&&p.nights>=2&&draw(h,d,47)<.45)return 'parcel'
+  const pool=[]
+  if(tenure>=36&&h.rows.filter(r=>!d.people[r.i].dead&&r.joined>h.rows[i].joined).length>=2)pool.push('crowded')
+  if(p.office===9)pool.push('seal')
+  if(tenure>=108&&p.lastVisit>=0&&d.turn-p.lastVisit>=27)pool.push('lamp')
+  if(tenure>=432)pool.push('silver')
+  if(tenure>=720)pool.push('late')
+  if(d.turn>=1080)pool.push('orchard')
+  d.children.forEach((k,j)=>{
+    if(k.mother!==i&&k.guardian!==i)return
+    const age=d.turn-k.born
+    if(age<36)pool.push('infant')
+    if(age>=180&&age<468)pool.push('copybook')
+    if(age>=648)pool.push('adult')
+    if(d.weddings[j]?.children.length)pool.push('grandchild')
+  })
+  const choices=[...new Set(pool)]
+  return choices[Math.floor(draw(h,d,48)*choices.length)]||''
+}
 export const questionOf=(h,d)=>{
+  if(d.night?.topic)return afterhours[d.night.topic]
   // Remember the stage as it was on arrival. A reply may itself change it.
   // The -1 sentinel keeps an unfinished pre-0.8 conversation on its old question.
   const stage=d.night?.bond??-1,coin=draw(h,d,14)
@@ -41,7 +72,7 @@ export const favoredArt=[1,2,3,0,1,2]
 const grade=v=>v<-.55?0:v>.6?2:1
 export const initialFavor=r=>({
   honor:r.honor,impression:clamp(Math.round((r.royal-5)*3),-10,10),
-  visits:0,visitsMonth:0,lastVisit:-1,confirmed:-1
+  visits:0,visitsMonth:0,lastVisit:-1,confirmed:-1,parcelAt:-1,parcel:-1
 })
 export function condition(d,p){
   if(!p||p.dead)return {}
@@ -89,32 +120,36 @@ function choose(h,d){
   const eligible=weights.filter(w=>w>0)
   const quiet=eligible.length===1?rest/(rest+(1-rest)*eligible[0]/2):rest
   const first=draw(h,d,3)<quiet?-1:weighted(weights,draw(h,d,4))
-  let rival=-1,target=first
+  let rival=-1
   // Only one potential interruption per night, however many residents there are.
   if(first>=0&&d.schemeMonth.minor<d.schemeMonth.minorCap){
     const candidates=h.rows.map((r,i)=>{
       const p=d.people[i]
-      if(i===first||i===h.me||weights[i]===0||condition(d,p).pregnant||p.energy<6)return 0
+      if(i===first||weights[i]===0||condition(d,p).pregnant||p.energy<6)return 0
       const bond=d.links[first][i]
-      if(bond>=30||bond>=0&&[0,3].includes(r.nature))return 0
-      const will=[.42,1,.8,.25,1.18][r.nature]
+      if(bond>=30)return 0
+      const will=[.54,1,.87,.42,1.18][r.nature]
       const wit=fineOf(r.p,p.gains)[4]
       const nerve=clamp(.64+wit/1400+r.e.response*.12+(r.e.rumorLossRate-1)*.9,.25,1.8)
       const rivalFavor=standing(d.people[first])-standing(p)
       return will*nerve*clamp((30-bond)/34,.02,2.8)*clamp(1+rivalFavor/100,.35,1.75)
     })
-    const risk=Math.min(.39,.05*candidates.reduce((a,b)=>a+b,0)/Math.sqrt(h.rows.length))
+    const risk=Math.min(.39,.062*candidates.reduce((a,b)=>a+b,0)/Math.sqrt(eligible.length))
     if(draw(h,d,5)<risk){
       rival=weighted(candidates,draw(h,d,6))
-      if(rival>=0){
-        const skill=i=>fineOf(h.rows[i].p,d.people[i].gains)[4]
-        const chance=clamp(.32+(skill(rival)-skill(first))/1800+
-          .17*Math.log(weights[rival]/weights[first])+[.11,-.08,-.02,.02,0,-.13][h.emperorId],.07,.81)
-        if(draw(h,d,7)<chance)target=rival
-      }
     }
   }
-  return {target,first,rival}
+  return {target:first,first,rival}
+}
+// Hold the opportunity, not the rolled outcome. Both sides use the same
+// draw and the same pre-cost stats if the rival steps out of the shadows.
+function intercepts(h,d,{first,rival}){
+  const skill=i=>fineOf(h.rows[i].p,d.people[i].gains)[4]
+  const mood=audience(h,d).mood
+  const weight=i=>preference(h,d,h.rows[i],mood)
+  const chance=clamp(.32+(skill(rival)-skill(first))/1800+
+    .17*Math.log(weight(rival)/weight(first))+[.11,-.08,-.02,.02,0,-.13][h.emperorId],.07,.81)
+  return draw(h,d,7)<chance
 }
 function behavior(h,d,r,welcome,answer){
   const style=questionOf(h,d).options[answer].style
@@ -141,7 +176,8 @@ function perform(h,d,r,art){
 // pregnancyChance returns F(n), a cumulative probability across this month.
 // Condition the next roll on no prior success; never apply F(n) again each night.
 function conceives(h,d,r){
-  const p=nightProfile(d,r),n=d.people[r.i].visitsMonth
+  const p={...nightProfile(d,r),age:ageAt(r.age,birthdayOf(h,d,r.i),d.turn,r.joined)}
+  const n=d.people[r.i].visitsMonth
   const prior=pregnancyChance(p,h.world.emperor,n-1)
   const now=pregnancyChance(p,h.world.emperor,n)
   return prior<1&&draw(h,d,11)<clamp((now-prior)/(1-prior),0,1)
@@ -164,6 +200,10 @@ function settle(h,d,record){
   const pregnant=p.confirmed===dateOf(d)
   const change=clamp(Math.round(5+score*10+chat*1.8+(pregnant?5:0)),-14,32)
   n.heartDelta=moveHeart(h,d,r.i,change,'night')
+  if(n.topic==='parcel'){
+    p.parcel=n.answer
+    p.parcelAt=d.turn
+  }else if(parcelContents.includes(n.topic))p.parcel=-1
   if(score>1.05&&draw(h,d,29)<.36)grant(h,d,r,'御前应对得宜')
   if(self){
     n.stage='result'
@@ -182,10 +222,16 @@ function settle(h,d,record){
 function npcChoices(h,d,r){
   const best=(opts,score)=>opts.map((o,i)=>({i,score:score(o,i)})).sort((a,b)=>b.score-a.score)[0].i
   const s=d.people[r.i],v=fineOf(r.p,s.gains)
+  // An observant courtier learns which approaches the emperor receives
+  // well. This changes choices, never the scoring function.
+  const insight=clamp(v[4]/1200+s.nights*.025,.1,.93)
   const answer=best(questionOf(h,d).options,(o,i)=>(r.nature===o.style?1:0)+
-    h.world.king.style[o.style]*v[4]/1300+draw(h,d,20+i)*2)
-  const art=best(arts,(_,i)=>(i===4?450:v[6+i])+draw(h,d,30+i)*390)
-  return {welcome:Math.floor(draw(h,d,25)*3),answer,art}
+    h.world.king.style[o.style]*insight+draw(h,d,20+i)*2)
+  const art=best(arts,(_,i)=>(i===4?450:v[6+i])+(i===favoredArt[h.emperorId]?110*insight:0)+draw(h,d,30+i)*390)
+  const mood=audience(h,d).mood
+  const welcome=best(manner,(style,i)=>draw(h,d,25+i)+(h.world.king.style[style]*.22+
+    (mood<0&&i===2||mood>0&&i===1?.68:0))*insight)
+  return {welcome,answer,art}
 }
 export function beginNight(h,d,record){
   if(d.night||d.ap||d.trip||d.event||d.story||d.affair||d.royal||d.nursery||d.people[h.me].dead)return
@@ -197,11 +243,21 @@ export function beginNight(h,d,record){
     record(d,'敬事房传话，今夜不必候驾。',2)
     return
   }
-  n.bond=tierOf(d,n.target)
+  if(n.rival===h.me){
+    n.stage='intercept'
+    return
+  }
+  proceed(h,d,record)
+}
+function proceed(h,d,record){
+  const n=d.night
+  n.stage='welcome'
   if(n.rival>=0){
+    const win=intercepts(h,d,n)
+    if(win)n.target=n.rival
     d.schemeMonth.minor++
     d.people[n.rival].energy-=6
-    const win=n.target===n.rival
+    d.people[n.rival].plotAt=d.turn
     const bond=d.links[n.first][n.rival]
     d.links[n.first][n.rival]=d.links[n.rival][n.first]=Math.max(-100,bond-(win?10:4))
     if(!win){
@@ -213,8 +269,14 @@ export function beginNight(h,d,record){
       const other=h.rows[n.rival]
       record(d,other.name+'在半途候驾，'+(win?'御辇转了方向。':'圣驾未停。')+
         '　情谊 '+signed(d.links[n.first][n.rival]-bond),3)
+    }else if(n.rival===h.me){
+      record(d,'你在廊下候驾。'+(win?'陛下命人转了方向，往你宫里来。':'御辇径直过去了。')+
+        '与'+h.rows[n.first].name+'情谊 '+signed(d.links[n.first][n.rival]-bond)+'，精力 −6。',3)
     }
   }
+  n.bond=tierOf(d,n.target)
+  const topic=subject(h,d,n)
+  if(topic)n.topic=topic
   if(n.target!==h.me){
     Object.assign(n,npcChoices(h,d,h.rows[n.target]))
     settle(h,d,record)
@@ -222,7 +284,11 @@ export function beginNight(h,d,record){
 }
 export function continueNight(h,d,action,v,record){
   const n=d.night
-  if(n.stage==='welcome'&&action==='welcome'&&int(v,0,2)){
+  if(n.stage==='intercept'&&action==='intercept'&&int(v,0,1)){
+    d.news='' // The dusk note was already shown before the choice.
+    if(!v)n.rival=-1
+    proceed(h,d,record)
+  }else if(n.stage==='welcome'&&action==='welcome'&&int(v,0,2)){
     n.welcome=v;n.stage='talk'
   }else if(n.stage==='talk'&&action==='talkNight'&&int(v,0,2)){
     n.answer=v;n.stage='art'
@@ -241,11 +307,13 @@ export function canRise(h,d){
 }
 
 export function restoreFavor(p,turn,v=6){
+  const {parcelAt=-1,parcel=-1}=p
   if(!int(p.honor,v>=7?-12:0,v>=7?420:100)||!int(p.impression,-25,25)||!int(p.visits,0,turn+1)||
+    !int(parcelAt,-1,turn)||!int(parcel,-1,2)||parcelAt<0&&parcel!==-1||
     !int(p.visitsMonth,0,Math.min(p.visits,turn%3+1))||!int(p.lastVisit,-1,turn)||!int(p.confirmed,-1,turn))
     throw Error('妃嫔起居记录不完整。')
   return {honor:p.honor,impression:p.impression,visits:p.visits,
-    visitsMonth:p.visitsMonth,lastVisit:p.lastVisit,confirmed:p.confirmed}
+    visitsMonth:p.visitsMonth,lastVisit:p.lastVisit,confirmed:p.confirmed,parcelAt,parcel}
 }
 export function restoreNight(d,n,me){
   if(n==null)return null
@@ -254,15 +322,23 @@ export function restoreNight(d,n,me){
   if(d.ap!==0||d.at!==-1||d.event||d.story||d.trip||
     !int(n.target,-1,max)||!int(n.first,-1,max)||!int(n.rival,-1,max)||
     !int(n.delta,-5,5)||!int(n.show,0,2)||!int(n.tone,0,2)||typeof n.companion!=='boolean')fail()
-  const steps={alone:0,away:3,welcome:0,talk:1,art:2,result:3,pulse:3}
+  const steps={alone:0,away:3,intercept:0,welcome:0,talk:1,art:2,result:3,pulse:3}
   if(!Object.hasOwn(steps,n.stage)||typeof n.stage!=='string')fail()
   if(n.stage==='alone'){
     if(n.first!==-1||n.target!==-1||n.rival!==-1)fail()
-  }else if(n.first<0||n.target<0||n.rival===me||n.rival===n.first||
+  }else if(n.stage==='intercept'){
+    const p=d.people[me],other=d.people[n.first],month=d.schemeMonth
+    if(!other||n.first===me||n.target!==n.first||n.rival!==me||n.bond!==-1||
+      p.energy<6||month.minor>=month.minorCap||d.links[me][n.first]>=30||
+      Object.keys(condition(d,p)).length||condition(d,other).postpartum||condition(d,other).recovering)fail()
+  }else if(n.first<0||n.target<0||n.rival===n.first||
     (n.target!==n.first&&n.target!==n.rival)||(n.target===me)!==(n.stage!=='away'))fail()
+  if(n.rival===me&&n.stage!=='intercept'&&d.schemeMonth.minor<1)fail()
+  if(n.topic!==undefined&&(typeof n.topic!=='string'||!Object.hasOwn(afterhours,n.topic)||
+    n.stage==='intercept'||n.stage==='alone'))fail()
   if([n.welcome,n.answer,n.art].some((v,i)=>i<steps[n.stage]?!int(v,0,i===2?4:2):v!==-1))fail()
   if(n.stage==='pulse'&&d.people[me].confirmed!==dateOf(d))fail()
   const {stage,target,first,rival,welcome,answer,art,show,tone,delta,companion,bond=-1,heartDelta=0}=n
   if(!int(bond,-1,7)||!int(heartDelta,-14,32)||steps[stage]<3&&heartDelta!==0)fail()
-  return {stage,target,first,rival,welcome,answer,art,show,tone,delta,companion,bond,heartDelta}
+  return {stage,target,first,rival,welcome,answer,art,show,tone,delta,companion,bond,heartDelta,...(n.topic?{topic:n.topic}:{})}
 }

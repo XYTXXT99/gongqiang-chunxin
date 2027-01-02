@@ -1,4 +1,4 @@
-import {surname} from './clans.js?v=1600'
+import {surname} from './clans.js?v=1700'
 
 export const familyHead=(d,i)=>d.family?.[i]?.father??i
 export const kinName={sister:'同父姊妹',clan:'同宗',marriage:'姻亲'}
@@ -78,8 +78,24 @@ export function openingFamily(rows){
 
 export const ageAt=(age,day,turn,joined=0)=>age+Math.floor((turn+6-day)/36)-Math.floor((joined+6-day)/36)
 
-export function personDay(h,name){
+// Offices are permanent per household, maid faces are unique within a
+// household even after reordering, and a wedding prospect keeps her/his id.
+// Older campaigns retain their previously displayed namesake dates.
+export function personDay(h,name,id=name){
   let mix=h.seed
-  for(const c of name)mix=Math.imul(mix^c.codePointAt(0),16777619)
+  const key=h.rows?.[h.me]?.p?.royalBirthday==null?name:id
+  for(const c of key)mix=Math.imul(mix^c.codePointAt(0),16777619)
+  if(key!==name){
+    mix=Math.imul(mix^(mix>>>16),0x7feb352d)
+    mix=Math.imul(mix^(mix>>>15),0x846ca68b)
+    mix^=mix>>>16
+  }
   return (mix>>>0)%36
+}
+export const maidDay=(h,m,i=h.me)=>personDay(h,m.name,'maid/'+h.rows[i].index+'/'+m.face)
+export function parentDay(h,d,i,name,role='father'){
+  const father=familyHead(d,i)
+  const head=role==='mother'&&d.court?.clans[father]?.mother!==d.court?.clans[i]?.mother?i:father
+  const family=head<h.rows.length?'home/'+h.rows[head].index:'branch/'+(head-h.rows.length)
+  return personDay(h,name,role+'/'+family)
 }

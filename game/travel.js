@@ -1,10 +1,10 @@
-import {COURT} from './lantern.js?v=1600'
-import {courtView} from './night-view.js?v=1600'
-import {places} from './outings.js?v=1600'
-import {household,sceneDate,region,HOME,CITY,LAKE,HILL,points,calls,giftPrice,activityCost} from './life.js?v=1600'
-import {greet,tiers,tier} from './exchanges.js?v=1600'
-import {portraitOf} from './palace.js?v=1600'
-import {highlight} from './journal.js?v=1600'
+import {COURT} from './lantern.js?v=1700'
+import {courtView} from './night-view.js?v=1700'
+import {places} from './outings.js?v=1700'
+import {household,sceneDate,region,HOME,CITY,LAKE,HILL,points,calls,giftPrice,activityCost} from './life.js?v=1700'
+import {greet,tiers,tier} from './exchanges.js?v=1700'
+import {portraitOf} from './palace.js?v=1700'
+import {highlight} from './journal.js?v=1700'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const b=(key,label,cls='link',n=0,extra='')=>`<button data-do="${key}" data-v="${n}" class="${cls}" ${extra}>${label}</button>`
@@ -61,7 +61,8 @@ function premises(d,t,s){
   }).join('')
   const inner=at===11?'<div class="silkDoors">'+b('feastBook','节礼报名 ›','answer innerDoor')+b('go','绣春堂 ›','answer innerDoor',6)+'</div>':
     at===8?b('schemeShop','药匣 · 私下采买 ›','answer innerDoor'):at===13?b('roster','前往各宫拜访 ›','answer innerDoor'):''
-  const budget=poor?d.ap?'精力不足，可回宫休息。':'本旬的行动已经用完。':'每次用 1 点行动、'+activityCost+' 点精力'
+  const due=s.walksBook.pending.find(e=>e[0]===at&&e[2]<=d.turn)
+  const budget=s.walksBook.today.includes(at)?'本旬再访仍耗行动与精力，不再得益。':due?'旧事有了回音，游历时或可听见。':poor?d.ap?'精力不足，可回宫休息。':'本旬的行动已经用完。':'每次用 1 点行动、'+activityCost+' 点精力'
   const summary=d.news?`<p class="travelReport">${highlight(d.news)}</p>`:`<p class="description">${p.intro}</p>`
   return {title:p.name,bg:scene(p.scene,t),layout:'site',html:
     `<div class="vista"><span class="hanging">${p.name}</span></div>
@@ -109,6 +110,7 @@ function visit(c,h,t){
     words=`<p class="narration">${hint}</p><p class="spoken">「${greeting}」</p>`
     actions=`<div class="conversation">${calls.map((label,j)=>{
       if(j===4&&rel>=0)return ''
+      if(j===6&&d.schemeMonth.minor>=d.schemeMonth.minorCap)return b('talk','风声已紧','choice reproach',j,'disabled')
       const price=j===1?giftPrice(own):j===5?8:0
       return b('talk',label+(price?' · '+price+'两':''),'choice'+(j===6?' reproach':''),j,me.silver<price?'disabled':'')
     }).join('')}</div>${b('dismiss',invite?'送客':'告辞','link')}`

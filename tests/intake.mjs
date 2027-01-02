@@ -43,7 +43,8 @@ for(const t of dates){
   const before=c.life.people.length
   c=morning(c,t)
   const d=c.life,hh=household(c),l=d.people.length
-  assert(l>before&&l<=before+(selectionAt(t)==='小选'?2:3))
+  const big=selectionAt(t)==='大选'
+  assert(l>=before+Number(big&&before<30)&&l<=Math.min(30,before+(big?10:5)))
   assert.equal(new Set(hh.rows.map(r=>r.entry.face)).size,l)
   assert.equal(new Set(hh.rows.map(r=>r.name)).size,l)
   assert.equal(new Set(d.ids).size,l)

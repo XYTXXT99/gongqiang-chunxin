@@ -1,10 +1,11 @@
-import {calendar} from './life.js?v=1600'
-import {highlight} from './journal.js?v=1600'
-import {ageLabel,identity,familyOf,offerOpen,moveBlock,careBlock,costsOfCare} from './heirs.js?v=1600'
-import {statNames,natures,subjects,likeness} from './upbringing.js?v=1600'
-import {childTale} from './heir-tales.js?v=1600'
-import {heirPortrait} from './heir-art.js?v=1600'
-import {debate,consultation,marriage} from './dynasty-view.js?v=1600'
+import {title} from './lineage.js?v=1700'
+import {calendar} from './life.js?v=1700'
+import {highlight} from './journal.js?v=1700'
+import {ageLabel,identity,familyOf,offerOpen,moveBlock,careBlock,costsOfCare} from './heirs.js?v=1700'
+import {statNames,natures,subjects,likeness} from './upbringing.js?v=1700'
+import {childTale} from './heir-tales.js?v=1700'
+import {heirPortrait} from './heir-art.js?v=1700'
+import {debate,consultation,marriage} from './dynasty-view.js?v=1700'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const btn=(a,label,n=0,cls='hBtn',reason='')=>'<button class="'+cls+'" data-do="heir'+a+'" data-v="'+n+'"'+
@@ -13,12 +14,6 @@ const small=s=>'<small>'+esc(s)+'</small>'
 const hint=s=>'<p class="hHint">'+esc(s)+'</p>'
 const room=(h,i)=>i===h.me?'你':esc(identity(h,i))
 const keep=(h,k)=>k.destiny?esc(k.destiny):k.guardian===-1?'暂居尚宫局':k.guardian===k.mother?'生母亲养':'养母　'+room(h,k.guardian)
-function title(d,k){
-  const n=1+d.children.slice(0,d.children.indexOf(k)).filter(x=>x.boy===k.boy).length
-  const digits='零一二三四五六七八九'
-  const ord=n===1?'大':n<10?digits[n]:n<100?(n<20?'':digits[Math.floor(n/10)])+'十'+(n%10?digits[n%10]:''):n
-  return ord+(k.boy?'皇子':'公主')
-}
 const favor=k=>k.favor<0?'疏远':k.favor<150?'留意':k.favor<350?'疼爱':k.favor<600?'看重':k.favor<800?'偏爱':'珍爱'
 const named=k=>esc(k.name||'待赐名')
 const empty=text=>'<p class="journalBlank">'+text+'</p>'

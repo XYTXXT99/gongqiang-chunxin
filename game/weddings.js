@@ -1,5 +1,6 @@
-import {personDay,ageAt} from './kin.js?v=1600'
-import {record,publicDeed} from './records.js?v=1600'
+import {title,namedChild} from './lineage.js?v=1700'
+import {personDay,ageAt} from './kin.js?v=1700'
+import {record,publicDeed} from './records.js?v=1700'
 
 const year=36,adult=18*year
 const eligible=(d,k)=>!!k?.destiny&&d.turn-k.born>=adult
@@ -50,8 +51,9 @@ export function candidates(h,d,k){
     const house=clan<0?origins.splice(draw(k,key+2,origins.length),1)[0]:
       d.court.clans[clan].name+'的族'+(k.boy?'侄女':'侄')
     const trait=traits.splice(draw(k,key+3,traits.length),1)[0]
-    const age=ageAt(Math.max(18,Math.floor((t-k.born)/year)+draw(k,key+4,8)-3),personDay(h,name),d.turn,t)
-    return {name,house,trait,age,liked:favourite===choice,clan}
+    const day=personDay(h,name,'mate/'+index+'/'+choice)
+    const age=ageAt(Math.max(18,Math.floor((t-k.born)/year)+draw(k,key+4,8)-3),day,d.turn,t)
+    return {name,house,trait,age,day,liked:favourite===choice,clan}
   })
 }
 
@@ -60,7 +62,7 @@ function letter(h,d,k,text,important=false){
   let daily=0
   k.notes.unshift({turn:d.turn,text,kept:false})
   k.notes=k.notes.filter(e=>e.kept||++daily<=16)
-  record(d,k.name+' · '+text,important?6:5,true)
+  record(d,namedChild(d,k)+' · '+text,important?6:5,true)
 }
 function arrange(h,d,k,list,n,by){
   const partner=list[n],wish=list.find(p=>p.liked)
@@ -69,7 +71,7 @@ function arrange(h,d,k,list,n,by){
   d.weddings[d.children.indexOf(k)]={branch:partner.clan<0?-1:partner.clan-h.rows.length,choice:n,turn:d.turn,harmony,lastVisit:-1,children:[]}
   if(by>=0)k.bonds[by]=limit(k.bonds[by]+[-5,2,6][joy+1])
   k.mood=limit(k.mood+[-8,4,10][joy+1])
-  const notice=(k.boy?'皇子':'公主')+k.name+'与'+partner.name+'今日成婚。'
+  const notice=title(d,k)+k.name+'与'+partner.name+'今日成婚。'
   publicDeed(d,k.mother,notice)
   if(!family(h,k))return record(d,notice,5)
   const reaction=joy===1?'「母妃怎么猜到的？」孩子嘴里这么问，手却早接过了那张红帖。':
@@ -176,7 +178,7 @@ export function weddingMorning(h,d){
     w.children.push(baby)
     const news='府中添了'+(baby.boy?'一子':'一女')+'，乳名「'+baby.name+'」。'
     if(family(h,k))letter(h,d,k,news,true)
-    else record(d,(k.boy?'皇子':'公主')+k.name+news,5)
+    else record(d,title(d,k)+k.name+news,5)
   })
 }
 

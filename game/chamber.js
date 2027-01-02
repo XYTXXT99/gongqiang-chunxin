@@ -1,29 +1,30 @@
-import {birthdayLabel,hasBirthday,birthdayHint} from './birthday.js?v=1600'
-import {ageAt,relation as kinship,kinName} from './kin.js?v=1600'
-import {ladyView} from './lady-view.js?v=1600'
-import {clanLabel} from './clans.js?v=1600'
-import {festivalStage} from './festival.js?v=1600'
-import {festivalView} from './festival-view.js?v=1600'
-import {cold,staffStage} from './retinue.js?v=1600'
-import {renderStaff} from './staff-view.js?v=1600'
-import {awaiting} from './rank.js?v=1600'
-import {progress,rankScene} from './rank-view.js?v=1600'
-import {latestImportant} from './bulletins.js?v=1600'
-import {nurseryView} from './heir-view.js?v=1600'
-import {attributes,family,picture,grades,townOf} from './character.js?v=1600'
-import {fineOf,traitsOf} from './traits.js?v=1600'
-import {results} from './selection.js?v=1600'
-import {head,portraitOf} from './palace.js?v=1600'
-import {condition} from './lantern.js?v=1600'
-import {nightView} from './night-view.js?v=1600'
-import {journal,highlight} from './journal.js?v=1600'
-import {renderTravel} from './travel.js?v=1600'
-import {household,calendar,sceneDate,acts,costs,points,HOME,CITY} from './life.js?v=1600'
-import {tiers,tier,encounters} from './exchanges.js?v=1600'
+import {request} from './years.js?v=1700'
+import {birthdayLabel,hasBirthday,birthdayHint} from './birthday.js?v=1700'
+import {ageAt,relation as kinship,kinName} from './kin.js?v=1700'
+import {ladyView} from './lady-view.js?v=1700'
+import {clanLabel} from './clans.js?v=1700'
+import {festivalStage} from './festival.js?v=1700'
+import {festivalView} from './festival-view.js?v=1700'
+import {cold,staffStage} from './retinue.js?v=1700'
+import {renderStaff} from './staff-view.js?v=1700'
+import {awaiting} from './rank.js?v=1700'
+import {progress,rankScene} from './rank-view.js?v=1700'
+import {latestImportant} from './bulletins.js?v=1700'
+import {nurseryView} from './heir-view.js?v=1700'
+import {attributes,family,picture,grades,townOf} from './character.js?v=1700'
+import {fineOf,traitsOf} from './traits.js?v=1700'
+import {results} from './selection.js?v=1700'
+import {head,portraitOf} from './palace.js?v=1700'
+import {condition} from './lantern.js?v=1700'
+import {nightView} from './night-view.js?v=1700'
+import {journal,highlight} from './journal.js?v=1700'
+import {renderTravel} from './travel.js?v=1700'
+import {household,calendar,sceneDate,acts,costs,points,HOME,CITY} from './life.js?v=1700'
+import {tiers,tier,encounters} from './exchanges.js?v=1700'
 
-import {intrigueView} from './intrigue-view.js?v=1600'
-import {royalView,royalInfo,childrenBook} from './royal-view.js?v=1600'
-import {confined} from './intrigue.js?v=1600'
+import {intrigueView} from './intrigue-view.js?v=1700'
+import {royalView,royalInfo,childrenBook} from './royal-view.js?v=1700'
+import {confined} from './intrigue.js?v=1700'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const b=(doIt,label,cls,v=0,more='')=>`<button data-do="${doIt}" class="${cls}" data-v="${v}" ${more}>${label}</button>`
@@ -65,7 +66,8 @@ export function renderChamber(c){
   if(d.trip||d.at!==HOME)return renderTravel(c)
   const stamps=Array.from({length:points},(_,i)=>icon(i<d.ap?'filled':'empty')).join('')
   const urgent=latestImportant(d)
-  const last=urgent?.text||d.log[0]?.text||'帘外传来几声鸟鸣。'
+  const letter=request(h,d)
+  const last=urgent?.text||d.echo?.text||d.log[0]?.text||'帘外传来几声鸟鸣。'
   const art=fineOf(c,p.gains)
   const tools=acts.map((label,i)=>{
     const hint=i<4?skillNames[i]+' '+art[i+6]:i===4?'恢复精力':i===5?(p.doctor?'已请过脉':'请平安脉'):i===6?'宫城地图':'下帖相请'
@@ -83,7 +85,7 @@ export function renderChamber(c){
     </div>
     <div class="roomNumbers"><span>精力 <b>${p.energy}</b></span><span>银两 <b>${p.silver}</b></span>${progress(p,true)}<div class="roomBooks">${b('royalOpen','御前','toRoyal')}${b('heirOpen','皇嗣','toRoyal'+(d.children.some(k=>k.offer>=0)?' offered':''))}</div></div>
     <div class="routines">${tools}</div>
-    ${b(urgent?'journal':'profile','<span>'+(urgent?'重要':'近事')+'</span><em>'+highlight(last)+'</em> ›',urgent?'snippet urgent':'snippet',urgent?8:4)}
+    ${letter?b('yearRead','<span>来笺</span><em>'+esc(letter.name+' · '+letter.title+'　余 '+letter.days+' 旬')+'</em> ›','snippet urgent'):b(urgent?'journal':'profile','<span>'+(urgent?'重要':'近事')+'</span><em>'+highlight(last)+'</em> ›',urgent?'snippet urgent':'snippet',urgent?8:4)}
     <div class="roomFoot">
       ${short('profile','个人','person')+short('profile','人际','fan',1)+short('roster','诸宫','hall')+short('retinueOpen','宫人','flower')+short('schemeOpen','宫斗','book',-1)}
       ${b('nextTurn','入夜','btn main')}

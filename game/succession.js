@@ -1,8 +1,9 @@
-import {record,publicDeed,familyEcho} from './records.js?v=1600'
-import {prestige} from './rank.js?v=1600'
-import {report,cold} from './retinue.js?v=1600'
-import {candidates} from './weddings.js?v=1600'
-import {familyHead,relation} from './kin.js?v=1600'
+import {title,namedChild} from './lineage.js?v=1700'
+import {record,publicDeed,familyEcho} from './records.js?v=1700'
+import {prestige} from './rank.js?v=1700'
+import {report,cold} from './retinue.js?v=1700'
+import {candidates} from './weddings.js?v=1700'
+import {familyHead,relation} from './kin.js?v=1700'
 
 const bound=(x,a,b)=>Math.max(a,Math.min(b,x))
 const season=t=>t<0?-1:Math.floor((t+6)/9)
@@ -54,7 +55,7 @@ function brother(d,i){
 export function familyWord(d,i){
   const j=brother(d,i)
   if(j===undefined)return ''
-  const other=d.children[j].name,b=bond(d,i,j)
+  const other=namedChild(d,d.children[j]),b=bond(d,i,j)
   return b>=22?'「上回那桩难事，多亏了'+other+'替我解围。」':
     b<=-12?'「今日下朝，'+other+'见了我，连招呼都没打。」':
     '「我与'+other+'偶尔同路，也说不上几句话。」'
@@ -96,7 +97,7 @@ function advise(h,d,i,actor,n){
     s.ties[pair(i,j)]=b
     k.mood=bound(k.mood+5,0,100)
     text='你送去一盒家乡点心。'+(b<0?'两人分坐长案两头，好歹肯同席了。':
-      k.name+'与'+d.children[j].name+'说起小时候的事，走时两人合撑一把伞。')
+      k.name+'与'+namedChild(d,d.children[j])+'说起小时候的事，走时两人合撑一把伞。')
   }else if(n===0){
     const ok=roll<.31+(k.stats[5]+Math.max(k.stats[2],k.stats[3]))/3400+k.bonds[actor]/900
     gain(s,i,ok?4:-2)
@@ -113,9 +114,9 @@ function advise(h,d,i,actor,n){
   }else{
     gain(s,i,4+(a.rank?Math.ceil((10-a.rank)/3):0))
     familyEcho(d,actor,1,5,'家中替皇子递过话，近日往来引人留意。')
-    text='家中寻到一位故交，愿在议储时替'+k.name+'举证先前的功劳。'
+    text='家中寻到一位故交，愿在议储时替'+namedChild(d,k)+'举证先前的功劳。'
   }
-  const line=k.name+' · '+strategies[n][0]+'\n'+text
+  const line=namedChild(d,k)+' · '+strategies[n][0]+'\n'+text
   if(actor===h.me)record(d,line,5)
   return line
 }
@@ -141,7 +142,7 @@ function recommend(h,d,r,sons){
   p.energy-=6;p.at=-1
   d.succession.advice[r.i]=d.turn
   gain(d.succession,best.i,2)
-  if(kin(best.k,h.me))record(d,r.name+'遣人捎话。「'+best.k.name+'办差的功劳，家里几位长辈都已知晓了。」',5)
+  if(kin(best.k,h.me))record(d,r.name+'遣人捎话。「'+namedChild(d,best.k)+'办差的功劳，家里几位长辈都已知晓了。」',5)
   return true
 }
 export function npcCounsel(h,d,r){
@@ -219,14 +220,14 @@ function encounter(d,sons,field,aid){
   s.ties[pair(i,j)]=bound(b+(quarrel?-11:8),-80,80)
   if(quarrel){
     gain(s,i,-2);gain(s,j,-2)
-    return k.name+'与'+other.name+'为赈粮的去向争执不下，两份折子都被退了回来。'
+    return namedChild(d,k)+'与'+namedChild(d,other)+'为赈粮的去向争执不下，两份折子都被退了回来。'
   }
   const helps=field.includes(j)&&(!drive(k)||b>=14)
   if(helps){
     aid[j]=(aid[j]||0)+6
-    return k.name+'当殿为'+other.name+'作证，道是他先察觉了账目有误。'
+    return namedChild(d,k)+'当殿为'+namedChild(d,other)+'作证，道是他先察觉了账目有误。'
   }
-  return k.name+'与'+other.name+'合呈一份治河图，散朝后一道出了宫门。'
+  return namedChild(d,k)+'与'+namedChild(d,other)+'合呈一份治河图，散朝后一道出了宫门。'
 }
 function appoint(h,d,i){
   const s=d.succession,k=d.children[i]
@@ -234,12 +235,12 @@ function appoint(h,d,i){
   const quotes=['朕看着他长大，如今可以把这方印交给他了。','几番考校，足以任事。',
     '愿他记得，百姓的一餐饭，比东宫的匾额更重。','文章可见其心，行事尤见其人。',
     '遇事肯向前，临难有担当。','今日定储，往后更当谨言慎行。']
-  const line='诏立皇子'+k.name+'为皇太子，入主东宫。陛下道「'+quotes[h.emperorId]+'」'
+  const line='诏立'+title(d,k)+k.name+'为皇太子，入主东宫。陛下道「'+quotes[h.emperorId]+'」'
   for(const j of new Set([k.mother,k.guardian])){
     if(j<0)continue
     const delta=prestige(d,j,j===k.mother?18:10,'册立东宫')
     if(j===h.me&&delta)record(d,'东宫册立，威望 +'+delta+'。',5)
-    publicDeed(d,j,(j===k.mother?'所出':'抚养的')+'皇子'+k.name+'受册为太子。')
+    publicDeed(d,j,(j===k.mother?'所出':'抚养的') +title(d,k)+k.name+'受册为太子。')
   }
   familyEcho(d,k.mother,10,6,'皇子入主东宫，外家受贺，御史也盯得更紧。')
   publish(d,line,true)
@@ -275,13 +276,13 @@ export function successionMorning(h,d){
   const official=s.voices.find(v=>v.i===i)
   const speaker=official&&d.court.clans[official.clan].name
   const remark=(speaker?[
-    speaker+'在折子里提到，'+k.name+'遇事肯听属官把话说完。',
-    speaker+'请陛下查阅'+k.name+'任上的旧案，亲自考校。',
-    speaker+'举荐'+k.name+'，还附上了他亲笔写的条陈。'
+    speaker+'在折子里提到，'+namedChild(d,k)+'遇事肯听属官把话说完。',
+    speaker+'请陛下查阅'+namedChild(d,k)+'任上的旧案，亲自考校。',
+    speaker+'举荐'+namedChild(d,k)+'，还附上了他亲笔写的条陈。'
   ]:[
-    '陛下命取来'+k.name+'的旧卷，留中细看。',
-    '散朝后，陛下单独留下'+k.name+'，问了一刻钟的民生。',
-    '太傅请诸皇子各陈得失。轮到'+k.name+'时，陛下搁下了笔。'
+    '陛下命取来'+namedChild(d,k)+'的旧卷，留中细看。',
+    '散朝后，陛下单独留下'+namedChild(d,k)+'，问了一刻钟的民生。',
+    '太傅请诸皇子各陈得失。轮到'+namedChild(d,k)+'时，陛下搁下了笔。'
   ])[Math.floor(s.rounds/2)%3]
   const line=s.rounds===1?'礼部初议储位。'+remark:
     s.rounds%2===0&&meeting?meeting:remark

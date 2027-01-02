@@ -1,12 +1,12 @@
-import {ageAt,personDay} from './kin.js?v=1600'
-import {birthdayLabel} from './birthday.js?v=1600'
-import {feast} from './festival.js?v=1600'
-import {staffStage,nextTale,abilities,duties,natures,skills,specialty,coldStory,cold} from './retinue.js?v=1600'
-import {tasksFor} from './maid.js?v=1600'
-import {storyFor} from './maid-tales.js?v=1600'
-import {serviceList} from './service.js?v=1600'
-import {calendar} from './life.js?v=1600'
-import {highlight} from './journal.js?v=1600'
+import {ageAt,maidDay} from './kin.js?v=1700'
+import {birthdayLabel} from './birthday.js?v=1700'
+import {feast} from './festival.js?v=1700'
+import {staffStage,nextTale,abilities,duties,natures,skills,specialty,coldStory,cold} from './retinue.js?v=1700'
+import {tasksFor} from './maid.js?v=1700'
+import {storyFor} from './maid-tales.js?v=1700'
+import {serviceList} from './service.js?v=1700'
+import {calendar} from './life.js?v=1700'
+import {highlight} from './journal.js?v=1700'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const art=(dir,n)=>'assets/portraits/'+dir+'/'+String(n).padStart(3,'0')+'.png'
@@ -52,7 +52,7 @@ function portraits(crew,k,turn,pick=false){
   }).join('')+'</div>'
 }
 function bio(h,d,m){
-  const day=personDay(h,m.name),age=ageAt(m.age,day,d.turn,d.staff.joined)
+  const day=maidDay(h,m),age=ageAt(m.age,day,d.turn,d.staff.joined)
   const basic='<p class="maidBio"><b>'+natures[m.temper]+'</b><span>'+age+' 岁 · '+birthdayLabel(day)+'</span><span>好感 <b>'+m.bond+'</b></span><span>忠诚 <b>'+m.loyalty+'</b></span></p>'
   const vals=abilities.map((name,j)=>'<span>'+name+' <b>'+m.stats[j]+'</b></span>').join('')
   const tag=m.skill?'<p class="specialty"><b>'+skills[m.skill]+'</b>'+specialty[m.skill]+(m.loyalty<45?' · 忠诚未到 45':'')+'</p>':''
@@ -95,7 +95,7 @@ export function renderStaff(h,d,t){
   if(mode==='news'){
     const reports=s.reports.slice(0,s.unread).reverse()
     const text=m.loyalty<35?'值房让奴婢来传个话。':newsWords[m.temper]
-    const sign=reports.some(x=>x.kind==='节令')&&feast(d.turn,1)&&!d.festival.stage&&p.banUntil<=d.turn
+    const sign=reports.some(x=>x.kind==='节令')&&feast(d,1)&&!d.festival.stage&&p.banUntil<=d.turn
     const outcome=s.answer?'<div class="staffResult">'+esc(s.answer)+'</div>':''
     const body=heading('帘前回禀',t.stamp)+outcome+line(text)+entries(reports,false)+
       buttonBar(btn('Hear',0,'知道了',sign?'btn sub':'btn main')+
@@ -112,7 +112,7 @@ export function renderStaff(h,d,t){
   }
   if(k>=4){
     const x=officers[k-4],src=k===6?'game/art/physician.webp':art(k===4?'guards':'eunuchs',x.face)
-    body+=heading(x.name,[x.nature,x.age+' 岁',birthdayLabel(personDay(h,x.name)),'好感 '+x.bond].join(' · '))+
+    body+=heading(x.name,[x.nature,x.age+' 岁',birthdayLabel(x.day),'好感 '+x.bond].join(' · '))+
       (x.status?'<p class="dutyActive">'+x.status+'</p>':'')+answer+
       (x.prompt||!answer?line(x.line):'')+resources+actionPairs(x.actions)+back('回寝宫')
     return frame('宫人',cold(d,h.me)?residence:scene([34,31,7][k-4],t),src,x.role+' · '+x.name,body,'officerLeaf')

@@ -1,8 +1,8 @@
-import {linkEntrants} from './kin.js?v=1600'
-import {roll, makeCandidate, drawCourt, validate, validName} from './character.js?v=1600'
-import {encounters,natures} from './exchanges.js?v=1600'
-import {effectsOf,fineOf} from './traits.js?v=1600'
-import {kings,mothers,questions} from './audience.js?v=1600'
+import {linkEntrants} from './kin.js?v=1700'
+import {roll, makeCandidate, drawCourt, validate, validName} from './character.js?v=1700'
+import {encounters,natures} from './exchanges.js?v=1700'
+import {effectsOf,fineOf} from './traits.js?v=1700'
+import {kings,mothers,questions} from './audience.js?v=1700'
 
 // The only random draws happen when the court is created, before any decision.
 // Replay uses the same court, the same turns of luck and the same order of presentation.
@@ -37,7 +37,10 @@ function npcPick(list,p,style){
   return values.indexOf(Math.max(...values))
 }
 export function startSelection(c,again=false){
-  if(again) c.court=drawCourt(c.name)
+  if(again){
+    c.court=drawCourt(c.name)
+    c.royalBirthday=roll(36)
+  }
   const q=roll(questions.length)
   const spots=shuffled(100)
   const faces=shuffled(100)
@@ -58,7 +61,7 @@ export function startSelection(c,again=false){
   const royalNames=seq(princes.length).filter(i=>!seen.has(princes[i]))
   // No pre-existing consorts. The household opens on the first proclamation.
   const gate=Math.random()<.75?{event:choose(encounters.map((e,i)=>e.when==='gate'?i:-1).filter(i=>i>=0)),choice:-1}:null
-  const s={version:1,precise:true,gate,step:0,q,year:roll(reigns.length),mood:Math.random(),rooms:shuffled(halls.length),
+  const s={version:1,reform:true,precise:true,gate,step:0,q,year:roll(reigns.length),mood:Math.random(),rooms:shuffled(halls.length),
     king:{id:roll(kings.length),face:roll(20)+1,age:18+roll(9),who:choose(royalNames.length?royalNames:seq(princes.length)),health:3+roll(6)},
     mother:{id:roll(mothers.length),face:roll(20)+1,who:roll(elders.length)},
     entrants:entrants.map(p=>({...p,dice:seq(8).map(()=>Math.random())}))}
@@ -167,8 +170,10 @@ export function results(c){
     const style=entry.slot===-1?questions[s.q].options[entry.moves[2]].style:entry.nature
     return {entry,index:i,name:p.name,age:p.age,nature:natures[style],...assess(p,entry,s)}
   })
-  const cutoff=(s.precise?5.51:5.07)-king.many*.91+(s.mood-.5)*.88
-  const limit=king.many===-1 ? 1+Math.floor(s.mood*5) : king.many===1 ? 18 : 13+Math.floor((king.many+.5)*4)
+  // Never recalculate an older household with the new thresholds.
+  const reserved=s.reform&&king.many===-1
+  const cutoff=(s.precise?5.51:5.07)-(reserved?.15:king.many*.91)+(s.mood-.5)*.88
+  const limit=reserved?3+Math.floor(s.mood*4):king.many===-1 ? 1+Math.floor(s.mood*5) : king.many===1 ? 18 : 13+Math.floor((king.many+.5)*4)
   const byPreference=[...list].sort((a,b)=>b.preference-a.preference||b.entry.dice[6]-a.entry.dice[6])
   const accepted=byPreference.filter((r,i)=>i===0||i<limit && r.preference>=cutoff)
   accepted.sort((a,b)=>b.merit-a.merit)
@@ -229,7 +234,7 @@ export function restoreCharacter(raw){
   const g=s.gate
   if(g!=null && (!inRange(g.event,encounters.length)||encounters[g.event].when!=='gate'||
     !between(g.choice,-1,encounters[g.event].options.length-1)||s.step<3&&g.choice!==-1||s.step>3&&g.choice===-1))invalid()
-  c.selection={version:1,precise:s.precise===true,gate:g?{event:g.event,choice:g.choice}:null,step:s.step,q:s.q,year:s.year,mood:s.mood,rooms:s.rooms,
+  c.selection={version:1,...(s.reform===true?{reform:true}:{}),precise:s.precise===true,gate:g?{event:g.event,choice:g.choice}:null,step:s.step,q:s.q,year:s.year,mood:s.mood,rooms:s.rooms,
     king:{id:k.id,age:k.age,who:k.who,face:k.face,health:k.health},mother:{id:m.id,who:m.who,face:m.face},entrants}
   if(s.step===5&&!results(c).self.rank)invalid()
   return c

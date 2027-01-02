@@ -4,6 +4,9 @@
 .abilities>.homeTown{font-size:.8em;margin:0}
 .statName small{display:block;font-variant-numeric:tabular-nums;color:var(--muted)}
 .atHome .onstage{animation:none!important}
+/* Only the lacquered controls receive taps. The header's fading edge
+   extends over the seals on short landscape screens. */
+#editor .head:before{pointer-events:none}
 .atHome .chamber{
   min-height:0;align-self:center;max-height:100%;padding:clamp(18px,3.1vh,44px) clamp(21px,3.1vw,54px);
   overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
@@ -228,4 +231,67 @@
   .toRoyal{padding:.2em .3em}
   .atHome .roomNumbers{gap:.24em}
   #selection[data-view=royal]{grid-template-rows:27% minmax(0,1fr)}
+}
+
+/* Group the time and remaining actions under the date to leave three full
+   height seals at the right, even in the late years of a reign. */
+@container (max-width:450px){
+  .atHome .chamber .roomDate{
+    display:grid;grid-template-columns:auto minmax(0,1fr) repeat(3,minmax(43px,15.5%));
+    gap:0 4px;align-items:center;letter-spacing:0;font-size:clamp(13px,4.55cqw,15px);
+    line-height:1.36;padding-bottom:.35em
+  }
+  .atHome .chamber .roomDate strong{grid-area:1/1/2/3;font-size:1em}
+  .chamber .roomDate>span{grid-area:2/1}
+  .chamber .roomDate .seals{grid-area:2/2;margin-left:.44em}
+  .atHome .chamber .seals small{display:block;font-size:.92em;margin:0}
+  .chamber .seals .roomIcon{display:none}
+  .atHome .chamber .roomDate .feastDate{grid-row:1/3;min-height:40px;font-size:1em;padding:0}
+  .atHome .chamber .roomNumbers{font-size:clamp(13px,4.15cqw,15px);gap:4px}
+  .atHome .chamber .roomNumbers>span{display:flex;flex-direction:column;align-items:center;line-height:1.35}
+  .atHome .chamber .roomNumbers .rankProgress{font-size:1em;min-width:0}
+  .chamber .roomBooks .toRoyal{padding-inline:.28em;min-width:43px}
+}
+@container (max-width:310px){
+  .atHome .chamber .roomNumbers,.chamber .roomBooks{gap:3px}
+  .chamber .roomNumbers>span>b{font-size:1em}
+  .atHome .chamber .roomNumbers .rankProgress{font-size:.94em}
+}
+@media (max-width:505px),(orientation:landscape) and (max-height:590px){
+  .atHome .chamber :is(.toRoyal,.rankProgress,.feastDate,.snippet,.roomFoot button){min-height:40px}
+  .atHome .chamber .roomDate .feastDate{min-width:43px}
+  .atHome .chamber .snippet{font-size:max(13px,.88em);white-space:normal;line-height:1.38;padding:.35em .3em}
+  .chamber .snippet span{flex:none}
+  .chamber .snippet em{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .chamber .snippet[data-do=yearRead] em{text-wrap:balance}
+  .atHome .chamber .roomFoot .quick{font-size:max(12px,.86em)}
+  .atHome .chamber .roomFoot .btn{
+    min-width:4.35em;background:none;letter-spacing:.05em;padding:0 0 .12em .05em;
+    border:1px solid transparent;border-image:var(--img-main) 21% 31% fill / 33% 29% stretch
+  }
+}
+@media (orientation:portrait) and (max-width:505px){
+  .atHome .roomFoot .quick{justify-content:center}
+  .atHome .chamber .roomFoot .btn{width:23%}
+}
+@media (orientation:portrait) and (max-height:640px){
+  #selection.atHome{grid-template-rows:30% minmax(0,1fr)}
+  .atHome .chamber{gap:.3em;padding:9px 4%}
+  .chamber .routines{gap:.44em 1.8%}
+  .chamber .snippet{margin:0}
+}
+@media (orientation:landscape) and (max-height:390px){
+  .atHome .chamber{padding-block:9px}
+  .atHome .chamber .roomNumbers{margin:3px 0}
+}
+@media (orientation:landscape) and (max-height:360px){
+  .atHome .chamber{padding:7px 2.25vw}
+  .atHome .chamber .roomDate{padding-bottom:2px}
+  .atHome .chamber .roomNumbers{margin:2px 0}
+  .chamber .routines{gap:4px 1.8%}
+  .chamber .routine{min-height:44px;padding:.1em;gap:0}
+  .atHome .chamber .snippet{margin:4px 0 1px;padding-block:2px}
+  .atHome .chamber .snippet:not([data-do=yearRead]) em{-webkit-line-clamp:1}
+  .atHome .chamber :is(.toRoyal,.rankProgress,.snippet,.roomFoot button){min-height:36px}
+  .atHome .chamber .roomFoot .quick{font-size:12px}
 }

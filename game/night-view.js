@@ -1,10 +1,10 @@
-import {serviceList} from './service.js?v=1600'
-import {portraitOf} from './palace.js?v=1600'
-import {fineOf} from './traits.js?v=1600'
-import {highlight} from './journal.js?v=1600'
-import {evenings,waiting,waitingWords,partingNotes,gladTidings,besideYou} from './lantern-lines.js?v=1600'
-import {greetingOf,arts,condition,dateOf,audience,questionOf,nightReply} from './lantern.js?v=1600'
-import {tierOf} from './heart.js?v=1600'
+import {serviceList} from './service.js?v=1700'
+import {portraitOf} from './palace.js?v=1700'
+import {fineOf} from './traits.js?v=1700'
+import {highlight} from './journal.js?v=1700'
+import {evenings,waiting,waitingWords,partingNotes,gladTidings,besideYou} from './lantern-lines.js?v=1700'
+import {greetingOf,arts,condition,dateOf,audience,questionOf,nightReply} from './lantern.js?v=1700'
+import {tierOf} from './heart.js?v=1700'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const three=n=>String(n).padStart(3,'0')
@@ -37,6 +37,12 @@ export function courtView(c,h,t){
 }
 
 function interruption(h,n){
+  if(n.rival===h.me){
+    const name=esc(h.rows[n.first].name)
+    return narration(n.target===h.me?
+      '你在廊下福身。陛下叫住了引路的内侍。「就到这儿吧。」'+name+'宫里的灯还亮着。':
+      '你方才行完礼，最后一盏宫灯已转过了回廊。今晚还是由'+name+'伴驾。')
+  }
   if(n.rival<0||n.first!==h.me)return ''
   const r=h.rows[n.rival],self=h.rows[h.me],where=r.place.split(' · ')[0]
   const changed=r.palace===self.palace?'御辇在宫门口停了，内侍改往'+r.place.split(' · ')[1]+'传话去了。':
@@ -81,7 +87,15 @@ export function nightView(c,h,t){
   const contacts=serviceList(h,d,h.me)
   const messenger=()=>{who='内侍 · '+contacts[1].name;src=art('eunuchs',contacts[1].face)}
   const next=bar(btn('rise',['转入中旬','转入下旬','下月上旬'][d.turn%3]))
-  if(n.stage==='alone'||n.stage==='away'){
+  if(n.stage==='intercept'){
+    const first=h.rows[n.first]
+    title='宫道';act='辇过回廊';bg=scene(42,t.season)
+    messenger()
+    text=narration('一列宫灯沿着墙根过来。引路的内侍认出你，压低了声音。')+
+      speech('陛下今夜要去见'+esc(first.rank+first.name)+'，就从这儿过。您可要上前请安？')+
+      narration('上前截驾耗精力 6，恐伤情谊。若御辇不停，还会失仪。')
+    controls=choices('intercept',['退到廊下，等御辇过去','迎上前去，请陛下留步'])
+  }else if(n.stage==='alone'||n.stage==='away'){
     title='敬事房'
     messenger()
     if(n.stage==='alone'){
@@ -95,6 +109,9 @@ export function nightView(c,h,t){
       if(caught){
         who=r.rank+' · '+r.name;src=portraitOf(c,r)
         text=interruption(h,n)+narration('桌上的茶还没有凉。你让人收了多备的那只茶盅。')
+      }else if(n.rival===h.me){
+        act='御辇未停'
+        text=interruption(h,n)+narration('内侍把你送回宫门，叮嘱你这几日少走那条道。')
       }else{
         text=narration(esc(mood.echo))+speech('圣驾已往'+r.place.split(' · ')[0]+'去了，今夜由'+esc(r.name)+'伴驾。')
       }
@@ -103,7 +120,7 @@ export function nightView(c,h,t){
   }else if(n.stage==='welcome'){
     act=condition(d,p).pregnant?'圣驾来探':'圣驾将至'
     if(level<4)messenger()
-    text=(caught?interruption(h,n):narration(esc(mood.echo)))+narration(waiting[level])+speech(waitingWords[level])
+    text=(caught||n.rival===h.me?interruption(h,n):narration(esc(mood.echo)))+narration(waiting[level])+speech(waitingWords[level])
     controls=choices('welcome',greetingOf(level))
   }else if(n.stage==='talk'){
     act=nightNames[level]
@@ -140,7 +157,7 @@ export function nightView(c,h,t){
       speech(gladTidings[h.emperorId][stage])
     controls=next
   }
-  if(d.news&&['alone','away','welcome'].includes(n.stage)){
+  if(d.news&&['intercept','alone','away','welcome'].includes(n.stage)){
     text='<div class="duskNote"><b>酉时</b><div>'+highlight(d.news)+'</div></div>'+text
   }
   return {title,bg,layout:'lantern',html:figure(who,src,custom)+panel(n.stage==='pulse'?'数日后':stamp,act,text,controls)}

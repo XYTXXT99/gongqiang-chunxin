@@ -1,15 +1,17 @@
-import {assess,entryLevel,ranks,halls} from './selection.js?v=1600'
-import {validName} from './character.js?v=1600'
-import {natures} from './exchanges.js?v=1600'
-import {effectsOf} from './traits.js?v=1600'
-import {buildClans,surname} from './clans.js?v=1600'
-import {kinBond,kinName,relation,ageAt,syncFamily} from './kin.js?v=1600'
-import {birthdayOf} from './birthday.js?v=1600'
-import {residence,residences,palaceNames} from './rank.js?v=1600'
-import {newHome,report} from './retinue.js?v=1600'
-import {buildService} from './service.js?v=1600'
-import {publicDeed,record} from './records.js?v=1600'
+import {assess,entryLevel,ranks,halls} from './selection.js?v=1700'
+import {validName} from './character.js?v=1700'
+import {natures} from './exchanges.js?v=1700'
+import {effectsOf} from './traits.js?v=1700'
+import {buildClans,surname} from './clans.js?v=1700'
+import {kinBond,kinName,relation,ageAt,syncFamily} from './kin.js?v=1700'
+import {birthdayOf} from './birthday.js?v=1700'
+import {residence,residences,palaceNames} from './rank.js?v=1700'
+import {newHome,report} from './retinue.js?v=1700'
+import {buildService} from './service.js?v=1700'
+import {publicDeed,record} from './records.js?v=1700'
 
+export const courtLimit=30
+export const availableSeats=d=>Math.max(0,courtLimit-d.people.filter(p=>!p.dead).length)
 export function selectionAt(t){
   const year=Math.floor((t+6)/36)+1
   return t>0&&t%36===0&&year%3===0?'小选':t%36===15&&year%5===0?'大选':''
@@ -64,7 +66,7 @@ export function readAdmissions(h,d){
     const {slot,name,face,joined,palace,wing,kind,anchor,branch,town,rank}=e
     const event=selectionAt(joined)
     count=prev===joined?count+1:1
-    if(!int(joined,prev,d.turn)||!event||count>(event==='大选'?3:2)||
+    if(!int(joined,prev,d.turn)||!event||count>(event==='大选'?10:5)||
       !int(slot,0,99)||slots.has(slot)||!int(face,1,100)||faces.has(face)||!validName(name)||names.has(name)||
       (!int(palace,0,palaceNames.length-1)||palace===halls.length)||!int(wing,0,3)||!int(town,0,15)||!int(rank,0,9)||
       !int(anchor,-1,h.rows.length-1)||!int(branch,-1,5)||!['','sister','clan'].includes(kind))invalid()
@@ -94,8 +96,11 @@ function proposals(h,d,big){
   const take=list=>list.splice(draw(list.length),1)[0],list=[]
   for(const a of d.court.clans)names.add(a.name)
   for(const home of d.staff.homes)for(const m of home.crew)names.add(m.name)
-  const wanted=(big?2:1)+Number(draw(100)<(big?68:42))
-  while(pool.length&&portraits.length&&list.length<(big?9:5)){
+  // Keep the candidate stream independent of the decree and of later reloads.
+  const lots=draw(100)
+  const wanted=Math.min(availableSeats(d),big?1+lots%10:Math.floor(lots*6/100))
+  if(!wanted)return []
+  while(pool.length&&portraits.length&&list.length<Math.max(wanted+3,big?9:5)){
     const slot=take(pool),base=h.pool[slot],face=take(portraits)
     const e={slot,face,joined:d.turn,name:base.name,anchor:-1,branch:-1,kind:'',rank:base.rank,town:base.town}
     if(draw(100)<(big?54:43)){
@@ -179,7 +184,8 @@ export function intake(h,d,newResident,seedFriend){
     const tie=kinName[relation(d,h.me,r.i)]
     return (tie?'你的'+tie:'')+r.name+'封为'+r.rank
   })
-  const news=event+'放榜，'+(lines.length?lines.join('，')+'。':'本届无人入宫。')
+  const empty=availableSeats(d)?'本届无人留牌。':'六宫三十席已满，本届不再迎新。'
+  const news=event+'放榜，'+(lines.length?lines.join('，')+'。':empty)
   record(d,news,6)
   report(d,news,'旨意')
 }
