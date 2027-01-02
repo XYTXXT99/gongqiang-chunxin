@@ -1,6 +1,6 @@
-import {title,namedChild} from './lineage.js?v=2600'
-import {personDay,ageAt} from './kin.js?v=2600'
-import {record,publicDeed,familyEcho} from './records.js?v=2600'
+import {title,namedChild} from './lineage.js?v=2700'
+import {personDay,ageAt} from './kin.js?v=2700'
+import {record,publicDeed,familyEcho} from './records.js?v=2700'
 
 const year=36,adult=18*year
 const eligible=(d,k)=>!!k?.destiny&&d.turn-k.born>=adult
@@ -75,14 +75,14 @@ function arrange(h,d,k,list,n,by){
   publicDeed(d,k.mother,notice)
   if(!family(h,k))return record(d,notice,5)
   const reaction=joy===1?'「母妃怎么猜到的？」孩子嘴里这么问，手却早接过了那张红帖。':
-    joy<0?'送亲前夜，孩子将旧日的一封信压进了匣底。「母妃，让我独自坐一会儿吧。」':
+    joy<0?'送亲前夜，孩子将旧日的一封信压进了盒底。「母妃，让我独自坐一会儿吧。」':
     '合卺酒才斟上，两人不约而同先去扶那只斜了的杯子，相视一笑。'
   const text=notice+'\n'+reaction
   letter(h,d,k,text,true)
   return text
 }
 function block(h,d,k){
-  if(!eligible(d,k)||!d.children.includes(k)||!family(h,k)||d.people[h.me].dead)return '眼下不能替这孩子做主。'
+  if(!eligible(d,k)||!d.children.includes(k)||!family(h,k)||d.people[h.me].dead)return '现在不能替这孩子做主。'
   if(!d.ap)return '今日已无行动。'
   if(d.people[h.me].banUntil>d.turn)return '禁足中，不便操办。'
   return ''
@@ -117,12 +117,12 @@ export function visitBlock(h,d,k){
 // A married daughter has as much agency as a son. Each family decides a
 // household matter over dinner, then sends the actual outcome one month later.
 const plans=[
-  ['梅雨压塌了旧学堂，西厢倒还有两间空屋。','修屋延师','腾出西厢','学生把第一本新订的书送给了先生。','夜里还要挪桌子，夫妻俩索性把自己的书房也让了出来。','木价陡涨，开课只得推到来年。'],
+  ['梅雨压塌了旧学堂，西厢倒还有两间空屋。','修屋延师','腾出西厢','学生把第一本新订的书送给了先生。','夜里还要挪桌子，夫妻俩索性把自己的书房也让了出来。','木价陡涨，开课只得推到明年。'],
   ['退下来的旧医官想开义诊，只差个存药的地方。','置办药柜','亲自理方','义诊才开半月，已有十几户来还空药罐。','两个人轮流誊清方子，忙到天亮才想起没吃晚饭。','几味药受了潮，医官闭门重筛了一遍。'],
   ['府里寻出一本旧谱，谱上还夹着张褪色的戏单。','寻访老乐师','留在家中补谱','乐师听着头三句就红了眼，替他们续完了最后一折。','两人在窗下对了一夜拍子，第二日一同落下手印。','缺的一页终究没有找回来，旧戏暂时唱不成了。'],
   ['旧驿道断了桥，附近几户人家要绕行十几里。','合资修桥','先借出小船','桥上钉好最后一块木板时，正赶上孩子们放学。','府里的船夫排起班来，每日天未亮就出门接人。','春水冲走了木料，来往只好再绕些日子。'],
-  ['乡中有人捧来一卷旧县志，请他们替亡故的摆渡人补一笔。','请人访旧','分头记口述','刻本问世，第一页便是几个从不识字的船工。','两份口述对不上，他们把两个说法都留下了。','作证的老人搬走了，县志里暂留了一行白。'],
-  ['院里有株老梨树，枝干碰着了邻家的瓦。','请花匠移植','和邻家商议','老树挪到了巷口，来年整条街都有梨吃。','两家分了果子，也分摊了补瓦的钱。','新移的枝条没有挺过霜冻，只好从树根重新养起。'],
+  ['乡中有人捧来一卷旧县志，请他们替亡故的摆渡人补一笔。','请人访旧','分头记口述','刻本问世，第一页就是几个从不识字的船工。','两份口述对不上，他们把两个说法都留下了。','作证的老人搬走了，县志里暂留了一行白。'],
+  ['院里有株老梨树，枝干碰着了邻家的瓦。','请花匠移植','和邻家商议','老树挪到了巷口，明年整条街都有梨吃。','两家分了果子，也分摊了补瓦的钱。','新移的枝条没有挺过霜冻，只好从树根重新养起。'],
   ['雪封关道，行脚的商人住满了驿馆。','添置被褥','开放客院','商队开春捎来一匹素绢，信上列了二十几个人的名字。','府里一连几日支着热汤锅，最后一队也平安出了关。','被褥滞在驿路，等运到时积雪已经化了。'],
   ['邻家有位瞎眼的说书人，想把一辈子的故事传下去。','收徒传艺','请来府里讲古','小徒弟学会了第一段，师父在台下听得直点头。','两个人同记一卷书，连咳嗽停顿的地方也记了。','听书的人渐少，只留下几页零散的抄本。']
 ]
@@ -135,7 +135,7 @@ function album(h,d,k,w){
 function workBlock(d,w,actor,n){
   if(!int(n,1,2))return '请重新选。'
   if(d.turn-w.turn<year)return '成婚满一年后，再与孩子共商家事。'
-  if(w.project&&d.turn-w.project.turn<year)return '这一年的家事已有人操持。'
+  if(w.project&&d.turn-w.project.turn<year)return '这一年的家事已有人操办。'
   if(n===1&&d.people[actor].silver<24)return '置办费用需银 24 两。'
   return ''
 }
@@ -209,10 +209,10 @@ export function familyVisit(h,d,k,n=0){
       age<6*year?baby.name+'踮脚往你碗里添了一块酥糖，低声道「这一块留着，回去再吃。」':
       age<12*year?baby.name+'带来一幅家宴图。画上你的座位还空着，等你亲手添一笔。':
       age<18*year?baby.name+'第一次独自进宫，隔着门就喊道：「给您留的书，我一页也没让人动过。」':
-      baby.name+'亲手替你把椅子挪近窗前。「小时候这把椅子有我一人高，如今倒嫌矮了。」'
+      baby.name+'亲手替你把椅子挪近窗前。「小时候这把椅子有我一人高，现在倒嫌矮了。」'
   }else text=w.harmony<55?'两个人入席时各坐一头。你说起旧事，散席时他们已在商量下次同来。':
     [name+'带来一碟亲手做的点心。孩子叮嘱你尝最小的那个，说那只包得最甜。',
-      '你才讲到孩子幼时的一桩糗事，'+name+'就忍不住笑弯了腰。孩子忙给你添茶，想岔开话头。'][draw(k,d.turn+60,2)]
+      '你才讲到孩子幼时的一件糗事，'+name+'就忍不住笑弯了腰。孩子忙给你添茶，想岔开话头。'][draw(k,d.turn+60,2)]
   w.lastVisit=d.turn
   w.harmony=limit(w.harmony+4)
   k.bonds[h.me]=limit(k.bonds[h.me]+3)
@@ -223,7 +223,7 @@ export function familyVisit(h,d,k,n=0){
 
 const letters=[
   '两人争起书房该朝哪边开窗，末了在院里坐了一夜，数着星星等天亮。',
-  '小院种下的梅树活了。信角有一笔小字，约你来年去折第一枝。',
+  '小院种下的梅树活了。信角有一笔小字，约你明年去折第一枝。',
   '随信寄来两张扇面，一面是画，另一面是和诗，墨痕还连在一处。',
   '重翻旧箱，翻出一双虎头鞋。来信问你，那只绣得一大一小的耳朵可有来历？',
   '府里试做宫中旧日的桂花糕，连做三回也不像，托人来求一张方子。'

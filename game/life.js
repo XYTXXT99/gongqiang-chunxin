@@ -1,36 +1,36 @@
-import {usedCall,spendCall,callCost,callUsed,readCallKinds,rankWeight,audienceResult,rebukeCost,titles} from './visits.js?v=2600'
-import {restoreTale,decideVisit} from './visit-tales.js?v=2600'
-import {openYears,readYears,decide,takeNotes,canFinish,dueAt} from './chronicle.js?v=2600'
-import {casePause,caseMorning,canPlot,usePlot,npcInquiry} from './inquest.js?v=2600'
-import {faithOf} from './promises.js?v=2600'
-import {attendMother} from './mandates.js?v=2600'
-import {turnFavor,petitionSeat,npcRecommend} from './rank.js?v=2600'
-import {hasBirthday,birthdayAct,birthdayEnd,birthdayMorning,startBirthdays,restoreBirthdays} from './birthday.js?v=2600'
-import {kinBond,openingFamily,syncFamily} from './kin.js?v=2600'
-import {readAdmissions,appendAdmissions,intake} from './intake.js?v=2600'
-import {newSuccession,successionMorning,npcCounsel,restoreSuccession} from './succession.js?v=2600'
-import {weddingMorning,restoreWeddings,weddingBranches} from './weddings.js?v=2600'
-import {beginCourt,ministryMorning,npcPetition,petition,restoreCourt} from './ministry.js?v=2600'
-import {startFestival,festivalMorning,festivalStage,attendFeast,deskAction,npcFestival,closePending,restoreFestival} from './festival.js?v=2600'
-import {buildStaff,restoreStaff,staffStage,staffSceneAction,staffMorning,cold} from './retinue.js?v=2600'
-import {buildService,restoreService,npcService} from './service.js?v=2600'
-import {workAtHome,npcMaid} from './maid.js?v=2600'
-import {startRank,restoreRank,restoreWrits,residence,payScale,prestige,reviewRanks,atDesk,awaiting,accept,initiative,npcTask,task} from './rank.js?v=2600'
-import {record} from './records.js?v=2600'
-import {pregnancyNews} from './bulletins.js?v=2600'
-import {nurseryAct,promptChild,nurseryMorning,npcParent,restoreBook,mendHousehold,offerOpen} from './heirs.js?v=2600'
-import {roll,attributes} from './character.js?v=2600'
-import {fineOf,effectsOf} from './traits.js?v=2600'
-import {results,courtOf,restoreCharacter,ranks} from './selection.js?v=2600'
-import {encounters,response} from './exchanges.js?v=2600'
+import {usedCall,spendCall,callCost,callUsed,readCallKinds,rankWeight,audienceResult,rebukeCost,titles} from './visits.js?v=2700'
+import {restoreTale,decideVisit} from './visit-tales.js?v=2700'
+import {openYears,readYears,decide,takeNotes,canFinish,dueAt} from './chronicle.js?v=2700'
+import {casePause,caseMorning,canPlot,usePlot,npcInquiry} from './inquest.js?v=2700'
+import {faithOf} from './promises.js?v=2700'
+import {attendMother} from './mandates.js?v=2700'
+import {turnFavor,petitionSeat,npcRecommend} from './rank.js?v=2700'
+import {hasBirthday,birthdayAct,birthdayEnd,birthdayMorning,startBirthdays,restoreBirthdays} from './birthday.js?v=2700'
+import {kinBond,openingFamily,syncFamily} from './kin.js?v=2700'
+import {readAdmissions,appendAdmissions,intake} from './intake.js?v=2700'
+import {newSuccession,successionMorning,npcCounsel,restoreSuccession} from './succession.js?v=2700'
+import {weddingMorning,restoreWeddings,weddingBranches} from './weddings.js?v=2700'
+import {beginCourt,ministryMorning,npcPetition,petition,restoreCourt} from './ministry.js?v=2700'
+import {startFestival,festivalMorning,festivalStage,attendFeast,deskAction,npcFestival,closePending,restoreFestival} from './festival.js?v=2700'
+import {buildStaff,restoreStaff,staffStage,staffSceneAction,staffMorning,cold} from './retinue.js?v=2700'
+import {buildService,restoreService,npcService} from './service.js?v=2700'
+import {workAtHome,npcMaid} from './maid.js?v=2700'
+import {startRank,restoreRank,restoreWrits,residence,payScale,prestige,reviewRanks,atDesk,awaiting,accept,initiative,npcTask,task} from './rank.js?v=2700'
+import {record} from './records.js?v=2700'
+import {pregnancyNews} from './bulletins.js?v=2700'
+import {nurseryAct,promptChild,nurseryMorning,npcParent,restoreBook,mendHousehold,offerOpen} from './heirs.js?v=2700'
+import {roll,attributes} from './character.js?v=2700'
+import {fineOf,effectsOf} from './traits.js?v=2700'
+import {results,courtOf,restoreCharacter,ranks} from './selection.js?v=2700'
+import {encounters,response} from './exchanges.js?v=2700'
 
-import {initialFavor,beginNight,continueNight,canRise,restoreNight,restoreFavor,COURT,audience} from './lantern.js?v=2600'
-import {yearSummary,blankPast,restorePast,yearMorning,intention,answer as writeBack} from './years.js?v=2600'
-import {newWalks,restoreWalks,drawStory,rememberStory} from './echoes.js?v=2600'
-import {places} from './outings.js?v=2600'
+import {initialFavor,beginNight,continueNight,canRise,restoreNight,restoreFavor,COURT,audience} from './lantern.js?v=2700'
+import {yearSummary,blankPast,restorePast,yearMorning,intention,answer as writeBack} from './years.js?v=2700'
+import {newWalks,restoreWalks,drawStory,rememberStory} from './echoes.js?v=2700'
+import {places} from './outings.js?v=2700'
 
-import {initialHeart,restoreHeart,restoreRoyal,royalMorning,npcMail,tryGarden,royalAct} from './heart.js?v=2600'
-import {initialMonth,restoreMonth,initialPlots,confined,schemeAction,duskActor,duskPlot,restorePlots,restoreScheme} from './intrigue.js?v=2600'
+import {initialHeart,restoreHeart,restoreRoyal,royalMorning,npcMail,tryGarden,royalAct} from './heart.js?v=2700'
+import {initialMonth,restoreMonth,initialPlots,confined,schemeAction,duskActor,duskPlot,restorePlots,restoreScheme} from './intrigue.js?v=2700'
 
 const pick=a=>a[roll(a.length)]
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi))
@@ -47,7 +47,7 @@ export const region=at=>[0,1,4,5].includes(at)?LAKE:[2,3,9].includes(at)?HILL:CI
 export const activityCost=costs[6]
 const phases=['辰时','巳时','午时','申时','酉时','亥时']
 const sayings=[
-  ['把昨儿总弹错的几小节拆开，慢慢抚了一遍。','换了根新弦，音总算调准了。','曲子弹到一半，窗外的鸟也跟着叫。'],
+  ['把昨天总弹错的几小节拆开，慢慢抚了一遍。','换了根新弦，音总算调准了。','曲子弹到一半，窗外的鸟也跟着叫。'],
   ['跟着鼓点转过身去，这回裙摆没绊住脚。','把长袖挽起来，单练了半个时辰的步子。','身段练过几遍，鬓边一层薄汗。'],
   ['读到一句喜欢的诗，随手抄在了扇背。','一卷读罢，案上的茶也凉了。','书页间掉出一片旧叶子。你捡起来，夹回原处。'],
   ['细细绣出一对燕子，还剩半扇竹帘。','针尖在绷上起落，绣成了小半枝桃花。','拆掉一圈不齐的针脚，另拣了两股丝线。']
@@ -152,8 +152,8 @@ export function begin(c){
     }else record(d,'廊下遇到的'+name+'没能留牌，散时已不见她的人影。',1)
   }
   const nearby=rows.filter(r=>r.i!==me&&r.palace===self.palace)
-  const note=nearby.length?'同住的还有'+nearby.map(r=>r.name).join('、')+'。':'这座宫里眼下只住着你。'
-  const mark=self.senior<4.35?'太后那边再没捎话来。':self.senior<6.26?'太后让人照例送来两匹宫绸。':'太后还记得你，特地添了柄白玉梳。'
+  const note=nearby.length?'同住的还有'+nearby.map(r=>r.name).join('、')+'。':'这座宫里现在只住着你。'
+  const mark=self.senior<4.35?'太后那边再没捎话来。':self.senior<6.26?'太后让人按惯例送来两匹宫绸。':'太后还记得你，特地添了柄白玉梳。'
   record(d,mark)
   record(d,'你受封'+self.rank+'，住进了'+(self.alone?self.place.split(' · ')[0]:self.place.replace(' · ',''))+'。'+note)
   d.base=d.people[me].gains.slice(6)
@@ -188,7 +188,7 @@ function pay(state,action){
 }
 function pastime(d,r,action){
   const state=d.people[r.i]
-  if(action===5 && state.doctor)throw Error('本旬已请过脉。')
+  if(action===5 && state.doctor)throw Error('这一旬已经请过太医。')
   pay(state,action)
   if(action<4){
     const idx=action+6,value=fineOf(r.p,state.gains)[idx]
@@ -204,7 +204,7 @@ function pastime(d,r,action){
     state.doctor=true
     state.energy=Math.min(100,old+10)
     const v=fineOf(r.p,state.gains)[0]
-    const desc=v<400?'脉象略虚，要按时用膳。':old<40?'近来劳神，早些歇下吧。':'脉象平和，照常起居便好。'
+    const desc=v<400?'脉象略虚，要按时用膳。':old<40?'近来劳神，早些歇下吧。':'身体没什么大碍，照常生活就好。'
     return '太医收了脉枕。「'+desc+'」　体质 '+v+'，精力 +'+(state.energy-old)
   }
   const plus=improve(r,state,0,roll(6)===0?1:0)
@@ -231,8 +231,8 @@ function approach(d,from,to,invite){
   b.at=invite?VISITING:HOME;b.energy-=invite?4:1
   return 'met'
 }
-const teaLines=['茶留半盏，果然比头一道香。','这茶倒好，下回换我做东。','说好了，下回还要一道来。','带了几块栗糕，你也尝尝。','光有茶哪够，下回我带把琴来。']
-const reproach=['我记住了。劳烦诸位也记得今日这番话。','当着这么多人说这话，可别后悔。','有凭有据，咱们就到御前说去！','我竟不知，你会叫我这样难堪。','你拿我立威，也得瞧瞧时候。']
+const teaLines=['茶留半盏，果然比头一道香。','这茶倒好，下次换我做东。','说好了，下次还要一道来。','带了几块栗糕，你也尝尝。','光有茶哪够，下次我带把琴来。']
+const reproach=['我记住了。劳烦诸位也记得今天这番话。','当着这么多人说这话，可别后悔。','有凭有据，咱们就到御前说去！','我竟不知，你会叫我这样难堪。','你拿我立威，也得瞧瞧时候。']
 function socialize(d,from,to,n){
   const i=from.i,j=to.i,s=d.people[i],t=d.people[j],old=d.links[i][j]
   const price=n===1?giftPrice({...from,level:s.office}):n===5?teaPrice({...from,level:s.office}):0
@@ -254,7 +254,7 @@ function socialize(d,from,to,n){
   if(n===4)delta=Math.min(-old,1+roll(3))
   if(n===5)delta=old<0?1+roll(3):old>=75?1+roll(3):old>=45?3+roll(4):5+roll(5)
   if(n===6){
-    if(!canPlot(d,i,'minor'))throw Error('本月风声已紧，不宜再当众责难。')
+    if(!canPlot(d,i,'minor'))throw Error('本月风声已紧，不适合再当众责难。')
     usePlot(d,i,'minor')
     delta=-14-roll(10)-(type===2?2:0)
     const drop=prestige(d,i,-rebukeCost(s,t),'当众失仪')
@@ -287,7 +287,7 @@ const rumorLines=[
   (a,b,invite)=>a+(invite?'请了':'去找')+b+(invite?'来':'')+'说话，茶都续了两回。',
   (a,b)=>a+'给'+b+'送了盒点心。',
   (a,b)=>a+'和'+b+'在一处切磋才艺。',
-  (a,b)=>a+'同'+b+'拌了几句嘴，隔着院墙都听得见。',
+  (a,b)=>a+'同'+b+'拌了几句嘴，隔着院墙都听见到。',
   (a,b,invite)=>invite?a+'把'+b+'请到宫里，当面赔了礼。':a+'亲自上门，向'+b+'赔了礼。',
   (a,b)=>a+'和'+b+'一道赴了茶会。',
   (a,b)=>a+'当众数落了'+b+'，惹得满院子的人都不敢出声。'
@@ -416,7 +416,7 @@ function nextTurn(h,d){
         const last=s.affection
         s.affection-=Math.floor(s.affection/126)+Math.ceil(Math.max(0,s.affection-550)/105)
         if(r.i===h.me&&Math.floor(last/100)!==Math.floor(s.affection/100))
-          record(d,'许久不曾相见，御前的问候淡了些。皇帝好感 −'+(last-s.affection)+'。',4)
+          record(d,'许久没有相见，御前的问候淡了些。皇帝好感 −'+(last-s.affection)+'。',4)
       }
     }
   }
@@ -493,7 +493,7 @@ function excursion(h,d,r,n){
   s.walksBook.today.push(d.at)
   const extras=applyEffect(h,d,r,{...fx,energy:0})+(d.at===7&&!n&&!repeat?attendMother(h,d,r):'')
   s.energy=clamp(s.energy+(fx.energy||0),0,100)
-  d.news=(repeat?'此地本旬已来过了，略坐便回。':opt.line)+extras+(initial!==s.energy?'　精力 '+bruise(s.energy-initial):'')
+  d.news=(repeat?'这一旬已经来过这里了，你稍坐了一会儿便回去了。':opt.line)+extras+(initial!==s.energy?'　精力 '+bruise(s.energy-initial):'')
   record(d,place.name+' · '+opt.label+'　'+d.news)
   if(repeat){step(h,d,false);return}
   if(tryGarden(h,d,h.me,d.at,record)){step(h,d,false);return}
@@ -710,13 +710,13 @@ export function act(c,action,n){
 // and the existing choice screens always have priority over further travel.
 function holdSeason(d){
   if(d.people.some(p=>!p.dead&&d.turn<p.serviceBook.petition+3&&p.serviceBook.ruling?.n===1&&p.serviceBook.ruling.j===d.staff.owner&&p.serviceBook.ruling.consent===0))
-    return '有一桩宫务托付等你回话，请先到宫务册查收。'
+    return '有一件宫务托付等你回话，请先到宫务册查收。'
   const text=casePause(d)
   if(text)return text
   const b=d.people[d.staff.owner].serviceBook
   const elapsed=d.turn-b.notice
   if(b.notice>=0&&elapsed>=0&&elapsed<9){
-    if(elapsed===6)return '今日是复议前最后能等到回禀的日子，请先查看宫务。'
+    if(elapsed===6)return '今天是复议前最后能等到回报的日子，请先查看宫务。'
     return '还有 '+(9-elapsed)+' 旬复议。请先查看宫务，或逐旬入夜。'
   }
   return ''
@@ -729,9 +729,9 @@ function quietSeason(c,home=false){
   const letterDue=d=>d.people[d.staff.owner].past?.letter?.choice===-1
   if(hasBirthday(c.life)||letterDue(c.life)){
     c.life=game.life
-    return {message:hasBirthday(c.life)?'本旬有生辰尚未回话，请先翻阅生辰簿。':'寝宫里还有一封来笺未答。'}
+    return {message:hasBirthday(c.life)?'这一旬有生日邀请还没回复，请先查看生辰簿。':'寝宫里还有一封来信没回复。'}
   }
-  if(c.life.children.some(k=>offerOpen(c.life,k)))return {message:'尚有托养之请未答，应允或婉拒后再静度。'}
+  if(c.life.children.some(k=>offerOpen(c.life,k)))return {message:'还有托养之请未答，答应或委婉拒绝后再静度。'}
   const start=game.life.turn
   while(game.life.turn-start<9){
     act(game,'next')

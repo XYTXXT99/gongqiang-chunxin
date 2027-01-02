@@ -1,9 +1,9 @@
-import {familyHead} from './kin.js?v=2600'
-import {ranks} from './selection.js?v=2600'
-import {namedChild} from './lineage.js?v=2600'
-import {promiseLine,threads} from './late-letters.js?v=2600'
-import {record,publicDeed} from './records.js?v=2600'
-import {faithOf} from './promises.js?v=2600'
+import {familyHead} from './kin.js?v=2700'
+import {ranks} from './selection.js?v=2700'
+import {namedChild} from './lineage.js?v=2700'
+import {promiseLine,threads} from './late-letters.js?v=2700'
+import {record,publicDeed} from './records.js?v=2700'
+import {faithOf} from './promises.js?v=2700'
 
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b
 const year=t=>Math.floor((t+6)/36)+1
@@ -130,8 +130,8 @@ function outcome(d,i,a){
 const spoken={
   child:['「孩子那双小鞋还留着。我怕一眨眼，连今年穿的也小了。」','「我年轻时没敢问出口的事，想让孩子放心问我。」'],
   guard:['「同我一起熬夜的那几个，我盼她们这回能睡个好觉。」','「有人说我胆小。我只想进了门能把背放心交给别人。」'],
-  favor:['「有句话我写了删，删了又写。还是想当面说给陛下听。」','「我要是如今再见他，他还记不记得第一回说过的话？」'],
-  office:['「差簿上这一栏，总有一天我想凭自己填满。」','「说我靠年资的多。我想留一件人人记得是我办的事。」'],
+  favor:['「有句话我写了删，删了又写。还是想当面说给陛下听。」','「我要是现在再见他，他还记不记得第一回说过的话？」'],
+  office:['「值班记录上这一栏，总有一天我想凭自己填满。」','「说我靠任职时间的多。我想留一件人人记得是我办的事。」'],
   family:['「家里来的信越来越薄，我想叫他们少操点心。」','「我若只管自己清静，家里那几个小辈谁顾得上呢？」']
 }
 function wish(h,d,r,a){
@@ -148,31 +148,31 @@ function wish(h,d,r,a){
     if(a.start>=90)return '「我同'+who+'约了三回。手上再多的事，也不该叫孩子白等。」'
     if(d.turn-k.born>=12*36)return '「'+who+'长大了。再过些年，有些事我想听这孩子自己拿主意。」'
     return d.turn-k.born<36?'「'+who+'一哭我总是最后一个知道。我想多抱抱这孩子。」':
-      '「'+who+'有了心事总是先去找旁人。我也想听听。」'
+      '「'+who+'有了心事总是先去找别人。我也想听听。」'
   }
   if(a.kind==='office'&&d.people[r.i].serviceBook.voice.loss>=0&&d.people[r.i].office<d.people[r.i].serviceBook.voice.from)
-    return '「从前那一摞差簿还在。我想叫她们看看，卸了差，我也还有本事。」'
+    return '「从前那一摞值班记录还在。我想叫她们看看，卸了差，我也还有本事。」'
   if(a.kind==='guard'&&d.people[r.i].past.chapters[0]?.[1]==='friend')
     return '她把桌边多出来的那把椅子挪了回去。「这几年，我想清静一点。」'
   if(a.kind==='office'&&d.people[r.i].office===9)return '「各处都肯把好消息报给我。我还想知道，有多少难处压根没到我案头。」'
-  if(a.kind==='family'&&d.court.clans[familyHead(d,r.i)].successor)return '「家中交了印，新接手的那位头一回当差，我想替他多留心些。」'
+  if(a.kind==='family'&&d.court.clans[familyHead(d,r.i)].successor)return '「家里交了印，新接手的那位第一次当差，我想替他多留心些。」'
   if(a.kind==='guard'&&d.people[r.i].banUntil>d.turn)return '她隔着门叫人送话，说等解了禁，还有几句话想当面问清。'
   if(a.kind==='favor'&&d.people[r.i].lastVisit>=0&&d.turn-d.people[r.i].lastVisit<=6)return '「上回匆匆一面，我到今天才想好该怎样回他。你说，写在信里好不好？」'
   return spoken[a.kind][Number(d.turn-r.joined>=540)]
 }
 const endings={
   child:['留给孩子的信写了厚厚一沓。最想说的几句话，还是搁在了箱底。','孩子有了心事，也肯在她跟前慢慢说了。'],
-  guard:['她叫人多备了一把钥匙，从此每晚都亲自落锁。','那些日子门前清静，值夜的人终于能轮着回去歇息。'],
-  favor:['她把预备说给陛下的话折进纸笺，收进了匣底。','盼来的那夜，备好的开场白竟一句也没用上。'],
-  office:['差簿换了新纸，她把没做完的事又写在第一行。','她把写着自己名字的差帖收好，终于肯给家里写封长信。'],
-  family:['家中来信只报平安，她知道还有许多难处没有说出口。','案上家书渐渐多了几行闲话，她再不用先找落款看谁来报急。']
+  guard:['她叫人多备了一把钥匙，从此每晚都亲自落锁。','那些日子门前清静，值夜的人终于能轮着回去休息。'],
+  favor:['她把预备说给陛下的话折进纸笺，收进了盒底。','盼来的那夜，备好的开场白竟一句也没用上。'],
+  office:['值班记录换了新纸，她把没做完的事又写在第一行。','她把写着自己名字的差帖收好，终于肯给家里写封长信。'],
+  family:['家里来信只报平安，她知道还有许多难处没有说出口。','案上家书渐渐多了几行闲话，她再不用先找落款看谁来报急。']
 }
 function remembrance(h,d,c){
   const [turn,kind,peer,result]=c
   const who=peer===h.me?'你':h.rows[peer]?.name
   const k=kind==='child'&&d.children[c[4]]
   const note=k?(result?'那段日子她腾出空陪'+namedChild(d,k)+'，后来再忙，孩子来时也记得放下手里的事。':
-    '想多陪陪'+namedChild(d,k)+'，约好的事却没能全做成。'):kind==='friend'?[('留给'+who+'的一双竹箸，直到撤席也未曾动过。'),
+    '想多陪陪'+namedChild(d,k)+'，约好的事却没能全做成。'):kind==='friend'?[('留给'+who+'的一双竹箸，直到撤席也没动过。'),
     ('她又往桌边添了一把椅子，说是往后留给'+who+'坐的。'),('寄给'+who+'的信已无处可送，她把信折进了衣襟。')][result]:endings[kind][result]
   // The event date, rather than the current viewing date, fixes this scene.
   return (year(turn)===1?'元':year(turn))+'年 · '+note
@@ -225,12 +225,12 @@ function trace(h,d,r,a,result){
   if(a.kind==='child'&&k&&a.visits>0){
     const name=namedChild(d,k)
     line=['这阵子常见她亲自去看'+name+'。','最近几回她去看'+name+'，连传话的人也得等等。','门上记了好几笔，都是她去看'+name+'的日子。'][variation]
-    if(a.visits===1)line='回廊里有人遇见她，那日她正要去看'+name+'。'
+    if(a.visits===1)line='回廊里有人遇见她，那天她正要去看'+name+'。'
   }else if(a.kind==='office'&&p.serviceBook.jobs.some(([t,,v])=>t>=a.since&&v>0)){
-    line=result?'交清当差簿，又回身替值房的新人指了几处。':'交还了一册差簿，恳请把没办妥的那几页留给她。'
+    line=result?'交清当值班记录，又回身替值房的新人指了几处。':'交还了一册值班记录，恳请把没办好的那几页留给她。'
   }else if(a.kind==='friend'&&peer!==h.me&&result===1){
     line='托人往'+h.rows[peer].name+'住处添了一把椅子。'
-  }else if(a.kind==='family'&&result===1)line=['往家中送去一封厚信，连着封了两道火漆。','这回寄出的家书没用急封，随信还带了两包点心。','家里来送信的人，临走捧了厚厚一叠回帖。'][variation]
+  }else if(a.kind==='family'&&result===1)line=['往家里送去一封厚信，连着封了两道火漆。','这回寄出的家书没用急封，随信还带了两包点心。','家里来送信的人，临走捧了厚厚一叠回帖。'][variation]
   else if(a.kind==='guard'&&result===0)line=['请值夜的宫人重新点过一遍门上的钥匙。','门上换了班次，最熟悉的两个宫人一同守夜。','前门多挂了一盏灯，天还没黑就点着了。'][variation]
   if(!line)return
   publicDeed(d,i,line)
@@ -313,7 +313,7 @@ function letterToKeep(h,d,i,m,who){
   let story=promiseLine(h,piece)
   if(piece[5]>0&&piece[5]<4){
     if(d.people[peer].dead)story+='如今再翻到'+name+'的名字，已无处寄回信。'
-    else if(d.links[i][peer]<0)story+='后来两人有了嫌隙，旧纸上的字却还清楚。'
+    else if(d.links[i][peer]<0)story+='后来两人有了矛盾，旧纸上的字却还清楚。'
     else if(peer===m.hand&&piece[0]<=m.fell)story+='后来你交还凤印，她仍肯叩门。'
   }
   return story
@@ -371,7 +371,7 @@ export function lifeRetrospect(h,d,i=h.me){
   lines.push(time+'，初封'+ranks[r.initialLevel]+seat+'。'+
     (p.office===9?(fallen?'失而复得的凤印又回到你案头。':'六宫的急信，都送到了你的案前。'):
     fallen?'交还凤印以后，人们又改口唤你'+ranks[p.office]+'。':
-    high>r.initialLevel?'从前站在你前面的人，也记得你领旨的模样。':'初来那日的名签，还夹在册子里。'))
+    high>r.initialLevel?'从前站在你前面的人，也记得你领旨的模样。':'初来那天的名签，还夹在册子里。'))
   if(voice.decree>0){
     lines[0]+='掌印时亲裁了'+voice.decree+'件宫务。'+(p.office!==9?'':voice.trust<=-3?'判词归了档，底下的人却还心有不平。':
       voice.trust>=3?'再有难处，她们也肯到你这里说了。':'')
@@ -382,15 +382,15 @@ export function lifeRetrospect(h,d,i=h.me){
     lines[0]+=(year(voice.grace)===1?'元':year(voice.grace))+'年，'+reason+'。'
   }
   if(voice.appointment>=0){
-    const route=['宗室问过孩子的起居','长宁宫替你开了口','御笔在你的名字旁落了一笔','旧局既破，内廷重议权柄',
+    const route=['宗室问过孩子的起居','长宁宫替你开了口','御笔在你的名字旁落了一笔','旧局既破，后宫重议权柄',
       '办过的差事一一列在册中','诸宫递来联名的荐帖','朝中有人提起家门清誉','恰逢恩典，赐封册上有你'][voice.appointment]
     const reply=['稳妥守礼','机敏','直率','温厚','有主见'][voice.reply]
-    lines.push('册立那回，'+route+'。'+(reply?'那日问答，旁人都说你答得'+reply+'。':''))
+    lines.push('册立那回，'+route+'。'+(reply?'那天问答，别人都说你答得'+reply+'。':''))
   }
   if(relief)lines.push(relief)
   if(voice.turned>=0)lines.push(year(voice.turned)+'年，你把一年协理的功劳让了出去。'+['孩子从御前带回的那页批注，你一直留着。','那年家里终于没再催你争位。','故人捧着赏单来谢。你说，这一年没有白等。'][voice.benefit])
   if(close)lines.push('陛下与你许下了只此一人的诺言。那一日的话，金册上没有写。')
-  else if(p.declined)lines.push('那一日你没有应下御前的诺言。往后怎样过，是你自己的主意。')
+  else if(p.declined)lines.push('那一日你没有答应下来御前的诺言。往后怎样过，是你自己的主意。')
   else if(p.office===9)lines.push('金册上有你的名字。至于一生只许一人的话，你们还未说定。')
   else if(elder)lines.push('太后跟前也有你的一席之地。请安的小径，闭上眼都认得。')
   const kin=[]
@@ -404,9 +404,9 @@ export function lifeRetrospect(h,d,i=h.me){
   if(kin.length)lines.push(kin.join('，')+'。')
   if(loved&&loved.destiny){
     const grown=name(loved)+'已长大，'+loved.destiny+'。'
-    lines.push(grown+(loved.guardian===i&&loved.mother!==i?'当初接到身边的情形，如今还记得。':loved.guardian!==i?'虽不曾一直相守，亲近却没有断。':''))
+    lines.push(grown+(loved.guardian===i&&loved.mother!==i?'当初接到身边的情形，现在还记得。':loved.guardian!==i?'虽没有一直相守，亲近却没有断。':''))
   }else if(loved&&loved.guardian===i&&loved.mother!==i){
-    lines.push(name(loved)+'并非你所出，日子久了，许多小习惯倒随了你。')
+    lines.push(name(loved)+'并不是你所出，日子久了，许多小习惯倒随了你。')
   }
   if(m.hand>=0)lines.push('你失去后位那年，'+h.rows[m.hand].name+'送来的六两银子，连同旧情都记在这里。')
   else if(wins>=3||p.offenses>=2){
@@ -417,12 +417,12 @@ export function lifeRetrospect(h,d,i=h.me){
   }else if(p.offenses)lines.push('案册上有'+p.offenses+'次问责。门前曾经的脚步声，你一直都记得。')
   else if(m.kept>0&&!keepsake)lines.push('你赴过'+m.kept+'次旧约。许多旧笺已经褪色，上面还有当年的笔迹。')
   else if(art>150)lines.push('这些年最舍不得丢的，是'+best+'。')
-  else if(home?.successor)lines.push('家书的落款从'+home.name+'换成了'+home.successor.name+'。宫里一转眼，家中也换了当家人。')
+  else if(home?.successor)lines.push('家书的落款从'+home.name+'换成了'+home.successor.name+'。宫里一转眼，家里也换了当家人。')
   else if(!kin.length&&years>=5){
     const companions=h.rows.filter(a=>a.i!==i&&a.joined===r.joined&&!d.people[a.i].dead)
     const longest=companions.sort((a,b)=>d.links[i][b.i]-d.links[i][a.i])[0]
     if(longest)lines.push('当初一同入宫的，除你之外还有'+companions.length+'人在这里。'+longest.name+'也走过那日的长阶。')
-    else lines.push('当年那一批名签里，最后只剩下了你。如今也有人问起当年的路。')
+    else lines.push('当年那一批名签里，最后只剩下了你。现在也有人问起当年的路。')
   }
   if(keepsake)lines.push(keepsake)
   return '<section class="lifeMemo"><h3>'+esc(title)+'</h3>'+lines.map(text=>'<p>'+esc(text)+'</p>').join('')+'</section>'

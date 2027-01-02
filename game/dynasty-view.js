@@ -1,12 +1,12 @@
-import {official} from './elders.js?v=2600'
-import {namedChild} from './lineage.js?v=2600'
-import {birthdayLabel} from './birthday.js?v=2600'
-import {calendar} from './life.js?v=2600'
-import {ageLabel,familyOf} from './heirs.js?v=2600'
-import {heirPortrait} from './heir-art.js?v=2600'
-import {postTitle} from './clans.js?v=2600'
-import {adviceBlock,strategies,wish,familyWord,crownWork,service} from './succession.js?v=2600'
-import {candidates,harmonyLabel,visitBlock,wedBlock,matters} from './weddings.js?v=2600'
+import {official} from './elders.js?v=2700'
+import {namedChild} from './lineage.js?v=2700'
+import {birthdayLabel} from './birthday.js?v=2700'
+import {calendar} from './life.js?v=2700'
+import {ageLabel,familyOf} from './heirs.js?v=2700'
+import {heirPortrait} from './heir-art.js?v=2700'
+import {postTitle} from './clans.js?v=2700'
+import {adviceBlock,strategies,wish,familyWord,crownWork,service} from './succession.js?v=2700'
+import {candidates,harmonyLabel,visitBlock,wedBlock,matters} from './weddings.js?v=2700'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const stamp=t=>calendar(t).stamp
@@ -33,7 +33,7 @@ export function debate(h,d){
   if(!children.length)return '<p class="journalBlank">东宫尚虚。<br>皇子年满十八，行过冠礼，方可入议。</p>'
   const next=stamp(d.turn+9-(d.turn+6)%9)
   const lead=s.crown>=0?'皇太子 · '+esc(namedChild(d,d.children[s.crown])):'东宫待定'
-  const line=s.news[0]?.text||'皇子已经领差。礼部会在每季之初，将政绩与朝臣的荐疏一并呈上。'
+  const line=s.news[0]?.text||'皇子已经领差。礼部会在每季之初，将政绩与朝臣的荐疏一起递上。'
   const intro='<div class="hCouncil"><div class="hSummary"><b>'+lead+'</b><small>'+
     (s.crown>=0?stamp(s.appointed)+' 册立':'下次朝议 · '+next)+'</small></div><p>'+esc(line)+'</p></div>'
   const order=x=>s.crown===x.i?3:s.council?.warning===x.i?2:familyOf(x.k,h.me)?1:0
@@ -48,7 +48,7 @@ export function debate(h,d){
   }).join('')
   const history=s.news.slice(1).map(x=>'<article><small>'+stamp(x.turn)+'</small><p>'+esc(x.text)+'</p></article>').join('')
   const rules=s.crown>=0?'每年考校一次。可与膝下皇子商议协办、查册或调停。太子若接连落后，储位会复议。':
-    '帝心、才干、家门与荐疏都影响储位。尚有年幼皇子时会多留几季考察，皇子也可辞让。'
+    '帝心、才干、家门与荐疏都影响储位。还有年幼皇子时会多留几季度考核察，皇子也可辞让。'
   return intro+project(d)+hint(rules)+'<div class="hGrid">'+cards+'</div>'+
     (history?'<details class="hDebates"><summary>历次朝议</summary>'+history+'</details>':'')
 }
@@ -86,7 +86,7 @@ export function marriage(h,d,k){
       choice('Wed',n,'<b>'+esc(p.name)+(p.liked?seal('意中人'):'')+'</b>'+
         '<span>'+p.age+' 岁 · '+esc(p.trait)+'<small>'+esc(p.house)+'</small></span>',why)).join('')+
       '</div><div class="hRow">'+choice('Choose',0,'由孩子自择',why,'hBtn')+'</div>'+
-      hint(why||'点名帖可指定人选。成婚用 1 行动，今日也可暂不定下。')
+      hint(why||'点名帖可指定人选。成婚用 1 行动，今天也可暂不定下。')
   }
   const mate=list[w.choice],clan=d.court.clans[mate.clan]
   const vows='<div class="hCouncil"><div class="hSummary"><b>'+esc(namedChild(d,k))+'　与　'+esc(mate.name)+'</b>'+

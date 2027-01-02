@@ -1,9 +1,9 @@
 // No vocation is locked at creation. Evidence belongs to a resident, the
 // political climate to this reign, and the hearing to a specific date.
-import {recentOffenses} from './judgment.js?v=2600'
-import {familyHead} from './kin.js?v=2600'
-import {faithOf} from './promises.js?v=2600'
-import {record,publicDeed,familyEcho} from './records.js?v=2600'
+import {recentOffenses} from './judgment.js?v=2700'
+import {familyHead} from './kin.js?v=2700'
+import {faithOf} from './promises.js?v=2700'
+import {record,publicDeed,familyEcho} from './records.js?v=2700'
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
 const season=t=>Math.floor((t+6)/9)
 export function lot(h,t,key){
@@ -13,14 +13,14 @@ export function lot(h,t,key){
   return ((x^(x>>>16))>>>0)/4294967296
 }
 export const paths=['膝下','慈谕','御眷','权谋','实绩','人望','门第','机缘']
-export const causes=['抚育皇嗣，宗室推举','长宁宫亲自举荐','奉御笔特荐','旧局已破，内廷权柄易手','内务府呈上卓异考绩','诸宫联名递荐','门庭清正，朝中有望','逢恩典，名列赐封册']
-const pressures=['宗室要看孩子是否亲近，不能只数名册。','太后看重常来相伴的人。','陛下想把身边的位置留给相知之人。','内廷积弊待清，旧案与把柄都有人过问。','内库正值盘账，多办成几件不同的差事有利。','六宫有隙，有人肯作保才好说话。','朝中重清誉，也有人盯着外戚。']
+export const causes=['抚育皇嗣，宗室推举','长宁宫亲自举荐','奉御笔特荐','旧局已破，后宫权柄易手','内务府呈上卓异考绩','诸宫联名递荐','门庭清正，朝中有望','逢恩典，名列赐封册']
+const pressures=['皇族看重孩子和你的关系，而不只是孩子的数量。','太后看重常来相伴的人。','皇帝想把身边的位置留给真正了解自己的人。','后宫积累了不少问题，有人开始调查旧案和把柄。','宫中库房正在查账，多完成几种宫务会更有利。','后宫关系紧张，有人愿意替你担保才更容易获得信任。','朝廷看重家族名声，也有人在留意妃嫔的亲族。']
 export function climate(h,d){
   const era=Math.floor((d.turn+6)/90),a=Math.floor(lot(h,era,1101)*7)
   let b=[3,4,2,5,0,1][h.emperorId]
   if(b===a)b=(a+2+Math.floor(lot(h,era,1102)*4))%7
   const watch=[0,1,2,3,4,5,6].filter(x=>x!==a&&x!==b)[Math.floor(lot(h,era,1103)*5)]
-  return {a,b,watch,text:pressures[a]+' '+paths[b]+'也得势，'+paths[watch]+'一途正受审视。'}
+  return {a,b,watch,text:pressures[a]+' '+paths[b]+'也得势，'+paths[watch]+'方面正受到更严格的审查。'}
 }
 // Existing 0.18 records stay valid. All new decisions use the identity of
 // the named party, never the current occupant of a seat, and survive reloads.
@@ -115,13 +115,13 @@ export function grounds(h,d,r,duty){
   return {k,best,next,base,rates,m,active,allies,sworn,rivals,witnesses,kin,born,close,tended,regard,clout,backing,networkSize}
 }
 const requests=[
-  ['呈皇嗣起居册','宗亲翻到那页起居注，席间替你提起了教养之功。','宗正寺把册子退了回来。「孩子的起居，不宜拿到席间议论。」','有亲生或托养的孩子'],
-  ['请领长宁宫的托付','你把旧物原样修好。太后特意嘱咐掌事，议位时别漏了你的名字。','太后已把这件事交给旁人，让你不必再候。','去长宁宫相伴或得太后赏识'],
-  ['随御笺陈情','那一页留在了书案上。御前传出话来，下回议封时要听你的名字。','折回的笺上只添了一个「缓」字。','皇帝好感达到 180'],
-  ['递上旧案的线索','掌事依线索撤下了一份保状，把管事的钥匙托付给了你。','交出的供词被人找出前后不符，反倒惹来一场盘问。','成功设局或追查，积下筹码'],
-  ['请呈当差履历','女官把你办妥的差事逐件核过，在册尾押了印。','恰逢抽验，你手下一件小事被挑出了疏漏。','近半年办成不同差事'],
-  ['请故交联署','一张荐帖辗转几宫，送到太后手里时已有好几个署名。','荐帖送回来时，原本留给故人的那一行还是空的。','有两位朋友或多份旧恩；宫中人少时一位深交亦可'],
-  ['以家门清誉求荐','外朝核过旧年的赈济账，宫中也听见了赞许。','御史认为外戚求进太急，添了一笔疑议。','亲族有政绩且少受非议']
+  ['提交孩子的成长记录册','皇族亲属翻到那页起居注，宴席上替你提起你抚养孩子的功劳。','宗正寺把册子退了回来。「孩子的起居，不适合在宴席上讨论。」','有亲生或托养的孩子'],
+  ['请领长宁宫的托付','你把以前的东西原样修好。太后特意嘱咐掌事，商议晋升时别忘了你的名字。','太后已把这件事交给别人，让你不用再等。','去长宁宫相伴或得太后赏识'],
+  ['给皇帝写信说明心意','那一页留在了书案上。御前传出话来，下次商议晋升时要考虑你的名字。','折回的笺上只添了一个「缓」字。','皇帝好感达到 180'],
+  ['提交旧案线索','掌事依线索撤下了一份担保书，把管事的钥匙托付给了你。','交出的供词被人找出前后对不上，反倒惹来一场盘问。','成功设局或追查，积下筹码'],
+  ['提交宫务成绩','女官把你办好的差事逐件核过，在册子末尾盖了印。','恰逢抽验，你手下一件小事被挑出了疏漏。','近半年办成不同差事'],
+  ['请好友联名举荐','一张荐帖辗转几宫，送到太后手里时已有好几个署名。','荐帖送回来时，原本留给故人的那一行还是空的。','有两位朋友或多份旧恩；后宫人数较少时，一位亲密好友也可以'],
+  ['请凭家族名声举荐','朝廷查过往年的赈灾账目，宫中也听见了赞许。','御史认为外戚求进太急，添了一笔疑议。','亲族有政绩，名声也比较好']
 ]
 export function recommendations(h,d,r,g){
   const p=d.people[r.i],v=voice(p)
@@ -163,7 +163,7 @@ export function petitionMorning(h,d,r,prestige){
       if(k===3&&!ok)p.impression=Math.max(-25,p.impression-3)
       if(k===1)p.elder=clamp(p.elder+(ok?3:-2),-r.initialRegard,100-r.initialRegard)
       if(k===0&&ok)for(const c of d.children)if(c.mother===i||c.guardian===i)c.bonds[i]=Math.min(100,c.bonds[i]+3)
-      const line=requests[k][ok?1:2]+(ok?'七个月内，议位有人为你说话。'+(v.streak>1?'一年内再获同途荐言，实绩足时更得看重。':''):'')+(amount?'　威望 '+(amount>0?'+':'')+amount:'')
+      const line=requests[k][ok?1:2]+(ok?'七个月内，商议晋升时有人替你说话。'+(v.streak>1?'一年内再获同途荐言，实绩足时更得看重。':''):'')+(amount?'　威望 '+(amount>0?'+':'')+amount:'')
       if(i===h.me){record(d,line,6);return line}
       if(ok)publicDeed(d,i,causes[k]+'，荐帖已收。')
     }

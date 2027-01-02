@@ -1,12 +1,12 @@
 // One household, one chance to make trouble each xun. The court's *other*
 // quotas still apply. A completely unseen miss only ties up a slot for today.
-import {caseKey,caseDate,docket,validSerial,readChronicle,keyOwner,annotate,scheduleEcho,openEchoes,echoMorning} from './casebook.js?v=2600'
-import {report} from './retinue.js?v=2600'
-import {prestige} from './rank.js?v=2600'
-import {fineOf} from './traits.js?v=2600'
-import {publicDeed,familyEcho} from './records.js?v=2600'
-import {relation} from './kin.js?v=2600'
-import {roll} from './character.js?v=2600'
+import {caseKey,caseDate,docket,validSerial,readChronicle,keyOwner,annotate,scheduleEcho,openEchoes,echoMorning} from './casebook.js?v=2700'
+import {report} from './retinue.js?v=2700'
+import {prestige} from './rank.js?v=2700'
+import {fineOf} from './traits.js?v=2700'
+import {publicDeed,familyEcho} from './records.js?v=2700'
+import {relation} from './kin.js?v=2700'
+import {roll} from './character.js?v=2700'
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 const int=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b
@@ -18,10 +18,10 @@ const titles=['无名闲话','私语流传','一封口信','错位的礼册','�
 const charges=['散播流言','进谗','挑拨离间','栽赃失仪','下毒']
 const source=[
   ['半枚残印','传话的人记起，最早的那句话写在一张有残印的纸上。','旧纸与送赏的封条拼在一起，恰能补全那方印。'],
-  ['屏后旧辞','随侍女官还记得原话。她说那日另有一本起居簿。','两份记录放到一处，前后被删去的几句终于接上了。'],
+  ['屏后旧辞','随侍女官还记得原话。她说那天另有一本起居簿。','两份记录放到一处，前后被删去的几句终于接上了。'],
   ['错送的信','信使留着一张交割单，却少了收件人的那一联。','旧箱退库，封底竟粘着丢失多时的那张副联。'],
-  ['礼单副本','旧礼册装订处有两个针眼，像是被人换过一页。','库中留有一份底册，掌事比对出后来添改的笔迹。'],
-  ['药房旧签','太医院留着那日的签条，还缺一页交接簿。','当值的人交出了交接簿，三处时辰终于能相互印证。']
+  ['礼单副本','旧礼册装订处有两个针眼，像是被人换过一页。','库中留有一份原始记录，掌事比对出后来添改的笔迹。'],
+  ['药房旧签','太医院留着那天的签条，还缺一页交接簿。','当值的人交出了交接簿，三处时辰终于能相互印证。']
 ]
 export const blankInquest=()=>({
   clout:0,wins:0,last:-1,minor:0,major:0,refund:'',tried:-1,targets:[],ties:[],files:[],serial:0,pledges:[],book:[]
@@ -151,7 +151,7 @@ export function gainGround(d,i,j,grade){
   const formidable=q.office>=p.office||q.affection>p.affection+70
   const power=repeat?0:Math.round((formidable?1:.55)*(8+grade*2))
   b.targets=[[j,d.turn],...b.targets.filter(v=>v[0]!==j)].slice(0,6)
-  if(!power)return '同一桩嫌隙在半年内再被利用，旁人已不肯跟风。'
+  if(!power)return '同一件矛盾在半年内再被利用，别人已不肯跟风。'
   const change=clout(d,i,power)
   const up=prestige(d,i,Math.ceil(power*.48),'暗中布局')
   return '有人悄悄改投你门下。'+(change?'筹码 +'+change+'。':'')+(up?'威望 +'+up+'。':'')
@@ -320,10 +320,10 @@ function reconcile(h,d,i,f,record){
   const oath={id:f.id,owner:i,at:f.at,sworn:d.turn,kind:f.kind,ready:false}
   d.people[a].inquest.pledges.push(oath)
   const line=who(h,i)+'取来'+source[f.kind][0]+'。'+who(h,a)+
-    '私下认了这桩过失，答应三年内为'+who(h,i)+'作保一次。尚未履约。'+correction+
+    '私下承认了这件过错，答应三年内为'+who(h,i)+'作保一次。尚未履约。'+correction+
     ([a,i].includes(h.me)?'情谊 '+signed(change)+'。':'')+
     (i===h.me?'筹码 '+signed(delta)+'。':'')+
-    (a===h.me?'到旧案页亲笔备好保状，才会在她请人作保时递出。':'')
+    (a===h.me?'到旧案页亲笔备好担保书，才会在她请人作保时递出。':'')
   const result=onRecord(h,d,i,f,record,line,true,'旧案和解 · ')
   if(i===h.me)scheduleEcho(d,i,d.people[i].inquest.book[0],a,0)
   return result
@@ -348,7 +348,7 @@ function publish(h,d,i,f,record,intro=''){
     if(j!==i&&!d.people[j].dead)remember(d,j,i,14,1)
     sentence=i===h.me?'与'+h.rows[a].name+'情谊 '+signed(old)+'。':a===h.me?
       '御前记过。威望 '+signed(loss)+'，筹码 '+signed(change)+'，与'+h.rows[i].name+'情谊 '+signed(old)+'。':'御前记过，责令自省。'
-  }else sentence='涉事人已故，内廷将案由如实记入册中。'
+  }else sentence='涉事人已故，后宫将案由如实记入册中。'
   publicDeed(d,a,'旧案重审，'+h.rows[a].name+'曾对'+h.rows[j].name+charges[f.kind]+'。')
   familyEcho(d,i,2,-4,'复查旧案有功')
   const line=proof+correction+sentence+(i===h.me?'查案有功，筹码 +'+delta+'，威望 +'+award+'。':'')
@@ -360,7 +360,7 @@ function publish(h,d,i,f,record,intro=''){
 export function publishProof(h,d,id,record){
   const i=h.me,f=d.people[i].inquest.files.find(f=>f.id===id&&f.wait==='proof')
   if(!f||f.until<=d.turn)throw Error('没有待呈的旧证。')
-  return publish(h,d,i,f,record,'你决定将旧证交给内廷。')
+  return publish(h,d,i,f,record,'你决定将旧证交给后宫。')
 }
 export function offers(d,i){
   const list=[]
@@ -396,13 +396,13 @@ export function inquire(h,d,i,n,record,privatePact=false){
       f.wait='proof';f.until=d.turn+6
       const reason=q.dead?'已经离世，无法调解。':'退回调解书。「咱们还积着旧怨，你就不怕我作保时反咬你一口？」'
       return onRecord(h,d,i,f,record,'查到'+source[f.kind][0]+'，当事人'+h.rows[a].name+reason+
-        '旧证没有公开。六旬内可到「宫斗 · 旧案」自行呈证或封卷，无须再花银两，逾期只封卷。',true)
+        '证据还没公开。六旬内可在「宫斗 · 旧案」提交证据或结束调查，不用再花银子。到期后自动封存。',true)
     }
     if(a===h.me){
       // NPCs can propose terms while the player is busy, never speak for her.
       f.wait='reply';f.until=d.turn+6
       const line=who(h,i)+'拿着'+source[f.kind][0]+'来问你，肯不肯认过，三年内为她作保一次？'+
-        '你尚未答复。请在六旬内到「宫斗 · 旧案」回话。拒绝或过期，她会将证据呈给内廷。'
+        '你还没回复。请在六旬内到「宫斗 · 旧案」答复。拒绝或逾期，她会把证据交上去。'
       if(d.staff?.page<0)report(d,line,'案情')
       return onRecord(h,d,i,f,record,line,true,'旧案待答 · ')
     }
@@ -416,7 +416,7 @@ export function inquire(h,d,i,n,record,privatePact=false){
   }else{
     f.retry=afterMiss(f,d.turn,f.attempts)
     f.trace=Math.min(2,f.trace+1)
-    text=(f.attempts===1?'值事的宫人愿留下证词，尚待旁证。':'各处供词只差最后一处印证。')+
+    text=(f.attempts===1?'当值的宫人愿意作证，但还需要其他证据。':'几份证词只差最后一个细节需要核实。')+
       (f.retry<f.at+108?(f.retry-d.turn)+' 旬后再访。':'已无时间再访，余 '+(f.at+108-d.turn)+' 旬封卷。')
   }
   if(i===h.me)return onRecord(h,d,i,f,record,text)
@@ -484,7 +484,7 @@ export function setPledge(h,d,n,record){
   if(n%3===2)return breach(h,d,a,t,record)
   if((n%3===0)===t.ready)throw Error('请核对保状。')
   t.ready=n%3===0
-  return logOath(h,d,a,t,record,t.ready?'你为'+who(h,t.owner)+'备下了保状。尚未递呈，用前可收回。':
+  return logOath(h,d,a,t,record,t.ready?'你为'+who(h,t.owner)+'准备好了担保书。还没交上去，使用前可以收回。':
     '你收回了给'+who(h,t.owner)+'的保状，原约仍在。')
 }
 // Called only when the accused actually asks for support. If a promised
@@ -506,7 +506,7 @@ function closePledge(h,d,k,out,record){
   if(!kept){breach(h,d,a,t,record);return}
   removeOath(d,a,t)
   remember(d,t.owner,a,14,5)
-  const line=(a===h.me?'你亲笔写下的保状已递到御前，替'+who(h,t.owner)+'求了情。':
+  const line=(a===h.me?'你亲笔写下的担保书已递到御前，替'+who(h,t.owner)+'求了情。':
     who(h,a)+'依约出面为'+who(h,t.owner)+'求情。')+'这笔人情已还清。'+
     (a===h.me?'与她情谊 '+signed(out.witness.delta)+'，与'+who(h,k.target)+'情谊 '+signed(out.witness.other)+'。':'')
   logOath(h,d,a,t,record,line,true)
@@ -541,7 +541,7 @@ export function caseMorning(h,d,record){
       const died=p.dead||d.people[t.owner].dead
       if(!died&&d.turn-t.sworn<108)continue
       removeOath(d,i,t)
-      const line=died?'当事人已故，作保之约到此为止。':'三年期满，保状没有递出，约定就此作罢。'
+      const line=died?'当事人已故，作保之约到此为止。':'三年期满，担保书没有递出，约定就此作罢。'
       logOath(h,d,i,t,record,line)
     }
     if(p.dead){
@@ -559,7 +559,7 @@ export function caseMorning(h,d,record){
           if(f.wait==='reply')publish(h,d,i,f,record,who(h,i)+'六旬未得答复，自行呈了证。')
           else{
             drop(b,f)
-            onRecord(h,d,i,f,record,'六旬已过，旧证封存，未呈内廷。')
+            onRecord(h,d,i,f,record,'六旬已过，旧证封存，未呈后宫。')
           }
         }
       }else if(age>=108){
@@ -581,7 +581,7 @@ export function caseMorning(h,d,record){
       const reconcile=value<0&&was>=35
       const net=link(d,i,peer,reconcile?4:value>0?5:-5)
       const reason=['先前那场风波','当年的求情','在御前说过的话','家人蒙冤的旧事','那年私下的和解','依约作保的那一天','失约的那一天'][type]
-      const deed=reconcile?'却把旧信烧了，说此事往后再不必提。':value>0?'托人把一封谢笺送到'+who(h,peer)+'宫里。':'把给'+who(h,peer)+'的请帖压到抽屉最深处。'
+      const deed=reconcile?'却把旧信烧了，说这件事往后再不必提。':value>0?'托人把一封谢笺送到'+who(h,peer)+'宫里。':'把给'+who(h,peer)+'的请帖压到抽屉最深处。'
       if(reconcile)tie[2]=0
       if(i===h.me||peer===h.me){
         const text=i===h.me?(reconcile?'一笑释然。':value>0?'仍感念'+who(h,peer)+'那时的照拂。':'想起'+who(h,peer)+'，心里仍有疙瘩。'):deed

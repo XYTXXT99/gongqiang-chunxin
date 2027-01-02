@@ -1,16 +1,16 @@
 import {blankInquest,canPlot,usePlot,resetInquest,validateIndices,memory,repeatedTarget,
-  afterJudgment,baseline,collectLoss,gainGround,inquire,coldTrail,reply,setPledge,publishProof,sealFile} from './inquest.js?v=2600'
-import {answerEcho} from './casebook.js?v=2600'
-import {prestige,standing} from './rank.js?v=2600'
-import {moveHeart} from './heart.js?v=2600'
-import {roll} from './character.js?v=2600'
-import {fineOf} from './traits.js?v=2600'
-import {condition} from './lantern.js?v=2600'
-import {defenses,judge,recentOffenses} from './judgment.js?v=2600'
-import {householdStaff,report,cold} from './retinue.js?v=2600'
-import {serviceList} from './service.js?v=2600'
-import {publicDeed,familyEcho} from './records.js?v=2600'
-import {relation} from './kin.js?v=2600'
+  afterJudgment,baseline,collectLoss,gainGround,inquire,coldTrail,reply,setPledge,publishProof,sealFile} from './inquest.js?v=2700'
+import {answerEcho} from './casebook.js?v=2700'
+import {prestige,standing} from './rank.js?v=2700'
+import {moveHeart} from './heart.js?v=2700'
+import {roll} from './character.js?v=2700'
+import {fineOf} from './traits.js?v=2700'
+import {condition} from './lantern.js?v=2700'
+import {defenses,judge,recentOffenses} from './judgment.js?v=2700'
+import {householdStaff,report,cold} from './retinue.js?v=2700'
+import {serviceList} from './service.js?v=2700'
+import {publicDeed,familyEcho} from './records.js?v=2700'
+import {relation} from './kin.js?v=2700'
 
 // IDs and inventory slots are persistent. Only append new entries.
 export const plots=[
@@ -18,7 +18,7 @@ export const plots=[
   {id:'slander',label:'当面进谗',desc:'向一人说她的坏话，损她威望、太后好感或情谊。',base:60,risk:30,weight:2},
   {id:'divide',label:'挑拨离间',desc:'借一句传错的话，重创两人的情谊。',base:55,risk:31,weight:2},
   {id:'frame',label:'栽赃失仪',desc:'谎报她在礼册上僭越位分，令她罚银、失宠。',base:45,risk:43,weight:3},
-  {id:'poison',label:'下毒',desc:'须先采买。出手即消耗一份，失手也可能被查出。',base:52,risk:42,weight:3}
+  {id:'poison',label:'下毒',desc:'需要先购买药物。每次出手消耗一份，失败也可能被发现。',base:52,risk:42,weight:3}
 ]
 export const drugs=[
   {label:'入梦令',desc:'昏沉乏力，精力 −38',price:8,weight:2,adjust:13},
@@ -27,7 +27,7 @@ export const drugs=[
   {label:'长夜尽',desc:'致命，身故后不再入局',price:56,weight:5,adjust:-16}
 ]
 export const scenes=[
-  {label:'宫中私会',desc:'少有人旁听，同宫有利。',risk:-7,bonus:[-10,4,9,-6,3],trace:'屏后有人应声，说认得来人。'},
+  {label:'宫中私会',desc:'少有人旁听，同宫有利。',risk:-7,bonus:[-10,4,9,-6,3],trace:'屏风后面有人应声，说认得来人。'},
   {label:'照水苑',desc:'人来人往，闲话传得快。',risk:4,bonus:[12,0,4,-4,-3],trace:'桥边的宫人记得那一面。'},
   {label:'殿前茶宴',desc:'两宫在座，礼数更受瞩目。',risk:13,bonus:[6,9,-4,13,-10],trace:'掌事翻出茶宴的座次，指认了当事人。'}
 ]
@@ -65,7 +65,7 @@ export function errand(h,d,i,drug){
   if(d.people[i].maid===d.turn)return '本旬已差过宫女。'
   const lead=householdStaff(h,d,i)[0]
   if(!lead)return '尚未选定贴身宫女。'
-  if(lead.last===d.turn)return lead.name+'本旬已当过差。'
+  if(lead.last===d.turn)return lead.name+'这一旬已经办过差事。'
   if(lead.loyalty<30)return lead.name+'推说有事，没肯接下差事。'
   if(lead.loyalty<45&&drug>=2)return lead.name+'不肯代买落花辞和长夜尽。'
   return ''
@@ -158,17 +158,17 @@ export function preview(h,d,s,i=h.me,estimate=false){
   if(!spec||!int(scene,0,scenes.length-1)||!int(drug,0,drugs.length-1))return empty('请重新选定谋划。')
   const listener=kind==='slander'||kind==='divide'
   if(listener&&!(kind==='slander'&&(l===-2||l===-1))&&(!active(d,l)||l===i||l===j))
-    return empty('须再有一位在世的妃嫔。')
+    return empty('后宫至少还需要一位在世的妃嫔。')
   const a=d.people[i],b=d.people[j],r=h.rows[i],v=h.rows[j]
   const poison=kind==='poison'
   const key=scale(kind,drug)
   const repeated=fresh(d.turn,a.plotAt,3),prior=recentOffenses(d,a)
   const reason=confined(d,i)?'禁足期间不能设局。':a.energy<6?'精力不足，先歇息片刻。':
     exhausted(d.schemeMonth,key)?(key==='major'?'大案接连，宫门严查至月末。':'闲话传得太盛，下月再寻时机。'):
-    confined(d,j)||cold(d,j)?'她正被禁足，无法在此处与人会面。':
+    confined(d,j)||cold(d,j)?'她正被禁足，无法在这里与人会面。':
     listener&&l>=0&&(confined(d,l)||cold(d,l))?'听话的人正被禁足，不能赴约。':
     !canPlot(d,i,key)?(a.inquest?.last===d.turn?'本旬已生过事，等下一旬再动手。':'本月已多次出手，暂且收手。'):
-    poison&&!a.stock[drug]?'药匣中没有此药，请先采买。':
+    poison&&!a.stock[drug]?'药盒子里没有此药，请先采买。':
     poison&&drug===2&&!condition(d,b).pregnant?'对方没有身孕。':
     poison&&drug===1&&!fineOf(v.p,b.gains)[1]?'她容貌已重伤，无法再用此药。':''
   const wit=mind(h,d,i)-(estimate?500:mind(h,d,j))
@@ -188,7 +188,7 @@ export function preview(h,d,s,i=h.me,estimate=false){
     (familiar?6:0)+(poison?med.adjust-resilience:0)+aid.plan-shield.block+(!estimate&&b.energy<20?4:0))
   const exposure=pct(spec.risk+venue.risk-wit/27-rank*1.5+Math.min(16,prior*4)+(repeated?14:0)+
     (poison?(med.weight-3)*6:0)+shield.expose-aid.cover)
-  const hint=[repeatedTarget(d,i,j)?'半年内再对她出手，难添筹码':'',familiar?'同宫便利':'',prior?'有旧案在身':'',repeated?'连番出手，易露痕迹':'',aid.tip].filter(Boolean)
+  const hint=[repeatedTarget(d,i,j)?'半年内再次针对她，很难增加筹码':'',familiar?'同宫便利':'',prior?'有旧案在身':'',repeated?'连番出手，易露痕迹':'',aid.tip].filter(Boolean)
   return {chance,exposure,reason,hint:hint.join(' · ')}
 }
 
@@ -196,7 +196,7 @@ const whispers=[
   '「她赏下来的碎银，回头竟叫人讨了回去。」',
   '「分给各宫的绢花，听说她先挑走了最好的几枝。」',
   '「她说那匹御赐的缎子，连裁双鞋都嫌暗呢。」',
-  '「伞上明明有别宫的记号，她倒叫人收进自己的库里了。」',
+  '「伞上明明有别宫的记号，她反倒让人收进自己的库里了。」',
   '「她领了两份药钱，病着的小宫女一文也没见到。」',
   '「说是替大家抄经，擦去封皮上的粉，竟是别人的名。」',
   '「灯油减了两成，偏她的廊下彻夜通明。」'
@@ -206,21 +206,21 @@ function story(h,d,s){
   const who=h.rows[s.target].name,l=s.listener
   const line=lines=>'「'+lines[s.scene]+'」'
   switch(s.kind){
-    case 'rumor':return ['屏风后有人提起','桥边洗绢的宫人提起','茶过两巡，席间有人提起'][s.scene]+who+'。'+pick(whispers)
+    case 'rumor':return ['屏风后有人提起','桥边洗绢的宫人提起','茶过两巡，宴席上有人提起'][s.scene]+who+'。'+pick(whispers)
     case 'slander':return l===-2?'在皇帝面前提起'+who+'。'+line([
-      '她笑说，陛下的诗，也只有当面才有人夸。','昨儿陛下在水榭题的诗，她看完，竟拿扇子遮着嘴笑。','她同人打赌，说陛下这首诗必是翰林代笔。']):
+      '她笑说，陛下的诗，也只有当面才有人夸。','昨天陛下在水榭题的诗，她看完，竟拿扇子遮着嘴笑。','她同人打赌，说陛下这首诗必是翰林代笔。']):
       l===-1?'向太后提起'+who+'。'+line([
-        '她说请安来得勤，还不如睡个安稳觉。','她说若能告假不去请安，这一池的荷花倒能看个尽兴。','娘娘才放下茶盏，她就问明日的请安可免了没有。']):
+        '她说请安来得勤，还不如睡个安稳觉。','她说如果能告假不去请安，这一池的荷花倒能看个尽兴。','娘娘才放下茶杯，她就问明天的请安可免了没有。']):
       '向'+h.rows[l].name+'递了句话。'+line([
         who+'说你那身衣裳，倒像她去年赏人的。',who+'见了你送的香囊，说还不如丢进水里。',who+'说，席上添你一双筷子，倒白费一盏好茶。'])
     case 'divide':return h.rows[l].name+'收到了口信。'+line([
-      who+'说，你们的交情只值半匣珠子。','你们那日在桥头说的私房话，'+who+'转头就讲给人听了。',who+'特意嘱咐掌事，千万别把你们排在一桌。'])
+      who+'说，你们的交情只值半匣珠子。','你们那天在桥头说的私房话，'+who+'转头就讲给人听了。',who+'特意嘱咐掌事，千万别把你们排在一桌。'])
     case 'frame':
       if(twist===1)return '掌事捧来一页有墨痕的礼单，指认'+who+'擅自把比她位高的人调到了末席。'
       if(twist===2)return '两本礼册上给'+who+'的席位相差两排，有人指证是她让人改的。'
-      return '礼册送了上去，有人指认'+who+['私下把自己的名字挪到了上首。','擅改游苑仪仗，越了自己的位分。','把上席的名签换成了自己的。'][s.scene]
+      return '礼册送了上去，有人指认'+who+['私下把自己的名字挪到了上首。','擅改游苑仪仗，越了自己的位分。','把上座的名签换成了自己的。'][s.scene]
     case 'poison':
-      if(twist===1)return who+'面前的茶盏翻倒了。宫人慌忙撤了桌上的点心，跑去请太医。'
+      if(twist===1)return who+'面前的茶杯翻倒了。宫人慌忙撤了桌上的点心，跑去请太医。'
       if(twist===2)return '一声脆响，'+who+'手中的瓷勺摔得粉碎。值事的立刻叫人去太医院。'
       return ['隔壁宫门忽然开了。','游船匆匆靠了岸。','席上忽然停了乐。'][s.scene]+who+'身边的宫女提起裙角，跑去传太医。'
   }
@@ -243,7 +243,7 @@ function consequence(h,d,s,i){
     }
     alter(b,'impression',loss(4),-25,25)
     prestige(d,j,loss(3),'流言所累')
-    return (mine?'你走进廊下，方才还在说笑的人都住了口。':name+'近日出门，总有人在身后指指点点。')+
+    return (mine?'你走进廊下，刚才还在说笑的人都住了口。':name+'近日出门，总有人在身后指指点点。')+
       (heard.length?'你的情谊变动，'+heard.join('、')+'。':'')
   }
   if(s.kind==='slander'&&l===-2){
@@ -251,18 +251,18 @@ function consequence(h,d,s,i){
     const affection=signed(moveHeart(h,d,j,loss(18),'intrigue'))
     alter(b,'impression',loss(3),-25,25)
     return mine?'内侍匆匆送回你抄的诗，连封套都没有拆。威望 '+honor+'，皇帝好感 '+affection+'。':
-      '内侍把'+name+'送去的诗笺原样退了回来。'
+      '内侍把'+name+'送去的写诗的纸原样退了回来。'
   }
   if(s.kind==='slander'&&l===-1){
     const base=v.initialRegard
     const delta=alter(b,'elder',loss(10),-base,100-base)
     prestige(d,j,loss(5),'失欢于太后')
-    return mine?'太后让你明日不必来请安。太后好感 '+delta+'。':'太后单免了'+name+'明日的请安。'
+    return mine?'太后让你明天不必来请安。太后好感 '+delta+'。':'太后单免了'+name+'明日的请安。'
   }
   if(s.kind==='divide'||s.kind==='slander'){
     const delta=bond(d,j,l,loss(s.kind==='divide'?21:12))
     if(mine)return h.rows[l].name+'托人退回了你的请帖。情谊 '+delta+'。'
-    if(l===h.me)return '有人递了句闲话，你再见'+name+'时，心里也添了些芥蒂。情谊 '+delta+'。'
+    if(l===h.me)return '有人递了句闲话，你再见'+name+'时，心里也添了些心结。情谊 '+delta+'。'
     return h.rows[l].name+'近来见了'+name+'，总要绕道走。'
   }
   if(s.kind==='frame'){
@@ -277,13 +277,13 @@ function consequence(h,d,s,i){
   if(s.drug===1){
     const before=fineOf(v.p,b.gains)[1]
     b.gains[1]=Math.max(-999,b.gains[1]-160)
-    return mine?'你对镜良久，收起了妆奁。容貌 '+signed(fineOf(v.p,b.gains)[1]-before)+'。':
-      name+'的脸落了疤，如今出来总戴着面纱。'
+    return mine?'你对镜过了好一会儿，收起了嫁妆。容貌 '+signed(fineOf(v.p,b.gains)[1]-before)+'。':
+      name+'的脸落了疤，现在出来总戴着面纱。'
   }
   if(s.drug===2){
     b.confirmed=-1
     b.recoverUntil=d.turn+3
-    return (mine?'你':name)+'没能保住这一胎，须静养三旬。'
+    return (mine?'你':name)+'没能保住这一胎，需要休养三旬。'
   }
   b.dead=true;b.confirmed=-1;b.recoverUntil=0;b.at=-1
   publicDeed(d,j,v.rank+name+'离世。')
@@ -308,7 +308,7 @@ function publicCharge(h,{actor,target,listener,kind}){
 function poisonNews(h,d,k,out){
   if(k.kind!=='poison'||d.people[h.me].dead)return
   const who=k.target===h.me?'您':h.rows[k.target].name
-  const symptoms=['近日恹恹的，连晚膳也没动。','脸上落了疤。','没能保住这一胎。','已经离世了。']
+  const symptoms=['近日恹恹的，连晚饭也没动。','脸上落了疤。','没能保住这一胎。','已经离世了。']
   const effect=k.success?who+(symptoms[k.severity-2]||'身子不适。'):'未能得逞。'
   if(out?.verdict==='punish'){
     const culprit=k.actor===h.me?'您':h.rows[k.actor].name
@@ -359,7 +359,7 @@ function execute(h,d,i,s,record){
   const location=scenes[s.scene]
   const before=success&&baseline(d,j)
   const outcome=success?consequence(h,d,s,i):
-    kind==='poison'?'太医摇了摇头，所幸并无损伤。':'那句话传到半路，便有人把前因后果对上了。无人信它。'
+    kind==='poison'?'太医摇了摇头，所幸没有损伤。':'流言传到半路，就有人查明了来龙去脉。没有人相信这话。'
   if(!seen&&!self&&!success)return null
   const text=self||victim&&seen?location.label+' · '+label+'\n'+story(h,d,s)+'\n'+outcome:outcome
   const evidence=seen?clamp(roll(38)+18+severity*6+location.risk+(success?6:0),1,100):0
@@ -483,8 +483,8 @@ const tempers=[
   {urge:3,caution:29,limit:28,moves:[3,3,5,3,2],meds:[6,3,2,1],reply:'有些旧事，妾原以为不必再提。'},
   {urge:8,caution:10,limit:12,moves:[4,4,9,7,5],meds:[3,6,4,3],reply:'这话倒齐整，像是几个人事先商量过的。'},
   {urge:5,caution:13,limit:37,moves:[2,14,1,3,1],meds:[9,2,1,1],reply:'既提了妾的名字，有什么话就当面问吧。'},
-  {urge:2,caution:55,limit:47,moves:[3,6,2,1,1],meds:[12,2,1,1],reply:'从前妾总想，再让她一回也无妨。'},
-  {urge:9,caution:7,limit:9,moves:[6,7,4,6,6],meds:[2,8,5,4],reply:'她受了委屈，倒是人人都瞧得见。'}
+  {urge:2,caution:55,limit:47,moves:[3,6,2,1,1],meds:[12,2,1,1],reply:'从前妾总想，再让她一回也没关系。'},
+  {urge:9,caution:7,limit:9,moves:[6,7,4,6,6],meds:[2,8,5,4],reply:'她受了委屈，倒是人人都瞧见到。'}
 ]
 export function disposition(r){
   const t=tempers[r.nature],ambition=Math.floor((r.entry.dice[5]+r.entry.dice[6])%1*5)-2

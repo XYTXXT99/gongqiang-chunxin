@@ -1,5 +1,6 @@
-import {cards,artURL,collect,readAlbum,pendingAlbum,viewed} from './album.js?v=2600'
-import {calendar} from './life.js?v=2600'
+import {polishRendered} from './prose.js?v=2700'
+import {cards,artURL,collect,readAlbum,pendingAlbum,viewed} from './album.js?v=2700'
+import {calendar} from './life.js?v=2700'
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const number=id=>String(id).padStart(3,'0')
@@ -14,6 +15,7 @@ function panel(cls,label,body){
   dialog.className=cls
   dialog.setAttribute('aria-label',label)
   dialog.innerHTML=body
+  polishRendered(dialog)
   document.body.append(dialog)
   dialog.showModal()
   return dialog
@@ -118,7 +120,7 @@ function gestures(mat,flip,toggle){
     x=clamp(x,-dx,dx);y=clamp(y,-dy,dy)
     source.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+scale+')'
     mat.dataset.zoomed=String(scale>1)
-    mat.setAttribute('aria-label',scale>1?'拖动画卷，轻点显隐题签':'轻点显隐题签')
+    mat.setAttribute('aria-label',scale>1?'拖动画卷，轻点显隐标签':'轻点显隐题签')
   }
   function change(value,offsetX=0,offsetY=0){
     const next=clamp(value,1,4)
@@ -257,7 +259,7 @@ function inspect(book,id,list,index=0,total=1){
     img.onerror=()=>{
       if(!active())return
       clearTimeout(timer)
-      status.querySelector('p').textContent=pending?'尚未入册，可重试或到画卷中补看。':'画卷未能载入，请联网重试。'
+      status.querySelector('p').textContent=pending?'还没入册，可重试或到画卷中补看。':'画卷未能载入，请联网重试。'
       retry.hidden=false
     }
     timer=setTimeout(img.onerror,12000)

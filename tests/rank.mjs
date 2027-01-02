@@ -281,7 +281,7 @@ for(const objective of [0,1,2]){
     c.life.links[me][scene.j]=c.life.links[scene.j][me]=100
     for(const a of c.life.people[scene.j].serviceBook.jobs)a[0]+=63
   }
-  assert.match(serviceHint(world,c.life,world.rows[me]),/试理宫务/)
+  assert.match(serviceHint(world,c.life,world.rows[me]),/试理宫务|试着管理宫务/)
   prestige(c.life,me,999,'候旨')
   task(world,c.life,world.rows[me],4+objective)
   assert.deepEqual(person(reload(c)).serviceBook.ruling,p.serviceBook.ruling)

@@ -1,11 +1,13 @@
-import {baseFaces,isNewFace} from './face-catalog.js?v=2600'
+import {polishRendered} from './prose.js?v=2700'
+import {baseFaces,isNewFace} from './face-catalog.js?v=2700'
 // One small contact sheet per role. The large portrait is upgraded only if its
 // original element is still on screen, even when the player taps several names.
 const folder='game/art/faces/'
 const atlases=new Map(), ready=new Map(), previews=new Map()
 const reduce=()=>navigator.connection?.saveData||['2g','slow-2g'].includes(navigator.connection?.effectiveType)
-const src=(group,n)=>folder+group+'-'+String(n).padStart(3,'0')+'.webp'
-const legacy=(group,n)=>'assets/portraits/'+group+'/'+String(n).padStart(3,'0')+'.png'
+const redraw=(group,n)=>group==='consorts'&&(n===127||n===134)?'?v=2700':''
+const src=(group,n)=>folder+group+'-'+String(n).padStart(3,'0')+'.webp'+redraw(group,n)
+const legacy=(group,n)=>'assets/portraits/'+group+'/'+String(n).padStart(3,'0')+'.png'+redraw(group,n)
 function load(url,priority){
   const image=new Image()
   image.fetchPriority=priority
@@ -87,6 +89,7 @@ function paint(img){
 export function mount(root,html){
   // Keep raw HTML renderers usable in headless tests and old exports.
   root.innerHTML=html.replace(/\bsrc="assets\/portraits\/(maids|consorts|emperors|dowagers|eunuchs|guards|physicians)\/(\d{3})\.png"/g,'data-face="$1/$2"')
+  polishRendered(root)
   for(const img of root.querySelectorAll('.onstage img[src^="game/art/P"]')){
     const id=img.getAttribute('src').match(/^game\/art\/P(\d{2})\.webp$/)?.[1]
     if(id){img.removeAttribute('src');img.dataset.face='player/'+id}

@@ -17,10 +17,10 @@ export const positives = [
   gift('music','琴心妙韵','才艺','音律 +100',{stat:6}),
   gift('dance','翩若惊鸿','才艺','舞艺 +100',{stat:7}),
   gift('needle','巧夺天工','才艺','刺绣 +100',{stat:9}),
-  gift('diligence','勤学不倦','才艺','练习才艺所得 +20%',{practiceRate:.2}),
+  gift('diligence','勤学不倦','才艺','练习才艺获得的提升 +20%',{practiceRate:.2}),
   gift('radiance','明眸善睐','交际','入宫时受关注度 +6',{attentionBonus:6}),
   gift('courtesy','知书达礼','交际','初见太后时好感 +5',{dowagerFavor:5}),
-  gift('kindness','宽厚待下','交际','宫女初始忠诚 +6，代买跑腿费少 3 两',{attendantLoyalty:6}),
+  gift('kindness','宽厚待下','交际','宫女初始忠诚 +6，替你购买物品的跑腿费减少 3 两',{attendantLoyalty:6}),
   gift('tact','善解人意','交际','探望他人所得好感 +20%',{visitRate:.2}),
   gift('thrift','精打细算','处世','日常采买开销 −15%',{purchaseRate:-.15}),
   gift('reserve','谨言慎行','处世','流言、进谗与离间造成的损失 −20%',{rumorLossRate:-.2}),
@@ -58,8 +58,8 @@ export const hiddenTraits = [
   gift('remote','不善言辞','隐性','与妃嫔初识时好感 −4',{firstFriendship:-4}),
   gift('wasteful','挥金如土','隐性','日常采买开销 +25%',{purchaseRate:.25}),
   gift('gossip','口无遮拦','隐性','流言、进谗与离间造成的损失 +25%',{rumorLossRate:.25}),
-  gift('gifted','触类旁通','隐性','练习才艺所得 +15%',{practiceRate:.15}),
-  gift('lazy','三日打鱼','隐性','练习才艺所得 −15%',{practiceRate:-.15}),
+  gift('gifted','触类旁通','隐性','练习才艺获得的提升 +15%',{practiceRate:.15}),
+  gift('lazy','三日打鱼','隐性','练习才艺获得的提升 −15%',{practiceRate:-.15}),
   gift('frail','体弱多病','隐性','体质 −60',{offset:[0,-60]}),
   gift('awkward','举止拘谨','隐性','气质 −50',{offset:[2,-50]}),
   gift('offkey','不谙音律','隐性','音律 −40',{offset:[6,-40]})
@@ -70,8 +70,8 @@ const origins={
   wealthy:gift('wealthy','家资殷实','出身','随身银两 +40 两',{silver:40}),
   traveler:gift('traveler','行远见广','出身','临场应变 +1',{response:1})
 }
-const pregnancy={...gift('pregnant','身怀有孕','状态','孕期不再判定受孕',{fertilityCap:0}),special:true}
-const recovery={...gift('postpartum','产后调养','状态','调养期不再判定受孕',{fertilityCap:0}),special:true}
+const pregnancy={...gift('pregnant','身怀有孕','状态','怀孕期间不会再次怀孕',{fertilityCap:0}),special:true}
+const recovery={...gift('postpartum','产后调养','状态','产后休养期间不会再次怀孕',{fertilityCap:0}),special:true}
 export const lowBirth = c => c.job===2 || ((c.job===0 || c.job===1) && (c.rank===8 || c.rank===9))
 export function familyTrait(c){
   if(lowBirth(c)) return origins.humble

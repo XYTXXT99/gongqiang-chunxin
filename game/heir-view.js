@@ -1,11 +1,11 @@
-import {title} from './lineage.js?v=2600'
-import {calendar} from './life.js?v=2600'
-import {highlight} from './journal.js?v=2600'
-import {ageLabel,identity,familyOf,offerOpen,moveBlock,careBlock,costsOfCare} from './heirs.js?v=2600'
-import {statNames,natures,subjects,likeness} from './upbringing.js?v=2600'
-import {childTale} from './heir-tales.js?v=2600'
-import {heirPortrait} from './heir-art.js?v=2600'
-import {debate,consultation,marriage} from './dynasty-view.js?v=2600'
+import {title} from './lineage.js?v=2700'
+import {calendar} from './life.js?v=2700'
+import {highlight} from './journal.js?v=2700'
+import {ageLabel,identity,familyOf,offerOpen,moveBlock,careBlock,costsOfCare} from './heirs.js?v=2700'
+import {statNames,natures,subjects,likeness} from './upbringing.js?v=2700'
+import {childTale} from './heir-tales.js?v=2700'
+import {heirPortrait} from './heir-art.js?v=2700'
+import {debate,consultation,marriage} from './dynasty-view.js?v=2700'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const btn=(a,label,n=0,cls='hBtn',reason='')=>'<button class="'+cls+'" data-do="heir'+a+'" data-v="'+n+'"'+
@@ -98,7 +98,7 @@ function study(d,k){
 function homes(h,d,k){
   const others=h.rows.filter(r=>r.i!==h.me&&!d.people[r.i].dead)
   if(!others.length)return empty('眼下无人可以托付。')
-  return hint('养母安排日常课业和成长大事。你仍可探望，三旬后可接回。')+
+  return hint('养母安排日常功课和成长大事。你仍可探望，三旬后可接回。')+
     '<div class="answers">'+others.map(r=>{
       const reason=moveBlock(d,k,h.me,r.i)
       return btn('Move',room(h,r.i)+small(reason||'托付 ›'),r.i,'answer',reason)

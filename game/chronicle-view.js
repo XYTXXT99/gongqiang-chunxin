@@ -1,10 +1,10 @@
-import {promiseLine} from './late-letters.js?v=2600'
-import {calendar} from './life.js?v=2600'
-import {lifeRetrospect} from './years.js?v=2600'
-import {chapter,dueAt,canFinish,nameOfChapter} from './chronicle.js?v=2600'
-import {namedChild} from './lineage.js?v=2600'
-import {highlight} from './journal.js?v=2600'
-import {ranks} from './selection.js?v=2600'
+import {promiseLine} from './late-letters.js?v=2700'
+import {calendar} from './life.js?v=2700'
+import {lifeRetrospect} from './years.js?v=2700'
+import {chapter,dueAt,canFinish,nameOfChapter} from './chronicle.js?v=2700'
+import {namedChild} from './lineage.js?v=2700'
+import {highlight} from './journal.js?v=2700'
+import {ranks} from './selection.js?v=2700'
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const btn=(a,n,s,cls='answer',disabled=false)=>'<button data-do="'+a+'" data-v="'+n+'" class="'+cls+'"'+(disabled?' disabled':'')+'>'+s+'</button>'
@@ -23,19 +23,19 @@ function tail(h,d,end){
     end===1?(kin?'小字家书':friend?'故人来坐':d.beloved===i?'不入金册':'一封未寄的信'):
     b.pages.length>=10?'渡口春深':v.decree>0?'朱批留白':'墙外有人读书'
   const lines=[end===0?(p.office===9?'宫人将凤印请走片刻，好腾出半张桌子铺纸。你第一次在纸上只写了自己的名字。':
-    v.fallen?'昔日递上凤印的那双手，今天正把雨水从窗台上拭去。':'你没有请人来誊清。趁着庭院无人，自己将墨慢慢磨好。'):
-    end===1?(kin?'你要把信给'+namedChild(d,kin)+'。想了许久，第一句还是小时候问过的那句，今儿吃得可好？':
+    v.fallen?'从前递上凤印的那双手，今天正把雨水从窗台上拭去。':'你没有请人来誊清。趁着庭院无人，自己将墨慢慢磨好。'):
+    end===1?(kin?'你要把信给'+namedChild(d,kin)+'。想了许久，第一句还是小时候问过的那句，今天吃得可好？':
       friend?'信封上写的是'+friend.name+'。你把称谓划掉了两次，最后只落了她的名字。':
       d.beloved===i?'你在开头写了陛下，想了想，还是换成当年初遇的日子。':'你没有写收信人的姓名。把窗推开，风将墨迹吹干。'):
-    '你摊开一册空白的簿子，吩咐把前面的事照实抄录，最后一页一定留白。']
+    '你摊开一册空白的簿子，吩咐把前面的事照实抄写，最后一页一定留白。']
   if(last)lines.push(date(last.turn)+'，你在「'+nameOfChapter(b,b.pages.length-1)+'」里定下的那件事，直到今天仍记得。'+last.line.split('　')[0])
   if(j>=0&&b.pages.length){
     const r=h.rows[j],line=d.people[j].dead?'早已不在。纸上没有替她添一句话。':
-      d.links[i][j]>=30?'如今还肯坐在你身旁，一页一页地读。':d.links[i][j]<0?'和你有了嫌隙。你决定把她的那一份留白。':'后来与你各有各的日子。'
+      d.links[i][j]>=30?'现在还肯坐在你身旁，一页一页地读。':d.links[i][j]<0?'和你有了矛盾。你决定把她的那一份留白。':'后来与你各有各的日子。'
     lines.push('最早经手旧物的'+r.name+line)
   }
   const files=p.inquest.files.length,owed=p.inquest.pledges?.length||0
-  if(files||owed)lines.push([files?'尚有 '+files+' 宗旧案未了':'',owed?'有 '+owed+' 份作保之约待履行':''].filter(Boolean).join('，')+'。你留下原卷，没替明日的人写判词。')
+  if(files||owed)lines.push([files?'尚有 '+files+' 宗旧案未了':'',owed?'有 '+owed+' 份作保之约待履行':''].filter(Boolean).join('，')+'。你留下原卷，没替明天的人写判词。')
   if(end===2&&v.decree)lines.push('你留下的 '+v.decree+' 份判词，'+(v.trust>=3?'有人愿意照着办。':v.trust<0?'也还有人想翻过来重看。':'总要由下一任自己掂量。'))
   lines.push(['写到这里，天色尚早。剩下的纸，你拿去剪了窗花。','纸要折三折，刚好搁在旧信旁边。','墙外传来翻书声。你听了一会儿，放下笔。'][end])
   return '<article class="lastPage"><small>'+esc(h.era+date(d.turn))+'　·　'+age(d)+'</small><h2>'+title+'</h2>'+
@@ -68,7 +68,7 @@ function timeline(h,d){
 }
 function endMenu(h,d){
   const ok=canFinish(d,h.me)
-  return '<div class="newPage"><h2>'+age(d)+'</h2><p>'+(ok?'你想把这卷往事留给谁？收笔后停在今日，可以另存为结局，也可以随时接着过下去。未了的事不会替你作答。':'入宫满十五年、曾交还凤印，或亲生、抚养的孩子成家或入主东宫后，可在此收笔。')+'</p>'+
+  return '<div class="newPage"><h2>'+age(d)+'</h2><p>'+(ok?'你想把这卷往事留给谁？收笔后停在今天，可以另存为结局，也可以随时接着过下去。未了的事不会替你作答。':'入宫满十五年、曾交还凤印，或亲生、抚养的孩子成家或入主东宫后，可在此收笔。')+'</p>'+
     (ok?'<div class="pageAnswers">'+titles.map((x,n)=>btn('sealYears',n,x)).join('')+'</div>':'')+'</div>'+lifeRetrospect(h,d)
 }
 export function bookView(h,d,n){

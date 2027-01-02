@@ -126,7 +126,7 @@ console.log('PASS full redress restores exactly what was lost after a saved hear
   state.turn+=36;state.schemeMonth=initialMonth(h,state.turn)
   caseMorning(h,state,record)
   assert.equal(state.people[me].inquest.files[0].trace,2)
-  assert.match(state.log[0].text,/底册/)
+  assert.match(state.log[0].text,/底册|原始记录/)
   rig([0],()=>act(next,'schemeInquire',0))
   const out=next.life
   assert.equal(out.ap,4)
@@ -317,7 +317,7 @@ console.log('PASS last available inquiry, one-year evidence, blocked fast forwar
   Object.assign(v.life.people[peer],{dead:true,at:-1,confirmed:-1,recoverUntil:0})
   const before=v.life.people[me].silver
   const msg=rig([0],()=>act(v,'schemeInquire',4)).message
-  assert.match(msg,/没有公开/)
+  assert.match(msg,/没有公开|还没公开/)
   assert.equal(v.life.court.deeds[peer].some(x=>x.text.includes('旧案重审')),false)
   const x=enter(reload(v)),id=bookOf(x).files[0].id
   assert.match(viewOf(x),/确认公开重审/)

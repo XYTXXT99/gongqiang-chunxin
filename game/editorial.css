@@ -91,3 +91,7 @@ dialog::backdrop{backdrop-filter:none;-webkit-backdrop-filter:none;background:#1
     width:max-content;max-width:94%;outline:none;white-space:normal;word-break:normal
   }
 }
+
+.musicVolume input{min-width:90px;max-width:52%;flex:1;margin-inline-start:auto;accent-color:var(--ink,#934c3e);touch-action:pan-y}
+.musicVolume output{min-width:48px;text-align:end;font-variant-numeric:tabular-nums}
+.musicHint{font-size:.86em;opacity:.85;line-height:1.45}

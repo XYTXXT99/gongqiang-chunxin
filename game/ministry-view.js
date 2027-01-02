@@ -1,15 +1,15 @@
-import {official} from './elders.js?v=2600'
-import {namedChild} from './lineage.js?v=2600'
-import {family,towns} from './character.js?v=2600'
-import {clanLabel,postTitle} from './clans.js?v=2600'
-import {caseTitle,father,moveOptions} from './ministry.js?v=2600'
-import {COURT} from './lantern.js?v=2600'
-import {calendar} from './life.js?v=2600'
-import {atDesk} from './rank.js?v=2600'
-import {familyHead,relation,kinName,parentDay,ageAt} from './kin.js?v=2600'
-import {birthdayLabel} from './birthday.js?v=2600'
-import {ranks} from './selection.js?v=2600'
-import {candidates} from './weddings.js?v=2600'
+import {official} from './elders.js?v=2700'
+import {namedChild} from './lineage.js?v=2700'
+import {family,towns} from './character.js?v=2700'
+import {clanLabel,postTitle} from './clans.js?v=2700'
+import {caseTitle,father,moveOptions} from './ministry.js?v=2700'
+import {COURT} from './lantern.js?v=2700'
+import {calendar} from './life.js?v=2700'
+import {atDesk} from './rank.js?v=2700'
+import {familyHead,relation,kinName,parentDay,ageAt} from './kin.js?v=2700'
+import {birthdayLabel} from './birthday.js?v=2700'
+import {ranks} from './selection.js?v=2700'
+import {candidates} from './weddings.js?v=2700'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const btn=(action,label,i=0,cls='link',attr='')=>'<button data-do="'+action+'" data-v="'+i+'" class="'+cls+'" '+attr+'>'+label+'</button>'
@@ -35,17 +35,17 @@ function hearing(h,d){
   const lead=a?'<div class="caseIntro">'+heading(q?caseTitle(q):'本月定议')+
     '<div class="caseSubject">'+clanLink(d,i)+'<span>'+esc(postTitle(a))+'</span><small>'+lady(h,d,i)+'</small></div>'+
     now.slice().reverse().map(x=>'<p>'+esc(x.text)+'</p>').join('')+'</div>':
-    '<p class="caseIntro">本月奏疏已收存。下月上旬，再来听新议。</p>'
+    '<p class="caseIntro">本月的奏折已归档，下月上旬再来了解新消息。</p>'
   const peer=q?.peer>=0?line('具疏',clanLink(d,q.peer)+'　'+esc(postTitle(d.court.clans[q.peer]))):''
   const heard=d.court.heard===d.turn
   const hint=heard&&q&&d.court.day?.hint
   const done=Math.floor(d.court.moves[h.me].last/3)===Math.floor(d.turn/3)
-  const note=done?'本月已托过话，且等下月。':heard?'本旬听过朝，递话更有把握。':'辰时去宣政殿听朝，本旬行事更稳妥。'
+  const note=done?'本月已经干预过一次，下个月才能再试。':heard?'这一旬听过早朝，打听过消息，干预更容易成功。':'早晨去宣政殿听朝，这一旬干预朝政会更有把握。'
   const aside='<aside>'+peer+(hint?'<p class="courtNote">'+esc(hint)+'</p>':'')+
     (a&&!done?btn('courtPetition',q?'斟酌干预':'为日后筹谋',i,'btn main'):'')+'<p class="courtHint">'+note+'</p></aside>'
   const latest=d.succession?.news[0]
   const succession=d.children.some(k=>k.boy&&k.destiny)?'<div class="courtNote">'+
-    (atDesk(d)?btn('heirOpen','东宫议册 ›',2):'东宫议册')+'　'+esc(latest?.text||'礼部将于下季议储。')+'</div>':''
+    (atDesk(d)?btn('heirOpen','东宫议册 ›',2):'东宫议册')+'　'+esc(latest?.text||'礼部将在下季讨论太子人选。')+'</div>':''
   return steps+'<div class="courtColumns">'+lead+aside+'</div>'+succession+
     (later.length?'<details class="courtPast"><summary>往月定议　'+later.length+' 则</summary>'+stories(d,later,true)+'</details>':'')
 }
@@ -74,17 +74,17 @@ function householdPage(h,d,i){
     line(esc(title),esc(name))+line(r?'手足':'儿女',esc(a.siblings))+
     (r?line('宫中',person)+(family(r.p)===clanLabel(a)?line('出身',esc(clanLabel(a))):line('入宫',esc(family(r.p)))+line('如今',esc(clanLabel(a)))):'')+'</div>'+
     '<aside><p class="clanOrigin">'+esc(a.origin)+'</p>'+publicNote+signed+btn('courtPetition','斟酌干预',i,'btn main')+'</aside></div>'+
-    (related.length?stories(d,related):'<p class="courtHint">尚无涉及此家的奏报。</p>')
+    (related.length?stories(d,related):'<p class="courtHint">还没有和这个家族有关的奏报。</p>')
 }
 function intervention(h,d,i){
   const {me}=h,p=d.people[me],c=d.court,m=c.moves[me]
   const available=moveOptions(h,d,me,i).filter(o=>o.show)
-  const risk=m.risk>=2?'近日几番递话，已惹人注意。':''
-  const location=d.at!==-1&&d.at!==COURT?'须回寝宫或前往宣政殿。':''
+  const risk=m.risk>=2?'最近多次干预朝政，已经引起注意了。':''
+  const location=d.at!==-1&&d.at!==COURT?'请先回寝宫或去宣政殿。':''
   const stop=location||(available.every(x=>x.block)?available[0].block:'')
   const active=c.docket?.i===familyHead(d,i)
   const help=c.heard===d.turn?'已听朝，较易寻得门路。':''
-  return '<div class="caseSubject">'+clanLink(d,i)+'<span>'+(active?caseTitle(c.docket):'留待日后考评')+'</span></div>'+
+  return '<div class="caseSubject">'+clanLink(d,i)+'<span>'+(active?caseTitle(c.docket):'留到以后考核')+'</span></div>'+
     '<p class="courtHint">'+(stop||risk+help+'每月限一次，耗行动 1。')+'　余精力 '+p.energy+' · 银 '+p.silver+' 两'+'</p>'+
     '<div class="courtChoices">'+available.map(x=>btn('courtChoice','<b>'+x.name+'</b><em>'+
       (x.block&&!stop?x.block:'精力 '+x.energy+(x.silver?' · 银 '+x.silver+' 两':''))+'</em>'+
@@ -102,14 +102,14 @@ function kinBook(h,d){
   const clan=d.court.clans[h.me]
   const home=heading('本家与宫亲')+line(father(clan),btn('courtClan',esc(clan.name)+' ›',h.me))+
     (clan.successor?line('现任',clanLink(d,h.me)):'')+
-    (ties.length?ties.slice(0,4).join(''):'<p class="courtHint">尚无同宗或姻亲在册。</p>')+
+    (ties.length?ties.slice(0,4).join(''):'<p class="courtHint">目前没有登记在册的同族亲人或姻亲。</p>')+
     (ties.length>4?fold('其余亲眷 · '+(ties.length-4)+' 人',ties.slice(4).join('')):'')
   const next=(cycle,month)=>{
     const first=(cycle-1)*36+(month-3)*3
     return date(first+(Math.floor((d.turn-first)/(cycle*36))+1)*cycle*36)
   }
-  const schedule=heading('下次选秀')+line('在宫',d.people.filter(p=>!p.dead).length+' 人 · 三十席满则停选')+
-    line('三年小选',next(3,3)+' · 至多五人')+line('五年大选',next(5,8)+' · 一至十人，依空缺留牌')
+  const schedule=heading('下次选秀')+line('在宫',d.people.filter(p=>!p.dead).length+' 人 · 后宫满30人则暂停选秀')+
+    line('三年小选',next(3,3)+' · 至多五人')+line('五年大选',next(5,8)+' · 一至十人，根据空缺决定入选人数')
   const close=[],others=[]
   d.children.forEach((k,i)=>{
     const w=d.weddings[i]

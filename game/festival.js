@@ -1,12 +1,12 @@
-import {birthdayOf} from './birthday.js?v=2600'
-import {festivals,program} from './festival-tales.js?v=2600'
-import {styles,tributeResult,preferredStyle} from './tribute.js?v=2600'
-import {fineOf} from './traits.js?v=2600'
-import {favoredArt} from './lantern.js?v=2600'
-import {moveHeart} from './heart.js?v=2600'
-import {prestige,atDesk,initiative} from './rank.js?v=2600'
-import {record,publicDeed,familyEcho} from './records.js?v=2600'
-import {report,staffStage} from './retinue.js?v=2600'
+import {birthdayOf} from './birthday.js?v=2700'
+import {festivals,program} from './festival-tales.js?v=2700'
+import {styles,tributeResult,preferredStyle} from './tribute.js?v=2700'
+import {fineOf} from './traits.js?v=2700'
+import {favoredArt} from './lantern.js?v=2700'
+import {moveHeart} from './heart.js?v=2700'
+import {prestige,atDesk,initiative} from './rank.js?v=2700'
+import {record,publicDeed,familyEcho} from './records.js?v=2700'
+import {report,staffStage} from './retinue.js?v=2700'
 
 export const office=11
 export const artNames=['音律','舞艺','才学','刺绣']
@@ -65,7 +65,7 @@ export function arrive(d){
     const when=event.month===1?'来年正月':'下月'
     return when+['上旬','中旬','下旬'][event.xun]+'是'+event.name+'。'+event.invite
   }).join('')
-  report(d,notice+(events.length>1?'两席的节礼可分开报名。':'')+'若想献礼，本月内去宫城的尚衣局递张名帖就好。','节令')
+  report(d,notice+(events.length>1?'两场宴会可以分别报名献礼。':'')+'想参加献礼的话，本月内去尚衣局报名就好。','节令')
 }
 export function startFestival(h,d){
   d.festival={day:birthdayOf(h,d,-2),entries:[],stage:'',choice:-1,gain:'',review:null,history:[],announce:false}
@@ -225,7 +225,7 @@ function settle(h,d,event,attend,style){
   }
   const mine=contenders.find(x=>x.i===me)?.result
   const self=mine?'「'+giftName(event,booked)+'」'+mine.title+' · '+mine.score+' 分。'+mine.changes:
-    attend?'随席同乐。':allowed(d,me)?'辞宴，在宫中歇下。':'禁足未赴宴，尚衣局免去礼数。'
+    attend?'随席同乐。':allowed(d,me)?'辞宴，在宫中歇下。':'因禁足没去宴会，尚衣局免去了这次礼数。'
   const summary=event.name+' · '+self+'　'+news
   record(d,summary,mine||winner?6:4)
   f.history.unshift({turn:d.turn,id:event.id,text:summary,choice:attend&&!f.legacy?f.choice:-1})
@@ -242,10 +242,10 @@ function settle(h,d,event,attend,style){
 }
 const thanks=[
   ['杯盏轻轻一碰，她将一枚蜜枣搁在你碟里。','她替你斟上七分茶，正是你惯喝的浓淡。'],
-  ['她指着你的杯底，「还藏着半朵花呢。」','她附耳说了一桩席间趣事，你险些把茶洒在裙上。'],
+  ['她指着你的杯底，「还藏着半朵花呢。」','她附耳说了一件宴席上趣事，你险些把茶洒在裙上。'],
   ['「好，我先干了！」她喝到一半才发觉茶还烫。','「你可来了，我留了一碟你爱吃的。」'],
   ['她用衣袖挡了挡风，叫你小心热茶。','她把你的冷茶换了，悄悄把坐褥往你身边挪。'],
-  ['她将茶盏举到灯边，夸你的杯子选得好。','她取下鬓边一支花，笑着要和你换个颜色戴。']
+  ['她将茶杯举到灯边，夸你的杯子选得好。','她取下鬓边一支花，笑着要和你换个颜色戴。']
 ]
 function tea(h,d,event,j){
   const review=d.festival.review,me=h.me

@@ -1,11 +1,11 @@
-import {memory} from './inquest.js?v=2600'
-import {official} from './elders.js?v=2600'
-import {title,namedChild} from './lineage.js?v=2600'
-import {record,publicDeed,familyEcho} from './records.js?v=2600'
-import {prestige} from './rank.js?v=2600'
-import {report,cold} from './retinue.js?v=2600'
-import {candidates} from './weddings.js?v=2600'
-import {familyHead,relation} from './kin.js?v=2600'
+import {memory} from './inquest.js?v=2700'
+import {official} from './elders.js?v=2700'
+import {title,namedChild} from './lineage.js?v=2700'
+import {record,publicDeed,familyEcho} from './records.js?v=2700'
+import {prestige} from './rank.js?v=2700'
+import {report,cold} from './retinue.js?v=2700'
+import {candidates} from './weddings.js?v=2700'
+import {familyHead,relation} from './kin.js?v=2700'
 
 const bound=(x,a,b)=>Math.max(a,Math.min(b,x))
 const season=t=>t<0?-1:Math.floor((t+6)/9)
@@ -38,7 +38,7 @@ function drive(k){
 }
 export const wish=k=>[
   '「母妃，我想把手里的差事做好。东宫的事，就让兄弟们去争吧。」',
-  '「父皇若是肯用我，我自当尽心。只是别为我去求谁。」',
+  '「父皇如果是肯用我，我自当尽心。只是别为我去求谁。」',
   '「母妃，我想试一试。若有难办的差事，儿臣愿先担下来。」'
 ][drive(k)]
 // Children can hear about an old case already known in their own family.
@@ -65,8 +65,8 @@ export function familyWord(d,i){
   if(j===undefined)return ''
   const other=namedChild(d,d.children[j]),b=bond(d,i,j)
   const history=inheritedTrust(d,d.children[i],d.children[j])
-  if(history<=-8)return b>=0?'「母妃们当年的嫌隙，不该由我们再争一回。今日我同'+other+'一道进了宫。」':
-    '「散朝时碰见'+other+'，又有人提起两家那桩旧案。我们隔着几步，谁也没过去。」'
+  if(history<=-8)return b>=0?'「母妃们当年的矛盾，不该由我们再争一回。今天我同'+other+'一道进了宫。」':
+    '「散朝时碰见'+other+'，又有人提起两家那件旧案。我们隔着几步，谁也没过去。」'
   if(history>=8&&b>0)return '「从前两家彼此照应。我遇到难题，便先去找了'+other+'。」'
   return b>=22?'「上回那桩难事，多亏了'+other+'替我解围。」':
     b<=-12?'「今日下朝，'+other+'见了我，连招呼都没打。」':
@@ -84,7 +84,7 @@ function publish(d,text,important=false){
 export const strategies=[
   ['请领差事','凭真本事挣一份实绩，办砸也会失分。'],
   ['托请外家','借家门声望递话，若被疑为结党，母子都要受累。'],
-  ['缓和手足','邀兄弟把话说开，弥合嫌隙，或能相互照应。']
+  ['缓和手足','邀兄弟把话说开，弥合矛盾，或能相互照应。']
 ]
 export function adviceBlock(d,i,actor,n){
   const s=d.succession,p=d.people[actor],k=d.children[i]
@@ -92,7 +92,7 @@ export function adviceBlock(d,i,actor,n){
   if(s.crown>=0){
     if(n<3||!s.council)return '东宫已定。'
     if(s.council.orders[i])return '已定下做法，待考校时听回音。'
-    if(n===4&&i===s.crown)return '太子主理此事，不宜自查。'
+    if(n===4&&i===s.crown)return '太子主理这件事，不适合自查。'
     if(n===5&&brother(d,i)===undefined)return '还没有其他成年皇子。'
   }else if(n>=3)return '东宫未定。'
   if(p.banUntil>d.turn||cold(d,actor))return '眼下不便传话。'
@@ -120,19 +120,19 @@ function advise(h,d,i,actor,n){
     const ok=roll<.31+(k.stats[5]+Math.max(k.stats[2],k.stats[3]))/3400+k.bonds[actor]/900
     gain(s,i,ok?4:-2)
     text=(ok?'他连夜核完了赈粮的账目，找出了两笔重报。父皇特意留他在殿里用了饭。':
-      '呈上去的河工图少标了一道旧堤。父皇叫他回去重画。')+favor(k,ok?14:-6)
+      '递上去的河工图少标了一道旧堤。父皇叫他回去重画。')+favor(k,ok?14:-6)
   }else if(!drive(k)){
     k.bonds[actor]=Math.max(0,k.bonds[actor]-3)
     text='信原封退了回来，另附一行小字。「您知道孩儿的心意，何必为我求人？」'
   }else if(roll<bound(.2+a.heat/180-a.merit/420-p.affection/4000+(h.emperorId===1?.1:0),.08,.78)){
     const delta=prestige(d,actor,-5,'私议储位')
-    familyEcho(d,actor,-3,9,'御史正查访私下议储之事。')
+    familyEcho(d,actor,-3,9,'御史正在调查私下推举太子一事。')
     gain(s,i,-4)
-    text='御史台问起了近日往来的书信。陛下只道「朕还没问，倒替朕挑好了人。」'+favor(k,-12)+(delta?'　威望 '+delta:'')
+    text='御史台问起了近日往来的书信。陛下只说「朕还没问，倒替朕挑好了人。」'+favor(k,-12)+(delta?'　威望 '+delta:'')
   }else{
     gain(s,i,4+(a.rank?Math.ceil((10-a.rank)/3):0))
-    familyEcho(d,actor,1,5,'家中替皇子递过话，近日往来引人留意。')
-    text='家中寻到一位故交，愿在议储时替'+namedChild(d,k)+'举证先前的功劳。'
+    familyEcho(d,actor,1,5,'家里替皇子递过话，近日往来引人留意。')
+    text='家里寻到一位老朋友，愿在商议太子人选时替'+namedChild(d,k)+'举证先前的功劳。'
   }
   const line=namedChild(d,k)+' · '+strategies[n][0]+'\n'+text
   if(actor===h.me)record(d,line,5)
@@ -264,9 +264,9 @@ function encounter(d,sons,field,aid){
 function appoint(h,d,i){
   const s=d.succession,k=d.children[i]
   s.crown=i;s.appointed=d.turn;s.council=charter(d,i)
-  const quotes=['朕看着他长大，如今可以把这方印交给他了。','几番考校，足以任事。',
+  const quotes=['朕看着他长大，现在可以把这方印交给他了。','几番考校，足以任事。',
     '愿他记得，百姓的一餐饭，比东宫的匾额更重。','文章可见其心，行事尤见其人。',
-    '遇事肯向前，临难有担当。','今日定储，往后更当谨言慎行。']
+    '遇事肯向前，临难有担当。','今天定储，往后更当谨言慎行。']
   const line='诏立'+title(d,k)+k.name+'为皇太子，入主东宫。陛下道「'+quotes[h.emperorId]+'」'
   for(const j of new Set([k.mother,k.guardian])){
     if(j<0)continue
@@ -286,10 +286,10 @@ const mandates=[
   ['流民入籍',5,'几百户迁来的人，只有一半拿得出旧路引。','先给临时户帖，待到收秋逐户核清。','州府照册逐人，门外一夜留下几十个孩子。'],
   ['修史存疑',2,'太史写到一场旧败仗，几位老臣求他落笔轻些。','军报、遗书分卷收存，将士后人亲来致谢。','书稿刚付刻，老兵们便抬着名册跪在宫门口。'],
   ['江船免役',0,'纤夫盼免春徭，漕官又怕误了京粮。','轮值的牌子挂到渡头，京仓按时入了粮。','各县各免一日，江上反倒连堵了十几天。'],
-  ['边郡换防',3,'边将请调回故乡，守城的人却只认这面旧旗。','新旧两军同守一冬，交印那日城门照常开市。','新军找不到夜哨暗号，险些误伤了自家人。'],
+  ['边郡换防',3,'边将请调回故乡，守城的人却只认这面旧旗。','新旧两军同守一冬，交印那天城门照常开市。','新军找不到夜哨暗号，险些误伤了自家人。'],
   ['平粜开仓',5,'米价忽涨，常平仓的粮袋摸上去却发了潮。','先晒新粮再分街开粜，病坊也吃上了白粥。','商人抢先领走好粮，城西只剩半仓霉米。'],
-  ['修订乐律',4,'南北两部乐工各守一套宫调，争了两个月。','大礼那日，一部起调，一部接上，竟严丝合缝。','礼官强令同调，两部乐工都告病不来了。'],
-  ['旧狱再审',5,'一封狱中绝笔牵出旧案，画押的官员如今已高升。','两份供状重见天日，流放多年的一家人终于团圆。','卷宗忽然丢了三页，御史要求逐人盘问。']
+  ['修订乐律',4,'南北两部乐工各守一套宫调，争了两个月。','大礼那天，一部起调，一部接上，竟严丝合缝。','礼官强令同调，两部乐工都请病假不来了。'],
+  ['旧狱再审',5,'一封狱中绝笔牵出旧案，签字的官员现在已高升。','两份供状重见天日，流放多年的一家人终于团圆。','卷宗忽然丢了三页，御史要求逐人盘问。']
 ]
 function charter(d,i,t=d.turn){
   const anchor=d.children[i]
@@ -303,7 +303,7 @@ export function crownWork(d){
   return {title,brief,skill,due:c.start+36,warning:name}
 }
 export const service=[
-  ['合力办差','以所长分担差事。办妥可增实绩，有助于保住现任太子。'],
+  ['合力办差','以所长分担差事。办好可增实绩，有助于保住现任太子。'],
   ['独呈查册','另查疏漏，凭真据争取举荐。查偏了易伤手足之情，外家也可能受疑。'],
   ['调停分歧','请兄弟相助。可缓解旧怨，远离争储，仍能留下政绩。']
 ]
@@ -320,7 +320,7 @@ function joinWork(h,d,i,actor,n){
     k.mood=bound(k.mood+6,0,100)
     words=old<0?'旧信拿了出来，两个人总算把那年的事说清。':'散席前，他和'+namedChild(d,d.children[others])+'已经约好分头走一趟。'
   }else if(n===4){
-    words='他另借了一册存底。「若真有错，我须亲自指出。若有人借故发难，孩儿也不会落井下石。」'
+    words='他另借了一册存底。「真有错的话，孩儿会亲自指出来。但若有人借此为难别人，孩儿也不会跟着欺负人。」'
   }else{
     words='「母妃放心，桩桩都记在这里。」他把要紧的几处圈给你看。'
   }
@@ -367,8 +367,8 @@ function reviewReign(h,d,sons){
       support+=.5
     }
     if(order&&kin(k,h.me)){
-      const result=order===3?(delivered?'交下去的差事按期办妥。':'未能赶在限期内交差。'):
-        order===4?(delivered?'核出的缺漏得到御史佐证。':'误读旧档，御史竟追问到了外家。'):'兄弟各让一步，旧怨稍解。'
+      const result=order===3?(delivered?'交下去的差事按期办好。':'未能赶在限期内交差。'):
+        order===4?(delivered?'核出的缺漏得到御史证据。':'误读旧档，御史竟追问到了外家。'):'兄弟各让一步，旧怨稍解。'
       const text=title+' · '+result
       record(d,namedChild(d,k)+' · '+text,5)
       k.notes.unshift({turn:d.turn,kept:false,text})
@@ -406,7 +406,7 @@ function reviewReign(h,d,sons){
   // Avoid repeating an assignment until all subjects in this cycle were heard.
   const step=[1,3,7,9][Math.floor(lot(now,s.appointed,515)*4)]
   s.council={start:d.turn,topic:(c.topic+step)%mandates.length,orders:{},warning:risk?first.i:-1}
-  const line=risk?'有臣子推举'+namedChild(d,d.children[first.i])+'。两宫令东宫再理一事，来年复议。':
+  const line=risk?'有臣子推举'+namedChild(d,d.children[first.i])+'。两宫令东宫再理一事，明年复议。':
     wasWarned?'复议已罢，太子留任。':first&&lead>0?'陛下亦命'+namedChild(d,d.children[first.i])+'入殿述职。':''
   publish(d,prefix+line,risk&&(!wasWarned||c.warning!==first.i))
 }
@@ -427,7 +427,7 @@ export function successionMorning(h,d){
   s.last=d.turn
   const field=sons.filter(i=>drive(d.children[i]))
   if(!field.length){
-    if(!s.news.length)publish(d,'礼部奏请议储，诸皇子尚未应请。陛下命暂缓。')
+    if(!s.news.length)publish(d,'礼部请求商议太子人选，皇子们还没表态。皇帝让此事暂时搁置。')
     return
   }
   s.rounds++
