@@ -94,6 +94,7 @@ function effectiveTier(h,d){
 }
 export function romanticMoment(h,d){
  const n=d.night,level=effectiveTier(h,d),kind=h.emperorId
+ if(n.companion&&n.heartDelta<0)return {text:'他问过太医，见你需要休息，便没有久留。你们的谈话也未能完全说开。',speech:'你先好好休息，改日再谈。',title:'孕中探望'}
  if(n.companion)return {text:expecting[kind][0],speech:expecting[kind][1],title:'孕中相伴'}
  if(n.tone===0&&level>=2)return {text:quiet[salt(h,d,3)%quiet.length],speech:royalLines[kind][Math.min(level,1)],title:'今夜的心事'}
  return {text:moments[level][salt(h,d,4)%moments[level].length],speech:royalLines[kind][level],title:level<2?'夜深相伴':level<4?'靠近彼此':level<7?'灯下亲昵':'此刻只愿陪你'}

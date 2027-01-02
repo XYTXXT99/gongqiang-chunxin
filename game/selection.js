@@ -8,7 +8,18 @@ import {kings,mothers,questions,grandCount} from './audience.js?v=3000'
 // The only random draws happen when the court is created, before any decision.
 // Replay uses the same court, the same turns of luck and the same order of presentation.
 const reigns='景和 昭宁 承熙 显庆 延祐 瑞安 永熹 庆元 元嘉 启平'.split(' ')
-const princes='萧珩 沈琰 姜承颐 裴琅 赵景昀 李衡 周行简 谢桓 楚廷之 宋昶 顾怀瑾 许晏之'.split(' ')
+// The first twelve IDs are immutable: old selections store an index.
+// New monarchs draw from a large curated Chinese surname / given-name pool.
+const legacyPrinces='萧珩 沈琰 姜承颐 裴琅 赵景昀 李衡 周行简 谢桓 楚廷之 宋昶 顾怀瑾 许晏之'.split(' ')
+const royalSurnames=[...'萧沈姜裴赵李周谢楚宋顾许梁陆韩徐温秦季贺傅程纪苏唐崔韦邵黎燕任杜江宁夏晏薛叶袁林','司马','上官','慕容','欧阳','宇文','公孙']
+const royalSingle=[...'珩琰璟澈昀衡桓瑜昶琛晏玦曜珏翊骁煦谦旸昱璋辰景修言琮信峻宸衍昭瑾谨知允承宁临灏玄祁昕绍砚徵熙']
+const royalFirst=[...'承景昭元明怀云行知长恒嘉永弘清允泽临庭廷修子安慕君文令翊宜延正怀思予之亦成维尚时远']
+const royalSecond=[...'珩颐昀之简瑾晏宁玦远昭安礼修砚泽言渊和朗衡瑜信宸琰辰明川谦然逸朗融景章衍怀琛嘉仪熙']
+const givenNames=[...new Set([...royalSingle,...royalFirst.flatMap(a=>royalSecond.filter(b=>a!==b).map(b=>a+b))])]
+const princes=[...new Set([...legacyPrinces,...royalSurnames.flatMap(s=>givenNames.map(g=>s+g))])]
+export const royalNameCount=princes.length
+export const royalNameAt=i=>princes[i]
+
 const elders='陆 裴 姜 温 崔 许 杜 沈 韦 卢 柳 卫 阮 徐 秦 谢'.split(' ')
 export const ranks=['答应','常在','贵人','美人','婕妤','嫔','妃','贵妃','皇贵妃','皇后']
 export const halls='绮春宫 含章宫 昭华宫 棠华宫 栖云宫 望舒宫 琼芳宫 明瑟宫 兰台宫 延和宫 清晖宫 采薇宫 玉照宫 承恩宫 芷阳宫 景初宫 宜安宫 霁华宫'.split(' ')
@@ -67,11 +78,15 @@ export function drawCandidates(c,again=false){
     return {slot:spots[i],face:faces[i]+1,name:profile.name,nature,moves}
   })
   entrants.splice(roll(entrants.length+1),0,{slot:-1,face:0,nature:-1,moves:[]})
-  const royalNames=seq(princes.length).filter(i=>!seen.has(princes[i]))
+  const royalWho=()=>{
+    let id=roll(princes.length)
+    while(seen.has(princes[id]))id=(id+1)%princes.length
+    return id
+  }
   // No pre-existing consorts. The household opens on the first proclamation.
   const gate=Math.random()<.75?{event:choose(encounters.map((e,i)=>e.when==='gate'?i:-1).filter(i=>i>=0)),choice:-1}:null
   const s={reform:true,precise:true,gate,step:0,q,year:roll(reigns.length),mood:Math.random(),rooms:shuffled(halls.length),
-    king:{id:roll(kings.length),face:roll(faceCounts.emperors)+1,age:18+roll(9),who:choose(royalNames.length?royalNames:seq(princes.length)),health:3+roll(6)},
+    king:{id:roll(kings.length),face:roll(faceCounts.emperors)+1,age:18+roll(9),who:royalWho(),health:3+roll(6)},
     mother:{id:roll(mothers.length),face:roll(faceCounts.dowagers)+1,who:roll(elders.length)},
     entrants:entrants.map(p=>({...p,dice:seq(8).map(()=>Math.random())}))}
   return s

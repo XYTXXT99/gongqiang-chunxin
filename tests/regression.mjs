@@ -81,7 +81,9 @@ function run(king, length) {
       assert(perks.length<=1)
       const allowance=perks.reduce((n,e)=>n+Number(e.text.match(/银两 \+(\d+)/)[1]),0)
       if(allowance){assert.equal((d.turn+6)%9,0);assert(allowance>=1&&allowance<=8)}
-      assert.equal(p().silver - silver,(d.turn % 3 === 0 ? Math.min(payScale[prior.office],20000000-silver) : 0)+allowance)
+      const help=d.log.filter(e=>e.turn===d.turn&&(e.text.startsWith('失位后，')||e.text.includes('遣人送来一包碎银。'))).map(e=>Number(e.text.match(/银两 \+(\d+)/)?.[1]??0))
+      assert(help.every(n=>n===5||n===6))
+      assert.equal(p().silver - silver,(d.turn % 3 === 0 ? Math.min(payScale[prior.office],20000000-silver) : 0)+allowance+help.reduce((a,b)=>a+b,0))
       assert.equal(d.years.length, Math.min(100, Math.floor((d.turn + 6) / 36)))
       if (d.turn % 3 === 0) assert(d.people.every((v) => v.visitsMonth === 0))
     } else {

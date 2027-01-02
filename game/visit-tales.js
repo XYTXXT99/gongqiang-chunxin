@@ -261,7 +261,7 @@ export function recallVisit(p,turn,bond){
   const [id,a,b,c]=m,t=tales[id],option=c>=0?t.finals[c]:t.replies[a][b]
   m[5]=turn
   const tie=option[2]
-  const line='她还记得「'+t.title+'」那件事，当时你选择了「'+option[0]+'」。'+
+  const line='她还记得从前的「'+t.title+'」。那一回，你曾「'+option[0]+'」。'+
     (tie>=4?'这一回相见，她主动提起了你们那时的交情。':tie<0?'事过多日，她愿意平心静气再谈。':'往事说开，你们又谈起了眼下的日子。')
   return {line,bonus:tie>=4?2:tie>=0?1:0,id}
 }

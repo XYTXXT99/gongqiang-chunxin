@@ -326,7 +326,7 @@ function consequence(h,d,s,i){
   if(s.drug===1){
     const before=fineOf(v.p,b.gains)[1]
     b.gains[1]=Math.max(-999,b.gains[1]-160)
-    return mine?'你对镜过了好一会儿，收起了嫁妆。容貌 '+signed(fineOf(v.p,b.gains)[1]-before)+'。':
+    return mine?'你对镜看了许久，默默将镜子合上。容貌 '+signed(fineOf(v.p,b.gains)[1]-before)+'。':
       name+'的脸落了疤，现在出来总戴着面纱。'
   }
   if(s.drug===2){
@@ -337,7 +337,7 @@ function consequence(h,d,s,i){
   b.dead=true;b.confirmed=-1;b.recoverUntil=0;b.at=-1
   publicDeed(d,j,v.rank+name+'离世。')
   if(mine)d.at=-1
-  return name+'的宫灯一盏盏灭了。她已离世。'
+  return mine?'这场风波未能救回你的性命，你的一生到此结束。':name+'的宫灯一盏盏灭了。她已离世。'
 }
 // The sentence names the culprit, but the visible consequences may concern
 // two entirely different people. Link them only when the charge is public.

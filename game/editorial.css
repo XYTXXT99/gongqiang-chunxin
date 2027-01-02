@@ -190,3 +190,14 @@ body :is(.scriptText,.journalEntry,.giftsPage,.rankBook,.leaf){line-height:1.7}
 
 @media(orientation:portrait){#selection .cast button.speaker:active:not(:disabled){transform:none!important;filter:brightness(.96)}}
 @media(orientation:landscape){#selection .cast button.speaker:active:not(:disabled){transform:translateX(-50%)!important;filter:brightness(.96)}}
+
+.nightFeedback{margin:.6em 0 .75em;padding:.55em .65em;background:var(--tint);border-left:2px solid var(--accent);font-size:.88em;line-height:1.55;color:var(--ink)}
+.nightFeedback>b{font-weight:400;color:var(--accent);display:block;margin-bottom:.25em}
+.nightFeedback p{padding:0;margin:0;overflow-wrap:anywhere}
+.heartHistory{border-top:1px solid var(--line);padding:.35em 0;font-size:.9em;line-height:1.6}
+.heartHistory summary{color:var(--accent);cursor:pointer;min-height:34px;padding:.25em 0}
+.heartHistory article{border-top:1px solid var(--tint);padding:.45em 0;overflow-wrap:anywhere}
+.heartHistory small{display:block;color:var(--muted);font-size:.82em}
+.heartHistory b{font-weight:400}.heartHistory p{margin:.2em 0;font-size:.9em;color:var(--muted)}
+
+.nightFeedback summary{cursor:pointer;color:var(--accent);margin:.3em 0;min-height:26px;line-height:1.5}.nightFeedback details p{font-size:.88em;color:var(--muted)}

@@ -24,7 +24,8 @@ export function initialHeart(p){
     nights:p.visits,walks:0,letters:0,resonance:0,lastMail:-1,lastGarden:-1,
     milestone:0,keepsake:0,since:-1,declined:false,acquainted:false}
 }
-export function moveHeart(h,d,i,delta,source){
+const heartSources={night:'夜晚相伴',garden:'园中相见',letter:'递笺与回信',vow:'两人的约定',birth:'皇嗣降生',tribute:'献礼',birthday:'生辰',festival:'节庆',intrigue:'宫中风波、责罚或进谗',court:'家门与前朝事务',fade:'久未相见，感情自然淡去'}
+export function moveHeart(h,d,i,delta,source,reason=''){
   const p=d.people[i],old=p.affection
   // A stream of calls alone cannot substitute for sharing a life. Visits,
   // family milestones and private promises still have their full weight.
@@ -43,7 +44,13 @@ export function moveHeart(h,d,i,delta,source){
     if(delta>=12)p.resonance++
     else if(delta<=-6)p.resonance=Math.max(0,p.resonance-1)
   }
-  return p.affection-old
+  const actual=p.affection-old
+  if(i===h.me&&actual&&Object.hasOwn(heartSources,source)){
+    const ledger=p.heartLedger??=[]
+    ledger.unshift({turn:d.turn,source,delta:actual,after:p.affection,reason:String(reason||heartSources[source]).slice(0,180)})
+    if(ledger.length>40)ledger.length=40
+  }
+  return actual
 }
 
 export function mailBlock(d,i){
@@ -86,7 +93,7 @@ function resolve(h,d,i,e,answer,record){
     }
     case 'birth':d.children[e.child].name=o.name;break
   }
-  e.delta=moveHeart(h,d,i,o.delta,e.kind)
+  e.delta=moveHeart(h,d,i,o.delta,e.kind,scene.title+' · '+o.label+'。'+o.reply)
   e.answer=answer
   const reward=e.kind==='birth'?0:e.kind==='garden'?e.delta>=12?3:e.delta<0?-3:e.delta>=5?1:0:
     e.kind==='letter'?e.delta>=8?2:e.delta<0?-2:0:e.delta>0?4:-2
@@ -199,7 +206,14 @@ export function restoreHeart(p,favor,raw){
     !int(resonance,0,nights+walks+letters)||!int(lastMail,-1,t)||!int(lastGarden,-1,t)||
     !int(milestone,0,3)||!int(keepsake,0,2)||!int(since,-1,t)||typeof declined!=='boolean'||
     typeof acquainted!=='boolean'||(milestone>0)!==(keepsake>0)||declined&&milestone!==2)fail()
-  return {affection,nights,walks,letters,resonance,lastMail,lastGarden,milestone,keepsake,since,declined,acquainted}
+  const saved={affection,nights,walks,letters,resonance,lastMail,lastGarden,milestone,keepsake,since,declined,acquainted}
+  if(p.heartLedger!==undefined){
+    const a=p.heartLedger
+    if(!Array.isArray(a)||a.length>40||a.some((x,j)=>!x||!int(x.turn,0,t)||j>0&&x.turn>a[j-1].turn||!Object.hasOwn(heartSources,x.source)||
+      !int(x.delta,-1100,1100)||!x.delta||!int(x.after,-100,1000)||!int(x.after-x.delta,-100,1000)||typeof x.reason!=='string'||!x.reason||x.reason.length>180))fail()
+    saved.heartLedger=a.map(({turn,source,delta,after,reason})=>({turn,source,delta,after,reason}))
+  }
+  return saved
 }
 export function restoreRoyal(d,raw,me,h){
   if(raw.v<5)return

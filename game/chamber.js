@@ -29,7 +29,7 @@ import {household,calendar,sceneDate,points,HOME,CITY} from './life.js?v=3000'
 import {tiers,tier,encounters} from './exchanges.js?v=3000'
 
 import {intrigueView} from './intrigue-view.js?v=3000'
-import {royalView,royalInfo,childrenBook} from './royal-view.js?v=3000'
+import {royalView,royalInfo,heartHistory,childrenBook} from './royal-view.js?v=3000'
 import {confined} from './intrigue.js?v=3000'
 
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
@@ -124,7 +124,7 @@ function stats(c,self,state){
     <div class="lineDetail"><small>家乡</small>${home.name} · ${home.region}</div>
     <div class="lineDetail"><small>住所</small>${known}</div>
     ${state?`<div class="lineDetail eveningCount"><span><small>侍寝</small> 本月 ${state.visitsMonth} 次 · 共 ${state.visits} 次</span><span><small>太后好感</small> ${self.regard}</span></div>`:''}
-    ${state?'<div class="royalStats">'+royalInfo(c.life,self.i)+'</div>'+childrenBook(c.life,self.i):''}
+    ${state?'<div class="royalStats">'+royalInfo(c.life,self.i)+'</div>'+heartHistory(c.life,self.i)+childrenBook(c.life,self.i):''}
     <div class="measure">${[0,1,2,3,4,5].map(stat).join('')}</div>
     <div class="lineDetail"><small>特质</small><span class="traitNames" data-no-polish>${gifts.map(g=>'<span class="traitTag" data-trait-id="'+g.id+'">'+esc(g.name)+'</span>').join('')||'无'}</span></div>
   </div>`

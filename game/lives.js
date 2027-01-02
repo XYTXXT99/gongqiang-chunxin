@@ -180,7 +180,7 @@ function remembrance(h,d,c){
 
 function repay(h,d,r){
   const i=r.i,p=d.people[i],m=p.past
-  if(m.fell<0||d.turn-m.fell>15||m.hand>=0||p.banUntil>d.turn)return
+  if(m.fell<0||d.turn-m.fell>15||m.hand>=0||p.banUntil>d.turn||p.silver>19999994)return
   const helper=h.rows.filter(a=>{
     const q=d.people[a.i]
     // Never spend a player's money or write a reply on her behalf.

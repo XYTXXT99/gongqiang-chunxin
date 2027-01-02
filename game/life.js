@@ -29,7 +29,7 @@ import {yearSummary,blankPast,restorePast,yearMorning,intention,answer as writeB
 import {newWalks,restoreWalks,drawStory,rememberStory} from './echoes.js?v=3000'
 import {places} from './outings.js?v=3000'
 
-import {initialHeart,restoreHeart,restoreRoyal,royalMorning,npcMail,tryGarden,royalAct} from './heart.js?v=3000'
+import {initialHeart,restoreHeart,restoreRoyal,royalMorning,npcMail,tryGarden,royalAct,moveHeart} from './heart.js?v=3000'
 import {initialMonth,restoreMonth,initialPlots,confined,schemeAction,duskActor,duskPlot,restorePlots,restoreScheme,dangerActive,clearExpiredPeril,npcRespondToPeril} from './intrigue.js?v=3000'
 
 const pick=a=>a[roll(a.length)]
@@ -421,10 +421,9 @@ function nextTurn(h,d){
         if(r.i===h.me)record(d,'长宁宫久未叙话，太后好感 −'+fade+'。',4)
       }
       if(s.affection>180&&s.lastVisit<d.turn-6&&d.beloved!==r.i){
-        const last=s.affection
-        s.affection-=Math.floor(s.affection/126)+Math.ceil(Math.max(0,s.affection-550)/105)
-        if(r.i===h.me&&Math.floor(last/100)!==Math.floor(s.affection/100))
-          record(d,'许久没有相见，御前的问候淡了些。皇帝好感 −'+(last-s.affection)+'。',4)
+        const loss=Math.floor(s.affection/126)+Math.ceil(Math.max(0,s.affection-550)/105)
+        const delta=moveHeart(h,d,r.i,-loss,'fade','已经许多旬未相见，感情自然淡去。')
+        if(r.i===h.me&&delta)record(d,'许久没有相见，御前的问候淡了些。皇帝好感 '+bruise(delta)+'。',4)
       }
     }
   }
