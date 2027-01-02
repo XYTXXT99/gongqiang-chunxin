@@ -1,7 +1,7 @@
 // A ruling takes effect immediately, then leaves an outstanding obligation.
 // Keep the former empress responsible for promises made during her tenure.
-import {record,publicDeed,familyEcho} from './records.js?v=2500'
-import {lot} from './mandates.js?v=2500'
+import {record,publicDeed,familyEcho} from './records.js?v=2600'
+import {lot} from './mandates.js?v=2600'
 const clamp=(x,l,h)=>Math.min(h,Math.max(x,l))
 export const petitions=[
  ['织坊旧债','织坊拖欠女工的工钱，却查不清是谁验的货。','垫付欠薪','另请旁人复尺','照旧签结算','女工领到了钱。','几匹短绢退回了货栈。','旧账合了，女工却少领一季的工钱。'],

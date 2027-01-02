@@ -1,4 +1,4 @@
-import {fineOf} from './traits.js?v=2500'
+import {fineOf} from './traits.js?v=2600'
 
 export const statNames=['体魄','容貌','才学','武艺','风仪','心智']
 export const natures=['沉静','伶俐','果敢','温厚','活泼']

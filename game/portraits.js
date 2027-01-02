@@ -1,3 +1,4 @@
+import {baseFaces,isNewFace} from './face-catalog.js?v=2600'
 // One small contact sheet per role. The large portrait is upgraded only if its
 // original element is still on screen, even when the player taps several names.
 const folder='game/art/faces/'
@@ -15,12 +16,13 @@ function load(url,priority){
     image.src=url
   })
 }
-function sheet(group){
-  if(!atlases.has(group))atlases.set(group,load(folder+group+'.webp','high').then(img=>{
-    if(!img)atlases.delete(group)
+function sheet(group,n=1){
+  const key=isNewFace(group,n)?group+'-extra':group
+  if(!atlases.has(key))atlases.set(key,load(folder+key+'.webp','high').then(img=>{
+    if(!img)atlases.delete(key)
     return img
   }))
-  return atlases.get(group)
+  return atlases.get(key)
 }
 function full(group,n,priority='high'){
   const key=src(group,n)
@@ -37,12 +39,13 @@ function full(group,n,priority='high'){
 async function small(group,n){
   const key=src(group,n)
   if(previews.has(key))return previews.get(key)
-  const atlas=await sheet(group)
+  const atlas=await sheet(group,n)
+  const i=isNewFace(group,n)?n-baseFaces[group]-1:n-1
   if(!atlas)return ''
   try{
     const c=document.createElement('canvas')
     c.width=120;c.height=168
-    c.getContext('2d').drawImage(atlas,((n-1)%5)*120,Math.floor((n-1)/5)*168,120,168,0,0,120,168)
+    c.getContext('2d').drawImage(atlas,(i%5)*120,Math.floor(i/5)*168,120,168,0,0,120,168)
     const value=c.toDataURL()
     if(previews.size>=48)previews.delete(previews.keys().next().value)
     previews.set(key,value)
@@ -53,6 +56,7 @@ function paint(img){
   const [group,idx]=img.dataset.face.split('/'),n=Number(idx)
   const host=img.closest('.miniature,.onstage,.silhouette')||img.parentElement
   const thumb=!!img.closest('.miniature')
+  if(isNewFace(group,n))img.dataset.extra='1'
   let done=false
   const swap=(url,final)=>{
     if(done||!img.isConnected)return
@@ -82,7 +86,7 @@ function paint(img){
 }
 export function mount(root,html){
   // Keep raw HTML renderers usable in headless tests and old exports.
-  root.innerHTML=html.replace(/\bsrc="assets\/portraits\/(maids|consorts|emperors|dowagers|eunuchs|guards)\/(\d{3})\.png"/g,'data-face="$1/$2"')
+  root.innerHTML=html.replace(/\bsrc="assets\/portraits\/(maids|consorts|emperors|dowagers|eunuchs|guards|physicians)\/(\d{3})\.png"/g,'data-face="$1/$2"')
   for(const img of root.querySelectorAll('.onstage img[src^="game/art/P"]')){
     const id=img.getAttribute('src').match(/^game\/art\/P(\d{2})\.webp$/)?.[1]
     if(id){img.removeAttribute('src');img.dataset.face='player/'+id}
@@ -96,13 +100,12 @@ export function warmCast(c){
     sheet('maids')
     if(s.step<4){
       if(!reduce()){full('emperors',s.king.face,'low');full('dowagers',s.mother.face,'low')}
-      sheet('emperors');sheet('dowagers')
+      sheet('emperors',s.king.face);sheet('dowagers',s.mother.face)
     }
   }
   const staff=c.life?.staff
   if(staff&&!staff.chosen){
-    sheet('maids')
-    if(!reduce())for(const m of staff.homes[staff.owner].crew)full('maids',m.face,'low')
+    for(const m of staff.homes[staff.owner].crew){sheet('maids',m.face);if(!reduce())full('maids',m.face,'low')}
   }
 }
 window.addEventListener('online',()=>{

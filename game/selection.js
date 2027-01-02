@@ -1,8 +1,9 @@
-import {linkEntrants} from './kin.js?v=2500'
-import {roll, makeCandidate, drawCourt, validate, validName} from './character.js?v=2500'
-import {encounters,natures} from './exchanges.js?v=2500'
-import {effectsOf,fineOf} from './traits.js?v=2500'
-import {kings,mothers,questions,grandCount} from './audience.js?v=2500'
+import {faceCounts,faceIds} from './face-catalog.js?v=2600'
+import {linkEntrants} from './kin.js?v=2600'
+import {roll, makeCandidate, drawCourt, validate, validName} from './character.js?v=2600'
+import {encounters,natures} from './exchanges.js?v=2600'
+import {effectsOf,fineOf} from './traits.js?v=2600'
+import {kings,mothers,questions,grandCount} from './audience.js?v=2600'
 
 // The only random draws happen when the court is created, before any decision.
 // Replay uses the same court, the same turns of luck and the same order of presentation.
@@ -43,7 +44,15 @@ export function drawCandidates(c,again=false){
   }
   const q=roll(questions.length)
   const spots=shuffled(100)
-  const faces=shuffled(100)
+  // Keep the original 100 random draws in the gameplay stream; artwork expansion
+  // must not change a candidate's family, interview outcome or imperial temperament.
+  const artSeed=shuffled(100)
+  let seed=artSeed.reduce((acc,n)=>Math.imul(acc^n,16777619)>>>0,2166136261)
+  const faces=seq(faceCounts.consorts)
+  for(let i=faces.length-1;i>0;i--){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0
+    const j=Math.floor(seed/4294967296*(i+1));[faces[i],faces[j]]=[faces[j],faces[i]]
+  }
   const seen=new Set([c.name.trim()])
   const entrants=seq(14+roll(6)).map(i=>{
     const profile=makeCandidate(c,spots[i])
@@ -62,8 +71,8 @@ export function drawCandidates(c,again=false){
   // No pre-existing consorts. The household opens on the first proclamation.
   const gate=Math.random()<.75?{event:choose(encounters.map((e,i)=>e.when==='gate'?i:-1).filter(i=>i>=0)),choice:-1}:null
   const s={reform:true,precise:true,gate,step:0,q,year:roll(reigns.length),mood:Math.random(),rooms:shuffled(halls.length),
-    king:{id:roll(kings.length),face:roll(20)+1,age:18+roll(9),who:choose(royalNames.length?royalNames:seq(princes.length)),health:3+roll(6)},
-    mother:{id:roll(mothers.length),face:roll(20)+1,who:roll(elders.length)},
+    king:{id:roll(kings.length),face:roll(faceCounts.emperors)+1,age:18+roll(9),who:choose(royalNames.length?royalNames:seq(princes.length)),health:3+roll(6)},
+    mother:{id:roll(mothers.length),face:roll(faceCounts.dowagers)+1,who:roll(elders.length)},
     entrants:entrants.map(p=>({...p,dice:seq(8).map(()=>Math.random())}))}
   return s
 }
@@ -227,7 +236,7 @@ export function restoreCharacter(raw){
     !unique(s.rooms)||s.rooms.some(n=>!inRange(n,halls.length))||
     !k||!m||!inRange(k.id,kings.length)||!inRange(m.id,mothers.length)||
     !inRange(k.who,princes.length)||!inRange(m.who,elders.length)||
-    !between(k.age,18,26)||!between(k.health,3,8)||![k,m].every(p=>between(p.face,1,20))||
+    !between(k.age,18,26)||!between(k.health,3,8)||(!between(k.face,1,faceCounts.emperors)||!between(m.face,1,faceCounts.dowagers))||
     !Array.isArray(s.entrants))invalid()
   if(s.version===1){
     if(!between(s.entrants.length,15,20))invalid()
@@ -237,7 +246,7 @@ export function restoreCharacter(raw){
     if(!r||!Array.isArray(r.dice)||r.dice.length!==8||r.dice.some(n=>!unit(n))||
        !Array.isArray(r.moves)||r.moves.length!==(own?Math.min(3,s.step):3)||
        r.moves.some((x,i)=>!inRange(x,[3,4,3][i])))invalid()
-    if(!own&&(!inRange(r.slot,100)||!between(r.face,1,100)||!inRange(r.nature,natures.length)||
+    if(!own&&(!inRange(r.slot,100)||!between(r.face,1,faceCounts.consorts)||!inRange(r.nature,natures.length)||
        !validName(r.name)))invalid()
     if(r.relative!=null&&(own||!inRange(r.relative,s.entrants.length)||s.entrants[r.relative]?.relative!=null||typeof r.sister!=='boolean'))invalid()
     return {...(r.relative==null?{}:{relative:r.relative,sister:r.sister}),slot:r.slot,name:own?undefined:r.name,face:own?0:r.face,nature:own?-1:r.nature,moves:r.moves,dice:r.dice}

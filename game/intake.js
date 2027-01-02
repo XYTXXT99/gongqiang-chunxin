@@ -1,15 +1,16 @@
-import {assess,entryLevel,ranks,halls} from './selection.js?v=2500'
-import {grandCount} from './audience.js?v=2500'
-import {validName} from './character.js?v=2500'
-import {natures} from './exchanges.js?v=2500'
-import {effectsOf} from './traits.js?v=2500'
-import {buildClans,surname} from './clans.js?v=2500'
-import {kinBond,kinName,relation,ageAt,syncFamily} from './kin.js?v=2500'
-import {birthdayOf} from './birthday.js?v=2500'
-import {residence,residences,palaceNames} from './rank.js?v=2500'
-import {newHome,report} from './retinue.js?v=2500'
-import {buildService} from './service.js?v=2500'
-import {publicDeed,record} from './records.js?v=2500'
+import {faceCounts,faceIds} from './face-catalog.js?v=2600'
+import {assess,entryLevel,ranks,halls} from './selection.js?v=2600'
+import {grandCount} from './audience.js?v=2600'
+import {validName} from './character.js?v=2600'
+import {natures} from './exchanges.js?v=2600'
+import {effectsOf} from './traits.js?v=2600'
+import {buildClans,surname} from './clans.js?v=2600'
+import {kinBond,kinName,relation,ageAt,syncFamily} from './kin.js?v=2600'
+import {birthdayOf} from './birthday.js?v=2600'
+import {residence,residences,palaceNames} from './rank.js?v=2600'
+import {newHome,report} from './retinue.js?v=2600'
+import {buildService} from './service.js?v=2600'
+import {publicDeed,record} from './records.js?v=2600'
 
 export const courtLimit=30
 export const availableSeats=d=>Math.max(0,courtLimit-d.people.filter(p=>!p.dead).length)
@@ -69,7 +70,7 @@ export function readAdmissions(h,d){
     const event=selectionAt(joined)
     count=prev===joined?count+1:1
     if(!int(joined,Math.max(1,prev),d.turn)||!event||count>(event==='大选'?10:5)||
-      !int(slot,0,99)||slots.has(slot)||!int(face,1,100)||faces.has(face)||!validName(name)||names.has(name)||
+      !int(slot,0,99)||slots.has(slot)||!int(face,1,faceCounts.consorts)||faces.has(face)||!validName(name)||names.has(name)||
       (!int(palace,0,palaceNames.length-1)||palace===halls.length)||!int(wing,0,3)||!int(town,0,15)||!int(rank,0,9)||
       !int(anchor,-1,h.rows.length-1)||!int(branch,-1,5)||!['','sister','clan'].includes(kind))invalid()
     const a=h.rows[anchor],base=h.pool[slot]
@@ -94,7 +95,7 @@ function proposals(h,d,big){
   const draw=stream(h.seed^Math.imul(d.turn,0x27d4eb2d))
   const {slots,faces,names}=usedBy(h)
   const roster=Array.from({length:100},(_,i)=>i)
-  const pool=roster.filter(i=>!slots.has(i)),portraits=roster.map(i=>i+1).filter(i=>!faces.has(i))
+  const pool=roster.filter(i=>!slots.has(i)),portraits=faceIds("consorts").filter(i=>!faces.has(i))
   const take=list=>list.splice(draw(list.length),1)[0],list=[]
   for(const a of d.court.clans)names.add(a.name)
   for(const home of d.staff.homes)for(const m of home.crew)names.add(m.name)
@@ -163,6 +164,9 @@ export function intake(h,d,newResident,seedFriend){
   if(!event||!d.turn||d.admissions.at(-1)?.joined===d.turn)return
   const old=h.rows.length,arrivals=proposals(h,d,event==='大选')
   const names=new Set([...h.rows.map(r=>r.name),...arrivals.map(e=>e.name),...d.staff.homes.flatMap(a=>a.crew.map(m=>m.name))])
+  const activeHomes=d.staff.homes.filter((_,i)=>!d.people[i].dead)
+  const usedFaces=new Set(activeHomes.flatMap(a=>a.crew.map(m=>m.face)))
+  const usedOfficers=[0,1,2].map(k=>new Set(activeHomes.map(a=>a.officers[k].face)))
   for(const e of arrivals){
     const r=append(h,e),i=r.i
     if(!assignRoom(h,d,r)){h.rows.pop();h.family.pop();break}
@@ -176,7 +180,7 @@ export function intake(h,d,newResident,seedFriend){
       d.links[j].push(d.links[i][j]=d.people[j].dead?0:Math.min(100,seedFriend(r,h.rows[j])+gain))
     }
     for(const k of d.children){k.visits.push(-1);k.bonds.push(0)}
-    d.staff.homes.push(newHome(h,r,names,buildService))
+    d.staff.homes.push(newHome(h,r,names,buildService,usedFaces,usedOfficers))
     d.succession.advice.push(-1)
     d.court.moves.push({last:-1,risk:0})
     d.court.deeds.push([])

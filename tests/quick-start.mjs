@@ -30,3 +30,21 @@ for(const [role,count] of Object.entries({maids:30,emperors:20,dowagers:20,conso
   }
 }
 console.log('PASS six quick sheets and 230 WebP portraits with original fallbacks')
+
+const {faceCounts,baseFaces,faceIds}=await import('../game/face-catalog.js?v='+build)
+let total=0
+for(const [role,count] of Object.entries(faceCounts)){
+  assert(count>baseFaces[role],role+' must include new character art')
+  assert.equal(faceIds(role).at(-1),count)
+  const sheet=readFileSync(new URL('../game/art/faces/'+role+'-extra.webp',import.meta.url))
+  assert.equal(sheet.toString('ascii',8,12),'WEBP')
+  const seen=new Set()
+  for(let n=baseFaces[role]+1;n<=count;n++){
+    const data=readFileSync(new URL('../game/art/faces/'+role+'-'+String(n).padStart(3,'0')+'.webp',import.meta.url))
+    assert.equal(data.toString('ascii',8,12),'WEBP')
+    const bytes=data.toString('base64')
+    assert(!seen.has(bytes),role+' duplicate portrait '+n)
+    seen.add(bytes);total++
+  }
+}
+console.log('PASS append-only '+total+' new portraits, all added preview sheets and no identical files')

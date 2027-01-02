@@ -1,11 +1,11 @@
-import {memory} from './inquest.js?v=2500'
-import {official} from './elders.js?v=2500'
-import {title,namedChild} from './lineage.js?v=2500'
-import {record,publicDeed,familyEcho} from './records.js?v=2500'
-import {prestige} from './rank.js?v=2500'
-import {report,cold} from './retinue.js?v=2500'
-import {candidates} from './weddings.js?v=2500'
-import {familyHead,relation} from './kin.js?v=2500'
+import {memory} from './inquest.js?v=2600'
+import {official} from './elders.js?v=2600'
+import {title,namedChild} from './lineage.js?v=2600'
+import {record,publicDeed,familyEcho} from './records.js?v=2600'
+import {prestige} from './rank.js?v=2600'
+import {report,cold} from './retinue.js?v=2600'
+import {candidates} from './weddings.js?v=2600'
+import {familyHead,relation} from './kin.js?v=2600'
 
 const bound=(x,a,b)=>Math.max(a,Math.min(b,x))
 const season=t=>t<0?-1:Math.floor((t+6)/9)

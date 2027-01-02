@@ -1,6 +1,6 @@
-import {parentDay} from './kin.js?v=2500'
-import {surname,postTitle} from './clans.js?v=2500'
-import {record,publicDeed} from './records.js?v=2500'
+import {parentDay} from './kin.js?v=2600'
+import {surname,postTitle} from './clans.js?v=2600'
+import {record,publicDeed} from './records.js?v=2600'
 
 // The original person remains the father, relative or matchmaker. The office
 // and cases now belong to a younger member of the same house. The branch key
